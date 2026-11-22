@@ -10,7 +10,7 @@ export const LIBRARIES = {
   mousetrap: '1.6.5',
   'react-hotkeys-hook': '5.4.0',
   'hotkeys-js': '4.1.3',
-  '@tanstack/hotkeys': '0.33.0',
+  '@tanstack/hotkeys': '0.33.1',
 };
 
 /**
