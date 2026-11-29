@@ -1,0 +1,25 @@
+---
+/**
+ * Keycaps for a fixed list of labels, e.g. `['⇧', 'J']`. Modifier symbols are drawn (see
+ * src/data/key-icons.ts). For shortcuts that differ per platform, render a chip with
+ * `data-chip-shortcut` instead and let the landing script fill it.
+ */
+import { keyIconSvg } from '../data/key-icons';
+
+interface Props {
+  keys: string[];
+  /** `chip`: small, inside buttons. `cap`: a full keycap. */
+  size?: 'chip' | 'cap';
+}
+
+const { keys, size = 'cap' } = Astro.props;
+const className = size === 'chip' ? 'kbd-chip' : 'keycap';
+---
+
+{
+  keys.map((key) => {
+    const svg = keyIconSvg(key);
+
+    return svg ? <kbd class={className} set:html={svg} /> : <kbd class={className}>{key}</kbd>;
+  })
+}

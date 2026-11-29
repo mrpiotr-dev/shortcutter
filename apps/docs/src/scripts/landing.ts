@@ -1,103 +1,98 @@
-// The landing page dogfoods shortcutter: every key interaction below goes through it.
-import {
-  createShortcutter,
-  type ShortcutDetail,
-  type ShortcutHandler,
-  type ShortcutInfo,
-} from 'shortcutter';
-import { formatKeys, formatShortcut } from 'shortcutter/format';
+// The home page dogfoods shortcutter: every key interaction below goes through it.
+import { createShortcutter, type ShortcutHandler, type ShortcutInfo } from 'shortcutter';
 import { createSequences } from 'shortcutter/sequences';
-import { DEMO_EVENT } from '../components/demos/active';
 import { SPONSOR_URL } from '../data/sponsors';
+import { mountContextsDemo } from './contexts-demo';
+import { createGame } from './game';
+import { keycaps, mac, renderChips, renderShortcuts, shortcutText } from './keycaps';
 
 const GITHUB = 'https://github.com/mrpiotr-dev/shortcutter';
-const INSTALL = 'pnpm add shortcutter';
 
-const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
-const mac = /mac|iphone|ipad|ipod/i.test(nav.userAgentData?.platform ?? nav.platform ?? '');
 const shortcutter = createShortcutter({ mac });
-
 const $ = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
+const smooth = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 
-/* ---------- Key labels ---------- */
+/* ---------- Event log under the hero ---------- */
 
-/** Display labels from shortcutter/format: ⌘ ⇧ K on macOS, Ctrl Shift K elsewhere, modifiers first. */
-const labelsOf = (keys: string[]) => formatKeys(keys, { mac });
-const shortcutText = (keys: string[]) => formatShortcut(keys, { mac, separator: ' + ' });
-
-const keycap = (text: string, pressed = false) => {
-  const kbd = document.createElement('kbd');
-  kbd.className = pressed ? 'keycap is-pressed' : 'keycap';
-  kbd.textContent = text;
-  return kbd;
-};
-
-document.querySelectorAll('[data-mod]').forEach((el) => (el.textContent = mac ? '⌘' : 'Ctrl'));
-document
-  .querySelectorAll('[data-alt]')
-  .forEach((el) => (el.textContent = mac ? '⌥ Option' : 'Alt'));
-
-/* ---------- Visualizer ---------- */
-
-const pressedEl = $<HTMLElement>('[data-pressed]');
-const emptyEl = pressedEl.firstElementChild!;
-const shortcutEl = $<HTMLElement>('[data-vis-shortcut]');
-const contextsEl = $<HTMLElement>('[data-contexts]');
 const logEl = $<HTMLOListElement>('[data-log]');
+const contextsEl = $<HTMLElement>('[data-contexts]');
 
-function renderPressed(keys: string[]): void {
-  pressedEl.replaceChildren(
-    ...(keys.length ? labelsOf(keys).map((text) => keycap(text, true)) : [emptyEl]),
-  );
-  shortcutEl.textContent = keys.length ? shortcutText(keys) : '–';
-}
-
-// The library reports every change of the held keys, including keys released because the page was
-// left, hidden or lost focus.
-shortcutter.subscribe(renderPressed);
-
-function renderContexts(): void {
-  contextsEl.textContent = shortcutter.contexts.active().join(', ');
-}
-
-function flash(phase: string): void {
-  const el = document.querySelector(`[data-phase="${phase}"]`);
-
-  el?.classList.remove('lit');
-  void (el as HTMLElement | null)?.offsetWidth; // restart the animation
-  el?.classList.add('lit');
-}
-
-function log({ phase, shortcut }: { phase: string; shortcut: string }): void {
+function logLine(keys: string, phase: string, context = '–'): HTMLLIElement {
   const item = document.createElement('li');
 
-  item.innerHTML = `<span class="log-context"></span><span class="log-keys"></span><span class="log-phase"></span>`;
-  item.children[0]!.textContent = '–';
-  item.children[1]!.textContent = shortcutText(shortcut.split('+'));
-  item.children[2]!.textContent = phase;
+  item.innerHTML =
+    '<span class="log-keys"></span><span class="log-phase"></span><span class="log-context"></span>';
+  item.children[0]!.textContent = keys;
+  item.children[1]!.textContent = phase;
+  item.children[2]!.textContent = context;
   item.dataset.phase = phase;
+  logEl.querySelector('.log-empty')?.remove();
   logEl.prepend(item);
-  while (logEl.children.length > 6) logEl.lastElementChild!.remove();
+  while (logEl.children.length > 5) logEl.lastElementChild!.remove();
+  return item;
 }
 
 // Every down, press and up of whatever is held, matched or not. observe() runs before handlers.
-shortcutter.observe((_event, detail) => {
-  flash(detail.phase);
-  log(detail);
+shortcutter.observe((_event, { phase, shortcut }) => {
+  logLine(shortcutText(shortcut.split('+')), phase);
 });
+
+const renderContexts = () =>
+  (contextsEl.textContent = shortcutter.contexts.active().join(', ') || 'none');
 
 /** Wraps a handler so its log line shows the context that matched. */
 const track =
   (handler: ShortcutHandler = () => {}): ShortcutHandler =>
-  (event, detail: ShortcutDetail) => {
+  (event, detail) => {
     const line = logEl.firstElementChild as HTMLElement | null;
 
-    if (line) {
+    if (line && !line.classList.contains('log-empty')) {
       line.classList.add('matched');
-      line.children[0]!.textContent = detail.context;
+      line.children[2]!.textContent = detail.context;
     }
     handler(event, detail);
   };
+
+/* ---------- Install box ---------- */
+
+const installTabs = [...document.querySelectorAll<HTMLButtonElement>('[data-install-tab]')];
+const commandEl = $<HTMLElement>('[data-install-command]');
+const noteEl = $<HTMLElement>('[data-install-note]');
+
+function selectInstall(tab: HTMLButtonElement, focus = false): void {
+  installTabs.forEach((other) => {
+    other.setAttribute('aria-selected', String(other === tab));
+    other.tabIndex = other === tab ? 0 : -1;
+  });
+  commandEl.textContent = tab.dataset.command!;
+  noteEl.hidden = tab.dataset.installTab !== 'ai';
+  if (focus) tab.focus();
+}
+
+installTabs.forEach((tab) => tab.addEventListener('click', () => selectInstall(tab)));
+
+// A second instance on the tab list: arrow keys move between tabs only while it has focus.
+const installKeys = createShortcutter({ target: $('.install-tabs'), mac, preventDefault: true });
+const moveInstall = (step: number) => () => {
+  const index = installTabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
+
+  selectInstall(installTabs[(index + step + installTabs.length) % installTabs.length]!, true);
+};
+
+installKeys.listen('ArrowRight', moveInstall(1), { description: 'Next package manager' });
+installKeys.listen('ArrowLeft', moveInstall(-1), { description: 'Previous package manager' });
+
+async function copyInstall(): Promise<void> {
+  const label = $<HTMLElement>('[data-copy-label]');
+
+  try {
+    await navigator.clipboard.writeText(commandEl.textContent ?? '');
+    label.textContent = 'Copied';
+  } catch {
+    label.textContent = 'Select it';
+  }
+  setTimeout(() => (label.textContent = 'Copy'), 1500);
+}
 
 /* ---------- Commands ---------- */
 
@@ -112,52 +107,38 @@ function toggleTheme(): void {
   }
 }
 
-async function copyInstall(): Promise<void> {
-  const text = $<HTMLElement>('[data-copy-label]');
-
-  try {
-    await navigator.clipboard.writeText(INSTALL);
-    text.textContent = 'Copied';
-  } catch {
-    text.textContent = 'Select it';
-  }
-  setTimeout(() => (text.textContent = 'Copy'), 1500);
-}
-
-function showExample(): void {
-  $('#frameworks').scrollIntoView({
-    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-  });
-  $<HTMLElement>('[role="tab"][aria-selected="true"]').focus({ preventScroll: true });
-}
+const palette = $<HTMLDialogElement>('[data-palette]');
+const help = $<HTMLDialogElement>('[data-help]');
+const game = createGame(shortcutter, $<HTMLDialogElement>('[data-game]'));
 
 const commands: Record<string, () => void> = {
   docs: () => location.assign('/docs/'),
+  game: () => game.open(),
+  features: () => $('#features').scrollIntoView({ behavior: smooth() }),
+  migrate: () => location.assign('/docs/migrate/'),
   github: () => window.open(GITHUB, '_blank', 'noopener'),
   theme: toggleTheme,
   copy: () => void copyInstall(),
-  example: showExample,
   help: () => openHelp(),
   sponsor: () => window.open(SPONSOR_URL, '_blank', 'noopener'),
 };
 
 $('[data-copy]').addEventListener('click', () => void copyInstall());
 $('[data-theme-toggle]').addEventListener('click', toggleTheme);
-$('[data-open-help]').addEventListener('click', () => openHelp());
+$('[data-open-palette]').addEventListener('click', () => openPalette());
+$('[data-open-game]').addEventListener('click', () => game.open());
 
-/* ---------- Contexts ---------- */
-
-const palette = $<HTMLDialogElement>('[data-palette]');
-const help = $<HTMLDialogElement>('[data-help]');
-let demo = 'typescript';
-
-/** Contexts while the palette is closed: the TypeScript counter lives in its own context. */
+/** The page's contexts while no dialog is open. */
 function activateBase(): void {
   if (palette.open || help.open) return;
-  if (demo === 'typescript') shortcutter.contexts.activate('default', 'counter');
-  else shortcutter.contexts.activate('default');
+  shortcutter.contexts.activate('default');
   renderContexts();
 }
+
+$('[data-game]').addEventListener('game-closed', () => {
+  activateBase();
+  $<HTMLElement>('[data-open-game]').focus();
+});
 
 /* ---------- Page shortcuts ---------- */
 
@@ -166,8 +147,17 @@ shortcutter.listen('ControlOrMeta+K', track(openPalette), {
   description: 'Open the command palette',
 });
 shortcutter.listen('C', track(commands.copy), { description: 'Copy the install command' });
-shortcutter.listen('E', track(showExample), { description: 'Jump to the live example' });
 shortcutter.listen('T', track(toggleTheme), { description: 'Switch the colour theme' });
+shortcutter.listen(
+  'Enter',
+  track((event) => {
+    // Enter on a focused link or button is theirs; on the page itself it starts the game.
+    if (document.activeElement && document.activeElement !== document.body) return;
+    event.preventDefault();
+    game.open();
+  }),
+  { description: 'See shortcutter in action' },
+);
 // Like Google Docs and Slack: the Slash key exists on every layout.
 shortcutter.listen('ControlOrMeta+Slash', track(openHelp), {
   preventDefault: true,
@@ -190,28 +180,16 @@ shortcutter.listen(
 
 const sequences = createSequences(shortcutter);
 
-/** Shows a completed sequence in the visualizer log. */
 const trackSequence =
   (handler: () => void) =>
   (_event: KeyboardEvent, { sequence }: { sequence: string }) => {
-    const item = document.createElement('li');
-
-    item.className = 'matched';
-    item.innerHTML = `<span class="log-context">sequence</span><span class="log-keys"></span><span class="log-phase">done</span>`;
-    item.children[1]!.textContent = sequence.split(' ').join(' then ');
-    logEl.prepend(item);
-    while (logEl.children.length > 6) logEl.lastElementChild!.remove();
+    logLine(sequence.split(' ').join(' then '), 'sequence', 'default').classList.add('matched');
     handler();
   };
 
 sequences.listen(
   'G G',
-  trackSequence(() =>
-    window.scrollTo({
-      top: 0,
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-    }),
-  ),
+  trackSequence(() => window.scrollTo({ top: 0, behavior: smooth() })),
   { description: 'Back to the top' },
 );
 sequences.listen(
@@ -219,28 +197,13 @@ sequences.listen(
   trackSequence(() => commands.docs!()),
   { description: 'Go to the docs' },
 );
+sequences.listen(
+  'G F',
+  trackSequence(() => commands.features!()),
+  { description: 'Go to the features' },
+);
 
-/* ---------- Help: everything below is generated from shortcuts() and sequences() ---------- */
-
-const keycaps = (keys: string[]) => {
-  const span = document.createElement('span');
-
-  span.className = 'keys';
-  span.append(...labelsOf(keys).map((text) => keycap(text)));
-  return span;
-};
-
-/** Steps of a sequence as keycaps: G then D. */
-const stepCaps = (steps: string[][]) => {
-  const span = document.createElement('span');
-
-  span.className = 'keys';
-  steps.forEach((step, index) => {
-    if (index > 0) span.append(' then ');
-    span.append(...labelsOf(step).map((text) => keycap(text)));
-  });
-  return span;
-};
+/* ---------- Help: generated from shortcuts() and sequences() ---------- */
 
 const described = (list: ShortcutInfo[]) => list.filter((info) => info.description);
 
@@ -253,6 +216,17 @@ function renderHintBar(): void {
       return item;
     }),
   );
+}
+
+function stepCaps(steps: string[][]): HTMLElement {
+  const span = document.createElement('span');
+
+  span.className = 'keys';
+  steps.forEach((step, index) => {
+    if (index > 0) span.append(' then ');
+    span.append(keycaps(step));
+  });
+  return span;
 }
 
 function openHelp(): void {
@@ -271,7 +245,8 @@ function openHelp(): void {
       })),
     ],
     ['In the command palette', rows(shortcutter.shortcuts({ context: 'palette' }))],
-    ['In the framework tabs', rows(tabKeys.shortcuts())],
+    ['In the game', rows(shortcutter.shortcuts({ context: 'game' }))],
+    ['In the install tabs', rows(installKeys.shortcuts())],
   ];
 
   $('[data-help-list]').replaceChildren(
@@ -379,89 +354,9 @@ shortcutter.listen(
   { ...inPalette, description: 'Close the palette' },
 );
 
-/* ---------- Framework demos ---------- */
+/* ---------- Start ---------- */
 
-const countEl = $<HTMLOutputElement>('[data-ts-count]');
-let count = 0;
-const setCount = (delta: number) => (countEl.value = String((count += delta)));
-
-shortcutter.listen(
-  'K',
-  track(() => setCount(1)),
-  { context: 'counter', description: 'Counter: add one' },
-);
-shortcutter.listen(
-  'J',
-  track(() => setCount(-1)),
-  { context: 'counter', description: 'Counter: subtract one' },
-);
-shortcutter.listen(
-  'Shift+K',
-  track(() => setCount(10)),
-  { context: 'counter', description: 'Counter: add ten' },
-);
-shortcutter.listen(
-  'Shift+J',
-  track(() => setCount(-10)),
-  { context: 'counter', description: 'Counter: subtract ten' },
-);
-
-const tablist = $<HTMLElement>('[role="tablist"]');
-const tabs = [...tablist.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-
-function showDemo(tab: HTMLButtonElement, focus = false): void {
-  demo = tab.dataset.demo!;
-  tabs.forEach((other) => {
-    const current = other === tab;
-
-    other.setAttribute('aria-selected', String(current));
-    other.tabIndex = current ? 0 : -1;
-    document.getElementById(other.getAttribute('aria-controls')!)!.hidden = !current;
-  });
-  if (focus) tab.focus();
-  document.documentElement.dataset.demo = demo;
-  window.dispatchEvent(new CustomEvent(DEMO_EVENT, { detail: demo }));
-  activateBase();
-}
-
-tabs.forEach((tab) => tab.addEventListener('click', () => showDemo(tab)));
-
-// A second instance scoped to the tab list: arrow keys only move between tabs while it has focus.
-const tabKeys = createShortcutter({ target: tablist, mac, preventDefault: true });
-const move = (step: number) => () => {
-  const index = tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
-  showDemo(tabs[(index + step + tabs.length) % tabs.length]!, true);
-};
-
-tabKeys.listen('ArrowRight', move(1), { description: 'Next framework' });
-tabKeys.listen('ArrowLeft', move(-1), { description: 'Previous framework' });
-tabKeys.listen('Home', () => showDemo(tabs[0]!, true), { description: 'First framework' });
-tabKeys.listen('End', () => showDemo(tabs.at(-1)!, true), { description: 'Last framework' });
-
-// One wildcard shortcut for all number keys; detail.shortcut says which one was pressed.
-shortcutter.listen(
-  'Digit*',
-  track((_event, { shortcut }) => {
-    const tab = tabs[Number(shortcut) - 1];
-
-    if (!tab) return;
-    showDemo(tab);
-    // Bring the demo into view: its framework loads only once visible (client:visible).
-    showExample();
-  }),
-  { description: `Show a framework by its number (1–${tabs.length})` },
-);
-
-document.documentElement.dataset.demo = demo;
+mountContextsDemo($('[data-ctx-demo]'));
+renderShortcuts();
+renderChips();
 activateBase();
-
-// Shortcut chips on buttons show the keys from the registry, resolved for this platform.
-document.querySelectorAll<HTMLElement>('.kbd-chip[data-chip-shortcut]').forEach((chip) => {
-  const info = shortcutter
-    .shortcuts()
-    .find((entry) => entry.shortcut === chip.dataset.chipShortcut);
-
-  if (!info) return;
-  chip.textContent = labelsOf(info.keys).join(' ');
-  chip.title = `Keyboard shortcut: ${shortcutText(info.keys)}`;
-});

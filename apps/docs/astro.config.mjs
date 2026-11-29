@@ -176,7 +176,7 @@ export default defineConfig({
         typeDocSidebarGroup,
       ],
     }),
-    // Live adapter demos on the landing page. React and Solid both use JSX, so each owns a folder.
+    // Live adapter playgrounds in the framework guides. React and Solid both use JSX, so each owns a folder.
     react({ include: [/\/demos\/react\//] }),
     solid({ include: [/\/demos\/solid\//] }),
     vue(),
