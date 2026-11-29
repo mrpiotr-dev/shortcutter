@@ -1,6 +1,7 @@
 /**
  * The libraries on the comparison page (apps/docs/src/content/docs/docs/comparison.mdx), pinned.
- * Bump a version here and run `node scripts/compare/size.mjs <dir>` to re-measure.
+ * Bump a version here and run `node scripts/compare/size.mjs <dir>` to re-measure, then update
+ * apps/docs/src/data/libraries.ts, which the migration guides read.
  * Versions newer than a day are skipped on purpose (pnpm's minimum release age).
  */
 export const LIBRARIES = {

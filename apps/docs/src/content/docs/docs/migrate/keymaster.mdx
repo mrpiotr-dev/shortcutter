@@ -1,0 +1,105 @@
+---
+title: Migrate from keymaster
+description: Move from keymaster to shortcutter. key(), scopes, filters and key queries mapped, and the behaviour that changes.
+sidebar:
+  label: keymaster
+---
+
+import MigrateSummary from '../../../../components/MigrateSummary.astro';
+
+keymaster's `key()` becomes `shortcutter.listen()`, and its scopes become contexts. The modifier and key queries keep their meaning, as `isPressed()`.
+
+<MigrateSummary lib="keymaster" />
+
+## Install
+
+```sh
+pnpm remove keymaster
+pnpm add shortcutter
+```
+
+Without a bundler, the script build exposes `window.Shortcutter`, like keymaster's global `key`:
+
+```html
+<script src="https://unpkg.com/shortcutter"></script>
+<script>
+  const shortcutter = Shortcutter.createShortcutter();
+</script>
+```
+
+## Before and after
+
+```js
+// keymaster
+key('⌘+r, ctrl+r', () => {
+  reload();
+  return false;
+});
+key('o, enter', 'issues', openIssue);
+key.setScope('issues');
+
+if (key.shift) selectRange();
+```
+
+```ts
+// shortcutter
+import { createShortcutter } from 'shortcutter';
+
+const shortcutter = createShortcutter();
+
+shortcutter.listen('ControlOrMeta+R', reload, { preventDefault: true });
+shortcutter.listen('O', openIssue, { context: 'issues' });
+shortcutter.listen('Enter', openIssue, { context: 'issues' });
+shortcutter.contexts.activate('issues', 'default');
+
+if (shortcutter.isPressed('Shift')) selectRange();
+```
+
+## API map
+
+| keymaster | shortcutter |
+| --- | --- |
+| `key('a', fn)` | `shortcutter.listen('A', fn)` |
+| `key('⌘+r, ctrl+r', fn)` | `listen('ControlOrMeta+R', fn)` |
+| `key('o, enter', fn)` | `listen('O', fn)` and `listen('Enter', fn)` |
+| `key('o', 'issues', fn)` | `listen('O', fn, { context: 'issues' })` |
+| `handler.shortcut`, `handler.scope` | the handler's second argument: `{ shortcut, context }` |
+| `return false` | `{ preventDefault: true }`, and `event.stopPropagation()` in the handler |
+| `key.setScope('issues')` | `shortcutter.contexts.activate('issues', 'default')` |
+| `key.getScope()` | `shortcutter.contexts.active()` |
+| `key.deleteScope('issues')` | call the functions `listen()` returned for that context |
+| `key.unbind('a')` | `shortcutter.unlisten('A')`, or the function `listen()` returned |
+| `key.unbind('o', 'issues')` | `shortcutter.unlisten('O', { context: 'issues' })` |
+| `key.shift`, `key.ctrl`, `key.alt`, `key.command` | `isPressed('Shift')`, `isPressed('Control')`, `isPressed('Alt')`, `isPressed('Meta')` |
+| `key.isPressed('M')`, `key.isPressed(77)` | `shortcutter.isPressed('M')` |
+| `key.getPressedKeyCodes()` | `shortcutter.pressed()`: names such as `['m', 'shift']` |
+| `key.filter = fn` | `ignoreInputs`, on the instance or per shortcut |
+| `key.noConflict()` | not needed: nothing is put on `window` when imported |
+
+## Scopes become contexts
+
+keymaster's `all` scope is always on and `setScope()` picks one more. In shortcutter, `'default'` is the context active from the start, and `contexts.activate()` sets the whole list in priority order, so `setScope('issues')` is `activate('issues', 'default')`. Several contexts can be on at once:
+
+```ts
+shortcutter.contexts.activate('issues', 'search', 'default');
+```
+
+keymaster's README suggests switching scopes from `key.filter` for shortcuts that should work inside inputs. In shortcutter, pass `ignoreInputs: false` to those shortcuts instead.
+
+## What changes
+
+- **Keyup:** keymaster only sees keydowns. shortcutter has `'up'` and `'press'` (key repeat) phases next to `'down'`.
+- **Key repeat:** keymaster runs a handler again for every repeated keydown. shortcutter runs it once; add `'press'` to `phases` to keep the repeat.
+- **Held keys after alt-tab:** keymaster keeps keys held whose keyup happened in another window. shortcutter releases them when the window loses focus, the tab is hidden or the page is left.
+- **Keyboard layouts:** keymaster reads the legacy `keyCode`. shortcutter matches the physical key by default, or the printed letter with `match: 'key'`.
+- **Inputs:** keymaster skips inputs, selects and textareas. shortcutter also skips contenteditable elements and IME composition.
+
+## New with shortcutter
+
+- A cross-platform modifier: `ControlOrMeta` instead of two shortcuts.
+- [Sequences](/docs/api/shortcutter/sequences/functions/createsequences/) such as <kbd>G</kbd> then <kbd>I</kbd>, and wildcards such as `Digit*`.
+- Descriptions, `shortcuts()` and platform labels from `shortcutter/format` for help screens.
+- Typed shortcut strings: `'Ctlr+K'` is a compile error.
+- [Customizable shortcuts](/docs/guides/customizable-shortcuts/) and [adapters](/docs/frameworks/react/) for React, Vue, Svelte and Solid.
+
+See the [overview](/docs/migrate/) for key names and the defaults every migration shares.

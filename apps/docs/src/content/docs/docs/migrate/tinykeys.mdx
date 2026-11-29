@@ -1,0 +1,103 @@
+---
+title: Migrate from tinykeys
+description: Move from tinykeys to shortcutter. Keybinding maps, $mod, sequences and regex keys mapped, and what you get for the extra kilobytes.
+sidebar:
+  label: tinykeys
+---
+
+import MigrateSummary from '../../../../components/MigrateSummary.astro';
+
+tinykeys is the smallest library here, and shortcutter is bigger by about 1.8 kB gzipped. What you get for it: contexts, keyup and key repeat as phases in one handler, held keys that never get stuck, descriptions for help screens and typed shortcut strings. A tinykeys map becomes one `listen()` per entry.
+
+<MigrateSummary lib="tinykeys" />
+
+## Install
+
+```sh
+pnpm remove tinykeys
+pnpm add shortcutter
+```
+
+## Before and after
+
+```js
+// tinykeys
+import { tinykeys } from 'tinykeys';
+
+const unsubscribe = tinykeys(window, {
+  '$mod+KeyK': (event) => {
+    event.preventDefault();
+    openPalette();
+  },
+  'Shift+D': duplicate,
+  'g i': goToInbox,
+  '$mod+([0-9])': (event) => openTab(Number(event.key)),
+});
+```
+
+```ts
+// shortcutter
+import { createShortcutter } from 'shortcutter';
+import { createSequences } from 'shortcutter/sequences';
+
+const controller = new AbortController();
+const shortcutter = createShortcutter({ signal: controller.signal });
+const sequences = createSequences(shortcutter);
+
+shortcutter.listen('ControlOrMeta+K', openPalette, { preventDefault: true });
+shortcutter.listen('Shift+D', duplicate);
+sequences.listen('G I', goToInbox);
+shortcutter.listen('ControlOrMeta+Digit*', (_event, { shortcut }) => openTab(Number(shortcut.match(/\d/)?.[0])));
+
+// unsubscribe() for everything:
+controller.abort();
+```
+
+To keep the map, loop over it:
+
+```ts
+const keys: Record<string, () => void> = { 'Shift+D': duplicate, 'Control+L': clearLog };
+
+for (const [shortcut, run] of Object.entries(keys)) shortcutter.listen(shortcut, run);
+```
+
+Shortcuts held in a `Record<string, …>` are plain strings, so TypeScript does not check them. Write them as literals in `listen()` calls where you can.
+
+## API map
+
+| tinykeys | shortcutter |
+| --- | --- |
+| `tinykeys(window, map)` | `createShortcutter()`, then `listen()` per entry |
+| `tinykeys(element, map)` | `createShortcutter({ target: element })` |
+| the returned `unsubscribe()` | each `listen()` returns its own remover; `destroy()` or `signal` remove all |
+| `'$mod+K'` | `'ControlOrMeta+K'` |
+| `'KeyD'`, `'d'` | `'D'` (or `'KeyD'`) |
+| `'Shift+D'` | `'Shift+D'` |
+| `'[Shift]+D'` (optional modifier) | `'D'` and `'Shift+D'`, two `listen()` calls |
+| `'$mod+([0-9])'` | `'ControlOrMeta+Digit*'` |
+| `'g i'` | `sequences.listen('G I', fn)` from `shortcutter/sequences` |
+| `{ timeout }` | `createSequences(shortcutter, { timeout })` |
+| `{ event: 'keyup' }` | `{ phases: 'up' }` |
+| `{ ignore }` | `ignoreInputs`, on the instance or per shortcut |
+| `{ capture: true }` | not available: listen closer to the source and call `event.stopPropagation()` |
+| `createKeybindingsHandler(map)` | not available: shortcutter attaches its own listeners to its target |
+| `parseKeybinding('$mod+K')` | `shortcutter.resolve('ControlOrMeta+K')`: `['meta', 'k']` on macOS |
+
+In React, the `useEffect` that returned `tinykeys(…)` becomes `useShortcut` from [`@shortcutter/react`](/docs/frameworks/react/), which removes the shortcut on unmount.
+
+## What changes
+
+- **Keyboard layouts:** tinykeys matches `key` or `code`, whichever fits. shortcutter matches the physical key by default, or the printed letter with `createShortcutter({ match: 'key' })`.
+- **Regular expressions:** tinykeys matches keys with `(regex)`. shortcutter has wildcards: `Digit*`, `Key*` (letters), `F*`, `Arrow*`, `Numpad*` and `*`, with the pressed keys in `detail.shortcut`.
+- **Key repeat:** both skip repeated keydowns by default. In shortcutter, add `'press'` to `phases` to get them.
+- **Held keys:** with tinykeys, code that tracks held keys for movement or sprint never hears the keyups of an alt-tab. shortcutter's `'up'` phase also fires when the window loses focus, and `isPressed()` and `pressed()` answer from its own state.
+
+## New with shortcutter
+
+- [Contexts](/docs/#contexts): switch groups of shortcuts on and off, several at once.
+- One handler for `'down'`, `'press'` and `'up'`, for hold-to-pan or push-to-talk.
+- Descriptions, `shortcuts()` and platform labels from `shortcutter/format` for help screens.
+- Typed shortcut strings: `'Ctlr+K'` is a compile error.
+- [Customizable shortcuts](/docs/guides/customizable-shortcuts/) and [adapters](/docs/frameworks/react/) for React, Vue, Svelte and Solid.
+
+See the [overview](/docs/migrate/) for key names and the defaults every migration shares.

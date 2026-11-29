@@ -1,0 +1,94 @@
+---
+title: Migrate from mousetrap
+description: Move from mousetrap to shortcutter. bind, unbind, sequences, keyup and the plugins mapped, and the behaviour that changes.
+sidebar:
+  label: mousetrap
+---
+
+import MigrateSummary from '../../../../components/MigrateSummary.astro';
+
+`Mousetrap.bind` becomes `shortcutter.listen`, and sequences move to the optional `shortcutter/sequences` entry. Most of the mousetrap plugins are options in shortcutter: global binds, pausing and recording.
+
+<MigrateSummary lib="mousetrap" />
+
+## Install
+
+```sh
+pnpm remove mousetrap
+pnpm add shortcutter
+```
+
+## Before and after
+
+```js
+// mousetrap
+import Mousetrap from 'mousetrap';
+
+Mousetrap.bind(['command+k', 'ctrl+k'], () => {
+  openPalette();
+  return false;
+});
+Mousetrap.bind('?', showHelp);
+Mousetrap.bind('g i', goToInbox);
+Mousetrap.bind('esc', closePanel, 'keyup');
+```
+
+```ts
+// shortcutter
+import { createShortcutter } from 'shortcutter';
+import { createSequences } from 'shortcutter/sequences';
+
+const shortcutter = createShortcutter();
+const sequences = createSequences(shortcutter);
+
+shortcutter.listen('ControlOrMeta+K', openPalette, { preventDefault: true });
+shortcutter.listen('Shift+Slash', showHelp, { description: 'Keyboard shortcuts' });
+sequences.listen('G I', goToInbox);
+shortcutter.listen('Escape', closePanel, { phases: 'up' });
+```
+
+## API map
+
+| mousetrap | shortcutter |
+| --- | --- |
+| `Mousetrap.bind('a', fn)` | `shortcutter.listen('A', fn)` |
+| `bind(['command+k', 'ctrl+k'], fn)`, `'mod+k'` | `listen('ControlOrMeta+K', fn)` |
+| `bind('command+shift+k', fn)` | `listen('Meta+Shift+K', fn)` |
+| `bind('?', fn)` | `listen('Shift+Slash', fn)` |
+| `bind('g i', fn)` | `sequences.listen('G I', fn)` |
+| `bind('up up down down', fn)` | `sequences.listen('ArrowUp ArrowUp ArrowDown ArrowDown', fn)` |
+| `bind(keys, fn, 'keyup')` | `listen(shortcut, fn, { phases: 'up' })` |
+| `bind(keys, fn, 'keydown')`, `'keypress'` | `listen(shortcut, fn)`: the `'down'` phase |
+| `fn(event, combo)` | `fn(event, { shortcut, phase, context })` |
+| `return false` | `{ preventDefault: true }`, and `event.stopPropagation()` in the handler |
+| `Mousetrap.unbind('a')` | `shortcutter.unlisten('A')`, or the function `listen()` returned |
+| `Mousetrap.reset()` | `shortcutter.destroy()`, then a new instance |
+| `new Mousetrap(element)` | `createShortcutter({ target: element })` |
+| `class="mousetrap"` on an input | `ignoreInputs: false` on the shortcuts that should work there |
+| `Mousetrap.prototype.stopCallback = fn` | `ignoreInputs`, and a check in the handler for other rules |
+| `Mousetrap.addKeycodes({ … })` | not needed: keys are named after `KeyboardEvent.code` |
+| `bindGlobal()` (plugin) | `listen(shortcut, fn, { ignoreInputs: false })` |
+| `pause()`, `unpause()` (plugin) | `contexts.activate('paused')`, then `contexts.activate('default')` |
+| `record()` (plugin) | `recordShortcut(shortcutter)` from `shortcutter/record` |
+| `bind({ … })` (plugin) | a loop over the object, one `listen()` each |
+
+## What changes
+
+- **`?` and other symbols:** mousetrap reads the typed character for symbols, so `?` works wherever the layout puts it. shortcutter names keys by position: `Shift+Slash` is <kbd>?</kbd> on a US layout and a different key on others. For a help shortcut on every layout, also register a letter, such as `Shift+H`.
+- **Key repeat:** mousetrap runs a handler again for every repeated keydown. shortcutter runs it once; add `'press'` to `phases` to keep the repeat.
+- **Held keys:** with mousetrap, your own code tracks held keys and never hears the keyups of an alt-tab. shortcutter's `'up'` phase also fires when the window loses focus, and `isPressed()` answers from its own state.
+- **`command+k` and `ctrl+k`:** mousetrap binds both on every platform. `ControlOrMeta+K` is <kbd>⌘</kbd> <kbd>K</kbd> on macOS and <kbd>Ctrl</kbd> <kbd>K</kbd> elsewhere, which is what that pair usually means. Register both `Meta+K` and `Control+K` to keep both everywhere.
+
+## Not in shortcutter
+
+- `Mousetrap.trigger()`: call your handler function directly, or dispatch a `KeyboardEvent` on the target in tests.
+
+## New with shortcutter
+
+- [Contexts](/docs/#contexts): switch groups of shortcuts on and off, several at once.
+- One handler for `'down'`, `'press'` and `'up'`, for hold-to-pan or push-to-talk.
+- Descriptions, `shortcuts()` and platform labels from `shortcutter/format` for help screens.
+- Typed shortcut strings: `'Ctlr+K'` is a compile error.
+- [Customizable shortcuts](/docs/guides/customizable-shortcuts/) and [adapters](/docs/frameworks/react/) for React, Vue, Svelte and Solid.
+
+See the [overview](/docs/migrate/) for key names and the defaults every migration shares.

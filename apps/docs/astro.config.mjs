@@ -151,7 +151,20 @@ export default defineConfig({
             items: [{ label: 'Guide', slug: `docs/frameworks/${name}` }, sidebarGroup],
           })),
         },
-        { label: 'Comparison', slug: 'docs/comparison' },
+        {
+          label: 'Migrate from',
+          items: [
+            { slug: 'docs/migrate' },
+            { slug: 'docs/migrate/hotkeys-js' },
+            { slug: 'docs/migrate/react-hotkeys-hook' },
+            { slug: 'docs/migrate/tanstack-hotkeys' },
+            { slug: 'docs/migrate/tinykeys' },
+            { slug: 'docs/migrate/mousetrap' },
+            { slug: 'docs/migrate/keymaster' },
+            { slug: 'docs/migrate/github-hotkey' },
+          ],
+        },
+        // docs/comparison is a draft: built by `astro dev` for us, left out of production builds.
         { label: 'Feedback and support', slug: 'docs/support' },
         {
           label: 'Changelog',

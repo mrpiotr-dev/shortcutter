@@ -16,7 +16,7 @@ const repo = 'https://github.com/mrpiotr-dev/shortcutter';
 const badges: { label: string; value: string; href: string; title: string }[] = [
   { label: 'npm', value: `v${VERSION}`, href: npm, title: 'Latest release on npm' },
   ...(size
-    ? [{ label: 'size', value: size, href: '/docs/comparison/', title: 'Core, minified and gzipped' }]
+    ? [{ label: 'size', value: size, href: '/docs/migrate/', title: 'Core, minified and gzipped, next to other libraries' }]
     : []),
   { label: 'dependencies', value: '0', href: `${npm}?activeTab=dependencies`, title: 'No runtime dependencies' },
   ...(coverage

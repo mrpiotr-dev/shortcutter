@@ -1,0 +1,148 @@
+---
+title: Migrate from @tanstack/hotkeys
+description: Move from TanStack Hotkeys to shortcutter. Hotkeys, scopes, app hotkeys and recorders mapped, the defaults that differ, and what stays behind.
+sidebar:
+  label: '@tanstack/hotkeys'
+---
+
+import MigrateSummary from '../../../../components/MigrateSummary.astro';
+
+TanStack Hotkeys and shortcutter cover the same ground: typed shortcut strings, a cross-platform modifier, scopes, sequences, held keys, a recorder, conflict checks and user overrides. shortcutter does it in a fifth of the size, with optional entries for the parts an app may not need. Most of the work is the defaults: TanStack prevents the browser's action and stops propagation unless told otherwise, and shortcutter does neither.
+
+<MigrateSummary lib="tanstack-hotkeys" />
+
+## Install
+
+Replace the adapter you use, for example in React:
+
+```sh
+pnpm remove @tanstack/react-hotkeys
+pnpm add shortcutter @shortcutter/react
+```
+
+## Before and after
+
+```tsx
+// @tanstack/react-hotkeys
+import { useHotkey } from '@tanstack/react-hotkeys';
+
+function Editor() {
+  useHotkey('Mod+S', () => save(), { meta: { name: 'Save' } });
+  useHotkey('[KeyW]', () => moveForward());
+  useHotkey(['G', 'G'], () => scrollToTop());
+  useHotkey('Mod+B', () => toggleBold(), { requireReset: true });
+}
+```
+
+```tsx
+// shortcutter
+import { useSequence, useShortcut } from '@shortcutter/react';
+
+function Editor() {
+  useShortcut('ControlOrMeta+S', () => save(), {
+    description: 'Save',
+    preventDefault: true,
+    ignoreInputs: false,
+  });
+  useShortcut('W', () => moveForward());
+  useSequence('G G', () => scrollToTop());
+  useShortcut('ControlOrMeta+B', () => toggleBold(), { preventDefault: true, ignoreInputs: false });
+}
+```
+
+`ignoreInputs: false` keeps the TanStack behaviour for <kbd>⌘</kbd> chords, which fire while typing. shortcutter skips every shortcut in a text field unless told otherwise.
+
+## API map
+
+| @tanstack/hotkeys | shortcutter |
+| --- | --- |
+| `useHotkey('Mod+S', fn)` | `useShortcut('ControlOrMeta+S', fn, { preventDefault: true })` |
+| `useHotkey(['G', 'G'], fn)` | `useSequence('G G', fn)` |
+| `useHotkey('[KeyW]', fn)` (physical) | `useShortcut('W', fn)`: physical by default |
+| `useHotkey('Z', fn)` (printed) | `useShortcut('Z', fn)` under `createShortcutter({ match: 'key' })` |
+| `getHotkeyManager().register('Mod+S', fn)` | `shortcutter.listen('ControlOrMeta+S', fn)` |
+| `handle.unregister()` | the function `listen()` returned |
+| `eventType: 'keyup'` | `phases: 'up'` |
+| `requireReset: true` | the default: `'down'` runs once per press, repeats are `'press'` |
+| `enabled: false` | `enabled: false` |
+| `preventDefault` (on by default) | `preventDefault: true` per shortcut, or on the instance |
+| `stopPropagation` (on by default) | `event.stopPropagation()` in the handler |
+| `ignoreInputs: 'auto'` | `ignoreInputs: false` on the chords that should work while typing |
+| `ignoreDefaultPrevented: true` | check `event.defaultPrevented` in the handler |
+| `target: ref` | an instance with its own target, given to a `ShortcutterProvider` |
+| `meta: { name }` | `description` |
+| `scope: 'editor'`, `<HotkeysProvider scope="editor">` | `context: 'editor'`, and `contexts.activate()` |
+| `exclusive` | `shortcutter.contexts.activate('dialog')`: only its shortcuts run |
+| `exclusive: { allow: ['global'] }` | `shortcutter.contexts.activate('dialog', 'default')` |
+| `useHotkeyRegistrations()` | `useShortcuts()` |
+| `useHeldKeys()` | `usePressedKeys()` |
+| `useKeyHold('Shift')` | `usePressedKeys().includes('shift')` |
+| `useHotkeyRecorder()` | `useRecorder()` |
+| `formatForDisplay('Mod+S')` | `formatShortcut('ControlOrMeta+S')` from `shortcutter/format` |
+| `defineAppHotkeys({ … })` | `createKeymap(shortcutter, { … })` from `shortcutter/keymap` |
+| `customHotkeys`, `onCustomHotkeysChange` | `createKeymap(…, { overrides })` and `keymap.overrides()` |
+| `setCustomHotkey(id, hotkey)` | `keymap.remap(id, shortcut)`, which throws `KeymapConflictError` |
+| `findHotkeyConflicts`, `findConflicts` | `keymap.conflicts(shortcut)` |
+| `validateHotkey(hotkey)` | the TypeScript types, for literal strings |
+
+## Scopes become contexts
+
+In TanStack, `'global'` is always on, providers turn scopes on while they are mounted, and the most recently activated scope wins a shared key. In shortcutter, `'default'` is active from the start and `contexts.activate()` sets the whole list in priority order, so the winner is the one you list first:
+
+```ts
+shortcutter.contexts.activate('dialog', 'editor', 'default');
+```
+
+A dialog that owns the keyboard, TanStack's `exclusive`, activates its context alone and restores the list when it closes:
+
+```ts
+const before = shortcutter.contexts.active();
+
+shortcutter.contexts.activate('dialog');
+// on close
+shortcutter.contexts.activate(...before);
+```
+
+## App hotkeys become a keymap
+
+```ts
+import { createKeymap } from 'shortcutter/keymap';
+
+const keymap = createKeymap(
+  shortcutter,
+  {
+    save: { keys: 'ControlOrMeta+S', description: 'Save', run: save },
+    palette: { keys: 'ControlOrMeta+K', description: 'Command palette', run: openPalette },
+  },
+  { overrides: JSON.parse(localStorage.getItem('shortcuts') ?? '{}') },
+);
+
+keymap.remap('palette', 'ControlOrMeta+P');
+localStorage.setItem('shortcuts', JSON.stringify(keymap.overrides()));
+```
+
+Like TanStack's custom hotkeys, `overrides()` holds only what the user changed, so new defaults still reach them. See [Customizable shortcuts](/docs/guides/customizable-shortcuts/) for the settings screen.
+
+## What changes
+
+- **Defaults:** TanStack calls `preventDefault()` and `stopPropagation()` on every match. shortcutter calls neither unless asked.
+- **Typing:** TanStack lets <kbd>⌘</kbd>/<kbd>Ctrl</kbd> chords and <kbd>Escape</kbd> through in text fields. shortcutter skips every shortcut there by default.
+- **Letters:** TanStack matches the printed key and needs `[KeyW]` for a physical key. shortcutter is the other way round: physical by default, printed letters with `match: 'key'` on the instance.
+- **Key names:** TanStack's names are case-sensitive (`Escape`, not `escape`). shortcutter accepts any case and aliases such as `Esc` and `Cmd`.
+- **Key repeat:** TanStack chords fire again while held unless `requireReset` is set. shortcutter fires once and reports repeats as the `'press'` phase.
+- **Escape and overlays:** TanStack skips a global <kbd>Escape</kbd> while a native dialog, popover or ARIA dialog is open. shortcutter does not look at overlays: give the overlay its own context, or `enabled: !open`.
+
+## Not in shortcutter
+
+- Devtools, and adapters for Preact, Angular, Lit, Alpine and Ember. shortcutter's adapters are React, Vue, Svelte and Solid, and the core works anywhere else.
+- Keyboard layout key sets for typing punctuation of other layouts in shortcut strings. shortcutter names punctuation by its US position (`Slash`, `Semicolon`).
+- A runtime validator for shortcut strings from data. Literal strings are checked by TypeScript; saved ones come back through the keymap's overrides.
+- Hints for held modifiers (`useHotkeyHint`): read `usePressedKeys()` and show your own.
+
+## New with shortcutter
+
+- A smaller install: sequences, labels, the recorder and the keymap are separate entries, so an app that only needs `listen()` ships the core alone.
+- Phases: one handler gets `'down'`, `'press'` (key repeat) and `'up'`, including the release when the window loses focus.
+- Wildcards: `Digit*`, `Arrow*`, `Key*`, with the pressed keys in `detail.shortcut`.
+
+See the [overview](/docs/migrate/) for key names and the defaults every migration shares.

@@ -1,0 +1,120 @@
+---
+title: Migrate from hotkeys-js
+description: Move from hotkeys-js to shortcutter. Every hotkeys-js call mapped, scopes turned into contexts, and the behaviour that changes.
+sidebar:
+  label: hotkeys-js
+---
+
+import MigrateSummary from '../../../../components/MigrateSummary.astro';
+
+hotkeys-js and shortcutter share most ideas: a shortcut string, a handler, scopes (contexts here) and a query for held keys. The work is moving options from the call into an object, and one `listen()` per shortcut instead of comma lists.
+
+<MigrateSummary lib="hotkeys-js" />
+
+## Install
+
+```sh
+pnpm remove hotkeys-js
+pnpm add shortcutter
+```
+
+## Before and after
+
+```js
+// hotkeys-js
+import hotkeys from 'hotkeys-js';
+
+hotkeys('ctrl+s, command+s', (event) => {
+  event.preventDefault();
+  save();
+});
+hotkeys('o, enter', 'files', openFile);
+hotkeys('shift', { keyup: true }, (event) => showHints(event.type === 'keydown'));
+hotkeys.setScope('files');
+```
+
+```ts
+// shortcutter
+import { createShortcutter } from 'shortcutter';
+
+const shortcutter = createShortcutter();
+
+shortcutter.listen('ControlOrMeta+S', save, { preventDefault: true });
+shortcutter.listen('O', openFile, { context: 'files' });
+shortcutter.listen('Enter', openFile, { context: 'files' });
+shortcutter.listen('Shift', (_event, { phase }) => showHints(phase === 'down'), {
+  phases: ['down', 'up'],
+});
+shortcutter.contexts.activate('files', 'default');
+```
+
+## API map
+
+| hotkeys-js | shortcutter |
+| --- | --- |
+| `hotkeys('ctrl+k', fn)` | `shortcutter.listen('Control+K', fn)` |
+| `hotkeys('ctrl+k, command+k', fn)` | `shortcutter.listen('ControlOrMeta+K', fn)` |
+| `hotkeys('a, b', fn)` | `listen('A', fn)` and `listen('B', fn)` |
+| `hotkeys(keys, 'scope', fn)`, `{ scope }` | `listen(shortcut, fn, { context: 'scope' })` |
+| `{ keyup: true }` | `{ phases: ['down', 'up'] }` |
+| `{ keyup: true, keydown: false }` | `{ phases: 'up' }` |
+| `{ element }` | `createShortcutter({ target: element })` |
+| `{ single: true }` | not needed: registering a shortcut twice throws |
+| `{ splitKey: '-' }` | not needed: the `+` key is `Shift+Equal` or `NumpadAdd` |
+| `return false` | `{ preventDefault: true }`, and `event.stopPropagation()` in the handler |
+| `handler.key`, `handler.scope` | the handler's second argument: `{ shortcut, context, phase }` |
+| `hotkeys.setScope('issues')` | `shortcutter.contexts.activate('issues', 'default')` |
+| `hotkeys.getScope()` | `shortcutter.contexts.active()` |
+| `hotkeys.deleteScope('issues')` | call the functions `listen()` returned for that context |
+| `hotkeys.unbind('a')` | `shortcutter.unlisten('A')`, or the function `listen()` returned |
+| `hotkeys.unbind('a', 'issues')` | `shortcutter.unlisten('A', { context: 'issues' })` |
+| `hotkeys.unbind()` | `shortcutter.destroy()` |
+| `hotkeys('*', fn)` | `shortcutter.observe(fn)`: every key combination, matched or not |
+| `hotkeys.shift`, `hotkeys.ctrl`, … | `shortcutter.isPressed('Shift')`, `isPressed('Control')` |
+| `hotkeys.isPressed('m')`, `isPressed(77)` | `shortcutter.isPressed('M')` |
+| `hotkeys.getPressedKeyString()` | `shortcutter.pressed()`: names such as `['k', 'shift']` |
+| `hotkeys.getAllKeyCodes()` | `shortcutter.shortcuts()`, with descriptions for help screens |
+| `hotkeys.filter = fn` | `ignoreInputs`, on the instance or per shortcut |
+| `hotkeys.noConflict()` | not needed: nothing is put on `window` when imported |
+
+## Scopes become contexts
+
+In hotkeys-js, the `all` scope is always on and `setScope()` picks one more. In shortcutter, `'default'` is the context active from the start, and `contexts.activate()` sets the whole list, so `setScope('issues')` is `activate('issues', 'default')`. The order is the priority: when two active contexts have the same shortcut, the first one runs.
+
+Several scopes can be on at once, which hotkeys-js cannot do:
+
+```ts
+shortcutter.contexts.activate('dialog', 'editor', 'default');
+```
+
+To turn the page's shortcuts off while a dialog is open, activate the dialog's context alone, then bring the list back on close:
+
+```ts
+const before = shortcutter.contexts.active();
+
+shortcutter.contexts.activate('dialog');
+// on close
+shortcutter.contexts.activate(...before);
+```
+
+## What changes
+
+- **Key repeat:** hotkeys-js runs a handler again for every repeated keydown while the key is held. shortcutter runs it once; add `'press'` to `phases` to keep the repeat.
+- **Keyboard layouts:** hotkeys-js reads the legacy `keyCode`. shortcutter matches the physical key by default, or the printed letter with `match: 'key'`.
+- **Inputs:** hotkeys-js skips inputs, selects and textareas. shortcutter also skips contenteditable elements and IME composition.
+- **Duplicates:** two `hotkeys('a', …)` calls both run. In shortcutter the second `listen()` for the same shortcut, context and phase throws. Use `observe()` for logging next to a real handler.
+- **Multi-key combinations** such as `ctrl+a+s` work the same: `Control+A+S`.
+
+## Not in shortcutter
+
+- `hotkeys.trigger()`: call your handler function directly, or dispatch a `KeyboardEvent` on the target in tests.
+- The `capture` option: shortcutter listens in the bubbling phase on its target. Give it a target closer to the source, such as an editor element, and call `event.stopPropagation()` there (see [Stopping propagation](/docs/#stopping-propagation)).
+
+## New with shortcutter
+
+- [Sequences](/docs/api/shortcutter/sequences/functions/createsequences/) such as <kbd>G</kbd> then <kbd>I</kbd>, from `shortcutter/sequences`.
+- Descriptions on every shortcut and `shortcuts()` for a help screen that never goes out of date, with platform labels from `shortcutter/format`.
+- [Customizable shortcuts](/docs/guides/customizable-shortcuts/): a recorder, conflict checks and the user's changes as JSON.
+- [Adapters](/docs/frameworks/react/) for React, Vue, Svelte and Solid.
+
+See the [overview](/docs/migrate/) for key names and the defaults every migration shares.
