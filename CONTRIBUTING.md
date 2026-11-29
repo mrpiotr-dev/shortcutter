@@ -45,13 +45,14 @@ pnpm --filter docs run build    # full static build into apps/docs/dist/, the sa
 
 ### Where things are
 
-| Path in `apps/docs/`                              | What                                                                           |
-| ------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `src/content/docs/docs/`                          | the docs pages (`.mdx`): getting started, `guides/`, `frameworks/`, comparison |
-| `astro.config.mjs`                                | sidebar, API reference, llms.txt and changelog setup                           |
-| `src/pages/index.astro`, `src/scripts/landing.ts` | the landing page and its interactive demos                                     |
-| `src/components/demos/{react,vue,svelte,solid}/`  | live framework islands, used by the landing and the framework pages            |
-| `src/styles/theme.css`, `src/code-themes.mjs`     | Bauhaus theme and code-block colours                                           |
+| Path in `apps/docs/`                              | What                                                                                                    |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `src/content/docs/docs/`                          | the docs pages (`.mdx`): getting started, `guides/`, `frameworks/`, `migrate/`; `comparison` is a draft |
+| `astro.config.mjs`                                | sidebar, API reference, llms.txt and changelog setup                                                    |
+| `src/pages/index.astro`, `src/scripts/landing.ts` | the home page; `src/scripts/` also holds its game and contexts demo                                     |
+| `src/data/home.ts`, `src/data/libraries.ts`       | home page grids, and the compared libraries for the migration guides                                    |
+| `src/components/demos/{react,vue,svelte,solid}/`  | live framework playgrounds in the framework guides                                                      |
+| `src/styles/theme.css`, `src/code-themes.mjs`     | Bauhaus theme and code-block colours                                                                    |
 
 ### Adding or changing a page
 
