@@ -573,6 +573,14 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
     description: 'Previous piece while paused',
   });
   shortcutter.listen('ArrowDown', step(1), { ...inGame, description: 'Next piece while paused' });
+  // Enter plays the selected piece; unlike Space, it never pauses one that is playing.
+  shortcutter.listen(
+    'Enter',
+    () => {
+      if (!running) togglePlay();
+    },
+    { ...inGame, description: 'Play the selected piece' },
+  );
 
   /* ---------- Open and close ---------- */
 
