@@ -1,0 +1,154 @@
+---
+title: Migrate from react-hotkeys-hook
+description: Move from react-hotkeys-hook to shortcutter's React adapter. useHotkeys options mapped to useShortcut, scopes turned into contexts, and the behaviour that changes.
+sidebar:
+  label: react-hotkeys-hook
+---
+
+import MigrateSummary from '../../../../components/MigrateSummary.astro';
+
+`useHotkeys` becomes `useShortcut` from `@shortcutter/react`. The hook keeps the shape you know: a shortcut, a handler and options, registered while the component is mounted. There is no dependency array, because the latest handler is always called.
+
+<MigrateSummary lib="react-hotkeys-hook" />
+
+## Install
+
+```sh
+pnpm remove react-hotkeys-hook
+pnpm add shortcutter @shortcutter/react
+```
+
+## Before and after
+
+```tsx
+// react-hotkeys-hook
+import { useHotkeys } from 'react-hotkeys-hook';
+
+function Editor({ save }: { save: () => void }) {
+  const [open, setOpen] = useState(false);
+
+  useHotkeys('mod+s', save, { preventDefault: true, enableOnFormTags: true }, [save]);
+  useHotkeys('mod+k', () => setOpen(true), { description: 'Open the palette' });
+  useHotkeys('escape', () => setOpen(false), { enabled: open });
+  useHotkeys('g>i', () => goToInbox());
+}
+```
+
+```tsx
+// shortcutter
+import { useSequence, useShortcut } from '@shortcutter/react';
+
+function Editor({ save }: { save: () => void }) {
+  const [open, setOpen] = useState(false);
+
+  useShortcut('ControlOrMeta+S', save, { preventDefault: true, ignoreInputs: false });
+  useShortcut('ControlOrMeta+K', () => setOpen(true), { description: 'Open the palette' });
+  useShortcut('Escape', () => setOpen(false), { enabled: open });
+  useSequence('G I', () => goToInbox());
+}
+```
+
+## API map
+
+| react-hotkeys-hook | shortcutter |
+| --- | --- |
+| `useHotkeys('ctrl+k', fn)` | `useShortcut('Control+K', fn)` |
+| `useHotkeys('mod+k', fn)` | `useShortcut('ControlOrMeta+K', fn)` |
+| `useHotkeys(['a', 'b'], fn)`, `'a, b'` | `useShortcut('A', fn)` and `useShortcut('B', fn)` |
+| `useHotkeys('g>i', fn)` | `useSequence('G I', fn)` |
+| a dependency array | not needed: the latest handler is always called |
+| `enabled: open` | `enabled: open` |
+| `enabled: (event) => …` | return early in the handler |
+| `enableOnFormTags: true`, `enableOnContentEditable` | `ignoreInputs: false` |
+| `enableOnFormTags: ['input']` | `ignoreInputs: false`, and check `event.target` in the handler |
+| `ignoreEventWhen: fn` | check in the handler and return early |
+| `keyup: true` | `phases: 'up'` |
+| `keyup: true, keydown: true` | `phases: ['down', 'up']` |
+| `preventDefault: true` | `preventDefault: true` |
+| `description` | `description` |
+| `scopes: 'settings'` | `context: 'settings'` |
+| `useKey: true` | `createShortcutter({ match: 'key' })` in a provider, for letters |
+| `sequenceTimeoutMs` | `createSequences(shortcutter, { timeout })` with the core API |
+| `splitKey`, `delimiter`, `sequenceSplitKey` | not needed |
+| the returned `ref` | an instance with its own target, see [below](#shortcuts-for-one-element) |
+| `<HotkeysProvider initiallyActiveScopes>` | `shortcutter.contexts.activate(…)`, see [below](#scopes-become-contexts) |
+| `useHotkeysContext().hotkeys` | `useShortcuts()` |
+| `useHotkeysContext().activeScopes` | `useShortcutter().contexts.active()` |
+| `isHotkeyPressed('shift')` | `useShortcutter().isPressed('Shift')`, or `usePressedKeys()` to re-render |
+| `useRecordHotkeys()` | `useRecorder()` |
+
+## Scopes become contexts
+
+A shortcut without a context is in `'default'`, which is active from the start, like react-hotkeys-hook's `*`. A context is switched with the instance, so no provider is needed:
+
+```tsx
+import { useShortcut, useShortcutter } from '@shortcutter/react';
+import { useEffect } from 'react';
+
+function Settings() {
+  const shortcutter = useShortcutter();
+
+  useEffect(() => {
+    const before = shortcutter.contexts.active();
+
+    shortcutter.contexts.activate('settings', ...before); // enableScope('settings')
+    return () => shortcutter.contexts.activate(...before); // disableScope('settings')
+  }, [shortcutter]);
+
+  useShortcut('ControlOrMeta+S', saveSettings, { context: 'settings', preventDefault: true });
+}
+```
+
+`activate()` sets the whole list, and the order is the priority: when two active contexts have the same shortcut, the first one runs. To pause the page while a modal is open, activate the modal's context alone (see [A modal with its own keys](/docs/frameworks/react/#a-modal-with-its-own-keys)).
+
+## Shortcuts for one element
+
+The `ref` that `useHotkeys` returns limits a shortcut to an element and its children. In shortcutter, an instance listens on one target, and a provider hands it to the hooks below it:
+
+```tsx
+import { ShortcutterProvider, useShortcut } from '@shortcutter/react';
+import { createShortcutter, type Shortcutter } from 'shortcutter';
+import { useEffect, useState } from 'react';
+
+function Panel({ children }: { children: React.ReactNode }) {
+  const [element, setElement] = useState<HTMLElement | null>(null);
+  const [shortcutter, setShortcutter] = useState<Shortcutter>();
+
+  useEffect(() => {
+    if (!element) return;
+    const instance = createShortcutter({ target: element });
+
+    setShortcutter(instance);
+    return () => instance.destroy();
+  }, [element]);
+
+  return (
+    <section ref={setElement} tabIndex={-1}>
+      {shortcutter && <ShortcutterProvider shortcutter={shortcutter}>{children}</ShortcutterProvider>}
+    </section>
+  );
+}
+```
+
+## What changes
+
+- **Key repeat:** react-hotkeys-hook runs a handler again for every repeated keydown while the keys are held. `useShortcut` runs it once; add `'press'` to `phases` to keep the repeat.
+- **Contenteditable:** react-hotkeys-hook skips form fields and, separately, contenteditable. `ignoreInputs` covers both, and IME composition.
+- **Duplicates:** two hooks with the same shortcut both run in react-hotkeys-hook. In shortcutter the second registration for the same shortcut, context and phase throws. Give one of them another context, or `enabled: false`.
+- **Matching keys:** both match the physical key by default. `useKey` is per hook; `match: 'key'` is per instance and applies to letters.
+
+## Not in shortcutter
+
+- `metadata` on a shortcut: keep a map from shortcut to your data next to it, or use the [keymap](/docs/guides/customizable-shortcuts/) for commands with names.
+- `ignoreModifiers`: register the variants you want, or use a wildcard such as `Digit*`.
+- `enableOnFormTags` with a list of tags: check `event.target` in the handler.
+
+## New with shortcutter
+
+- Typed shortcut strings: `useShortcut('Ctlr+K', …)` is a compile error.
+- Wildcards: `Digit*`, `Arrow*`, `Key*`, with the pressed keys in `detail.shortcut`.
+- Platform labels from `shortcutter/format` for help screens built with `useShortcuts()`.
+- [Customizable shortcuts](/docs/guides/customizable-shortcuts/): conflict checks and the user's changes as JSON, with `useKeymap()`.
+- The same API without React, and [adapters](/docs/frameworks/vue/) for Vue, Svelte and Solid.
+
+See the [React guide](/docs/frameworks/react/) for testing and server rendering, and the [overview](/docs/migrate/) for key names and the defaults every migration shares.

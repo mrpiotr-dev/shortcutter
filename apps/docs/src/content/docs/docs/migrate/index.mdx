@@ -1,0 +1,57 @@
+---
+title: Migrate to shortcutter
+description: Step-by-step guides for moving from hotkeys-js, react-hotkeys-hook, @tanstack/hotkeys, tinykeys, mousetrap, keymaster and @github/hotkey to shortcutter.
+sidebar:
+  label: Overview
+---
+
+import MigrateTable from '../../../../components/MigrateTable.astro';
+
+Most shortcut libraries share the same idea: a string such as `ctrl+k` and a function to run. Moving to shortcutter is mostly renaming keys and moving options. Each guide maps every call of the old library to its shortcutter version, shows the same code before and after, and lists the behaviour that changes.
+
+<MigrateTable />
+
+## The same in every guide
+
+These hold whichever library you come from, so the guides only point back here.
+
+**One instance for the page.** Create it once and import it where shortcuts are registered. The framework adapters share one for you.
+
+```ts
+// shortcuts.ts
+import { createShortcutter } from 'shortcutter';
+
+export const shortcutter = createShortcutter();
+```
+
+**Key names.** Names are case-insensitive, and `ctrl`, `cmd`, `command`, `option`, `esc`, `return`, `del` and `up`/`down`/`left`/`right` work as written. These change:
+
+| You wrote | shortcutter |
+| --- | --- |
+| `mod`, `$mod`, `Mod`, or `command+k` next to `ctrl+k` | `ControlOrMeta+K`: <kbd>⌘</kbd> on macOS, <kbd>Ctrl</kbd> elsewhere |
+| `⌘`, `⌥`, `⇧`, `⌃` | `Meta`, `Alt`, `Shift`, `Control` |
+| `?` | `Shift+Slash` |
+| `/` `,` `.` `;` `'` `=` `-` `` ` `` | `Slash`, `Comma`, `Period`, `Semicolon`, `Quote`, `Equal`, `Minus`, `Backquote` |
+| `+`, `plus` | `Shift+Equal`, or `NumpadAdd` for the keypad |
+| `space`, `' '` | `Space` |
+| `a, b` (one string, several shortcuts) | one `listen()` for each |
+
+**Unknown names never fire.** In TypeScript, a literal shortcut with a name shortcutter does not know is a compile error, such as `'Mod+K'` or `'?'`. In plain JavaScript the same string registers without an error and never matches. Port the shortcuts in a TypeScript file, or list them with `shortcutter.shortcuts()` and press each one once.
+
+**Physical keys.** Shortcuts match the key in the same place on every layout, so `W` `A` `S` `D` stay put on AZERTY. Libraries that match the printed character make `Control+Z` follow the key labelled Z. Keep that with `createShortcutter({ match: 'key' })`, which applies to letters. See [Keyboard layouts](/docs/guides/keyboard-layouts/).
+
+**Typing is safe by default.** Shortcuts do not run while the user types in an input, a textarea, a select, a contenteditable element or an IME composition. Pass `ignoreInputs: false` for the ones that should, such as <kbd>Escape</kbd> in a search field or <kbd>⌘</kbd> <kbd>S</kbd> in an editor.
+
+**The browser's action stays unless you stop it.** `preventDefault` is off by default and a handler's return value is ignored. Where the old handler returned `false`, pass `{ preventDefault: true }`, and call `event.stopPropagation()` in the handler if something above should not see the key.
+
+**Holding a key fires once.** A handler runs in the `'down'` phase: once, when the shortcut becomes pressed. The system's key repeat is the `'press'` phase, so pass `phases: ['down', 'press']` for undo or arrow keys that should keep going while held. Keyup is the `'up'` phase, which also runs when the window loses focus, so held keys never get stuck.
+
+**One handler per shortcut and phase.** Registering the same shortcut twice in one context and phase throws, so double registrations show up at once. Use another context, or remove the first with the function `listen()` returned.
+
+**Remove the old library in the same change.** Two libraries listening to the same keys run both handlers.
+
+## Next
+
+- [Getting started](/docs/) covers everything else `createShortcutter()` takes.
+- [Apps](/docs/guides/apps/), [Games](/docs/guides/games/) and [Websites](/docs/guides/websites/) show complete setups.
+- [Use with AI](/docs/ai/) explains how to give your coding assistant these docs, so it can do the renaming.

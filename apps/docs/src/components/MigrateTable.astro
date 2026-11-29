@@ -1,0 +1,41 @@
+---
+/** The list of migration guides with each library's size, from src/data/libraries.ts. */
+import { LIBRARIES, SHORTCUTTER } from '../data/libraries';
+
+const size = (kB: number) => `${kB.toFixed(2)} kB`;
+---
+
+<table>
+  <thead>
+    <tr>
+      <th>Coming from</th>
+      <th>Version</th>
+      <th>Gzipped</th>
+      <th>Matches keys by</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      LIBRARIES.map((l) => (
+        <tr>
+          <td>
+            <a href={`/docs/migrate/${l.slug}/`}>{l.name}</a>
+          </td>
+          <td>{l.version}</td>
+          <td>{size(l.gzip)}</td>
+          <td set:html={l.matches.replace(/`([^`]+)`/g, '<code>$1</code>')} />
+        </tr>
+      ))
+    }
+    <tr>
+      <td>
+        <strong>shortcutter</strong> (core)
+      </td>
+      <td>{SHORTCUTTER.version}</td>
+      <td>
+        <strong>{size(SHORTCUTTER.gzip)}</strong>
+      </td>
+      <td set:html={SHORTCUTTER.matches.replace(/`([^`]+)`/g, '<code>$1</code>')} />
+    </tr>
+  </tbody>
+</table>

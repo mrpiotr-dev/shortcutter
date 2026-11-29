@@ -1,0 +1,129 @@
+---
+title: Migrate from @github/hotkey
+description: Move from @github/hotkey to shortcutter. Keep shortcuts declared in HTML attributes with a 25-line installer, and map hotkey strings, sequences and field scopes.
+sidebar:
+  label: '@github/hotkey'
+---
+
+import MigrateSummary from '../../../../components/MigrateSummary.astro';
+
+@github/hotkey reads shortcuts from `data-hotkey` attributes and clicks or focuses the element. shortcutter registers shortcuts in code, so the migration keeps your attributes and adds a short installer that reads them. In return you get contexts, descriptions for a help screen, held keys and phases.
+
+<MigrateSummary lib="github-hotkey" />
+
+## Install
+
+```sh
+pnpm remove @github/hotkey
+pnpm add shortcutter
+```
+
+## Keep the attributes
+
+Rename `data-hotkey` to `data-shortcut` and write each value in shortcutter's syntax (see the [table below](#hotkey-strings)):
+
+```html
+<!-- @github/hotkey -->
+<a href="/search" data-hotkey="s,/">Search</a>
+<a href="/code" data-hotkey="g c">Code</a>
+<button data-hotkey="Mod+s">Save</button>
+
+<!-- shortcutter -->
+<a href="/search" data-shortcut="S,Slash">Search</a>
+<a href="/code" data-shortcut="G C">Code</a>
+<button data-shortcut="ControlOrMeta+S">Save</button>
+```
+
+Then install them once the page is ready. Elements are clicked, or focused if they are form fields, and a cancellable `hotkey-fire` event comes first, so existing listeners for it keep working:
+
+```ts
+// shortcuts.ts
+import { createShortcutter } from 'shortcutter';
+import { createSequences } from 'shortcutter/sequences';
+
+// 'key': letters follow the printed key, like @github/hotkey.
+export const shortcutter = createShortcutter({ match: 'key' });
+const sequences = createSequences(shortcutter);
+
+function fire(element: HTMLElement) {
+  if (!element.dispatchEvent(new CustomEvent('hotkey-fire', { cancelable: true }))) return;
+  if (element.matches('input, textarea, select, [contenteditable]')) element.focus();
+  else element.click();
+}
+
+/** Registers every `data-shortcut` under `root`. Returns a function that removes them. */
+export function install(root: ParentNode = document): () => void {
+  const removers: Array<() => void> = [];
+
+  for (const element of root.querySelectorAll<HTMLElement>('[data-shortcut]')) {
+    const description = element.getAttribute('aria-label') ?? element.textContent?.trim();
+
+    for (const shortcut of (element.dataset.shortcut ?? '').split(',')) {
+      const options = { description, preventDefault: true };
+      const run = () => fire(element);
+
+      removers.push(
+        shortcut.includes(' ')
+          ? sequences.listen(shortcut, run, options)
+          : shortcutter.listen(shortcut, run, options),
+      );
+    }
+  }
+  return () => removers.forEach((remove) => remove());
+}
+```
+
+`install()` replaces a loop over `install(element)`, and the function it returns replaces `uninstall(element)`. Because every shortcut carries a description, `shortcutter.shortcuts()` and `sequences.sequences()` list them for a help screen.
+
+## Hotkey strings
+
+| @github/hotkey | shortcutter |
+| --- | --- |
+| `j` | `J` |
+| `Shift+J` (upper-case letter) | `Shift+J` |
+| `Mod+s` | `ControlOrMeta+S` |
+| `Control+Alt+h` | `Control+Alt+H` |
+| `Shift+?` | `Shift+Slash` |
+| `s,/` (aliases) | `S,Slash` with the installer above |
+| `g c` (sequence) | `G C` |
+| `Plus` | `Shift+Equal`, or `NumpadAdd` |
+| `Space` | `Space` |
+| `Control+,,x` (comma key) | `Control+Comma,X` |
+
+## Shortcuts inside a field
+
+`data-hotkey-scope="text-area"` makes a shortcut work only while that field has focus. In shortcutter, give the field its own instance, and let it run while typing:
+
+```ts
+const field = document.getElementById('text-area')!;
+const inField = createShortcutter({ target: field, ignoreInputs: false });
+
+inField.listen('Meta+D', insertDate);
+```
+
+## API map
+
+| @github/hotkey | shortcutter |
+| --- | --- |
+| `install(element)` | `install()` above, or `shortcutter.listen(shortcut, fn)` |
+| `install(element, 'Mod+k')` | `shortcutter.listen('ControlOrMeta+K', () => element.click())` |
+| `uninstall(element)` | the function `listen()` or `install()` returned |
+| `hotkey-fire` event | your handler, or the event dispatched by `install()` above |
+| `eventToHotkeyString(event)` | `shortcutter.observe(fn)`: the pressed keys for every key combination |
+| `normalizeHotkey('Mod+k')` | `shortcutter.resolve('ControlOrMeta+K')`: `['meta', 'k']` on macOS |
+
+## What changes
+
+- **Shortcuts are code:** the installer reads attributes once. Elements added later need `install(container)` for their container, and removed ones need the returned remover.
+- **Keyboard layouts:** @github/hotkey matches the typed character. With `match: 'key'`, letters do too; digits and punctuation keep their physical position, so `Slash` is the US <kbd>/</kbd> key.
+- **Inputs:** both skip shortcuts while typing in form fields and contenteditable elements, except for fields with their own instance as above.
+
+## New with shortcutter
+
+- [Contexts](/docs/#contexts): switch groups of shortcuts on and off, several at once.
+- Descriptions and `shortcuts()` for a help screen, with platform labels from `shortcutter/format`.
+- Keyup and key repeat phases, held keys and wildcards for shortcuts that are more than a click.
+- [Customizable shortcuts](/docs/guides/customizable-shortcuts/), which also covers WCAG 2.1.4 for single-key shortcuts (see [Accessibility](/docs/guides/accessibility/)).
+- [Adapters](/docs/frameworks/react/) for React, Vue, Svelte and Solid.
+
+See the [overview](/docs/migrate/) for key names and the defaults every migration shares.
