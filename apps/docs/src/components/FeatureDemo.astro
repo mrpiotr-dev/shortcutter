@@ -4,6 +4,7 @@
  * frame: a line saying what to press, the demo itself and, where it helps, a log of what ran.
  * Demo keys avoid the site's own shortcuts (T, the G sequences, ⌘K, ⌘/, ?, Alt).
  */
+import { KEY_DEMOS } from '../data/demos';
 import { LIBRARIES, SHORTCUTTER } from '../data/libraries';
 import Keys from './Keys.astro';
 import Shortcut from './Shortcut.astro';
@@ -13,12 +14,13 @@ interface Props {
 }
 
 const { demo } = Astro.props;
+const keyDemo = KEY_DEMOS[demo];
 const logged = ['phases', 'sequences', 'wildcards', 'input', 'stuck', 'rebind', 'conflicts'];
 const sizes = [...LIBRARIES, SHORTCUTTER].sort((a, b) => a.gzip - b.gzip);
 const largest = Math.max(...sizes.map((l) => l.gzip));
 ---
 
-<div class="demo" data-demo={demo}>
+<div class="demo" data-demo={demo} data-key-demo={keyDemo ? '' : undefined} tabindex="-1">
   <p class="demo-head">
     <span class="eyebrow">Try it</span>
     <span class="demo-hint">
@@ -37,6 +39,13 @@ const largest = Math.max(...sizes.map((l) => l.gzip));
       {demo === 'ssr' && <>The same file on the server and in the browser</>}
       {demo === 'size' && <>All exports, minified and gzipped</>}
     </span>
+    {
+      keyDemo && (
+        <button type="button" class="demo-stop" data-demo-stop hidden>
+          Stop {!keyDemo.usesEscape && <Keys keys={['Esc']} size="chip" />}
+        </button>
+      )
+    }
   </p>
 
   <div class="demo-body">
@@ -292,5 +301,28 @@ const largest = Math.max(...sizes.map((l) => l.gzip));
     }
   </div>
 
-  {logged.includes(demo) && <ol class="demo-log" data-demo-log aria-label="What ran" />}
+  {
+    logged.includes(demo) && (
+      <div class="demo-log-wrap">
+        <p class="demo-log-head eyebrow">What ran</p>
+        <ol class="demo-log" data-demo-log aria-label="What ran">
+          <li class="log-empty">Nothing yet: what runs shows up here.</li>
+        </ol>
+      </div>
+    )
+  }
+
+  {
+    keyDemo && (
+      <div class="demo-cta" data-demo-cta>
+        <button type="button" class="btn btn-primary" data-demo-start>
+          Try it here
+        </button>
+        <p>
+          While it is on, {keyDemo.takes} belong to this demo
+          {keyDemo.usesEscape ? '. Stop it with the button above.' : '. Esc or Stop gives them back.'}
+        </p>
+      </div>
+    )
+  }
 </div>

@@ -1,15 +1,50 @@
 // A feature page: its live demo and the framework tabs of its code.
 import { createShortcutter } from 'shortcutter';
+import { KEY_DEMOS } from '../data/demos';
 import { mountContextsDemo } from './contexts-demo';
-import { DEMOS } from './feature-demos';
+import { DEMO_CONTEXT, DEMOS } from './feature-demos';
 import { mac } from './keycaps';
-import { addHelpGroup } from './site';
+import { addHelpGroup, setBaseContexts, shortcutter } from './site';
 
 const demo = document.querySelector<HTMLElement>('[data-demo]');
 const contexts = document.querySelector<HTMLElement>('[data-ctx-demo]');
 
 if (demo) DEMOS[demo.dataset.demo!]?.(demo);
 if (contexts) mountContextsDemo(contexts);
+
+/* ---------- Demos that take keys: off until "Try it here" ---------- */
+
+if (demo?.hasAttribute('data-key-demo')) {
+  const id = demo.dataset.demo!;
+  const cta = demo.querySelector<HTMLElement>('[data-demo-cta]')!;
+  const stopButton = demo.querySelector<HTMLButtonElement>('[data-demo-stop]')!;
+
+  // The demo's keys live in their own context; activating it is what starting the demo means.
+  const start = () => {
+    setBaseContexts(() => [DEMO_CONTEXT, 'default']);
+    demo.classList.add('is-on');
+    cta.hidden = true;
+    stopButton.hidden = false;
+    demo.focus({ preventScroll: true });
+  };
+  const stop = () => {
+    if (!demo.classList.contains('is-on')) return;
+    setBaseContexts(() => ['default']);
+    demo.classList.remove('is-on');
+    cta.hidden = false;
+    stopButton.hidden = true;
+  };
+
+  demo.querySelector('[data-demo-start]')!.addEventListener('click', start);
+  stopButton.addEventListener('click', stop);
+  if (!KEY_DEMOS[id]?.usesEscape) {
+    shortcutter.listen('Escape', stop, { context: DEMO_CONTEXT, description: 'Stop the demo' });
+  }
+  // Scrolled out of view, the demo gives the keys back: Space scrolls the page again.
+  new IntersectionObserver(([entry]) => {
+    if (!entry!.isIntersecting) stop();
+  }).observe(demo);
+}
 
 /* ---------- Framework tabs ---------- */
 

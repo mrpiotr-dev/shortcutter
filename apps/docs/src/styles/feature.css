@@ -66,6 +66,7 @@
 }
 
 .demo {
+  position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   border: var(--border) solid var(--line);
@@ -86,6 +87,74 @@
   white-space: nowrap;
 }
 
+.demo:focus {
+  outline: none;
+}
+
+.demo.is-on {
+  border-color: var(--cobalt);
+  box-shadow: 8px 8px 0 var(--cobalt);
+}
+
+.demo-stop {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.25rem;
+  margin-left: auto;
+  padding: 0 0.75rem;
+  border: var(--border) solid var(--line);
+  background: transparent;
+  color: var(--fg);
+  font: 600 0.875rem var(--font);
+  cursor: pointer;
+}
+
+.demo-stop[hidden] {
+  display: none;
+}
+
+/* Until "Try it here", the demo is covered: its keys are not taken yet. */
+.demo-cta {
+  position: absolute;
+  inset: calc(3rem + var(--border)) 0 0;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: 2rem;
+  background: color-mix(in srgb, var(--bg-2) 82%, transparent);
+  backdrop-filter: blur(2px);
+  text-align: center;
+}
+
+.demo-cta[hidden] {
+  display: none;
+}
+
+.demo-cta p {
+  max-width: 22rem;
+  margin: 0;
+  color: var(--fg-2);
+  font-size: 0.9375rem;
+}
+
+.demo-log-head {
+  display: flex;
+  align-items: center;
+  height: 2.25rem;
+  margin: 0;
+  padding: 0 1.25rem;
+  border-top: var(--border) solid var(--line);
+}
+
+.demo-log .log-empty {
+  display: flex;
+  color: var(--fg-2);
+  font-family: var(--font);
+}
+
 .demo-hint {
   display: flex;
   flex-wrap: wrap;
@@ -101,7 +170,7 @@
   height: calc(5 * 2.25rem);
   margin: 0;
   padding: 0;
-  border-top: var(--border) solid var(--line);
+  border-top: 1px solid var(--line-soft);
   list-style: none;
   font: 0.8125rem var(--mono);
 }

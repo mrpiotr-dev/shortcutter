@@ -1,5 +1,7 @@
 // The live demos of the feature pages, one function per `data-demo`. They run on the site's
-// shortcutter (site.ts), next to the palette and help, so ? lists them too.
+// shortcutter (site.ts), next to the palette and help, so ? lists them too. Demos that take keys
+// register them in the `demo` context, which is active only after "Try it here" (feature.ts): until
+// then Space scrolls, the arrows and digits do what they always do.
 import { createShortcutter } from 'shortcutter';
 import { formatKeys, formatShortcut } from 'shortcutter/format';
 import { createKeymap, KeymapConflictError } from 'shortcutter/keymap';
@@ -8,6 +10,10 @@ import { keycap, keycaps, mac, shortcutText } from './keycaps';
 import { sequences, shortcutter, track } from './site';
 
 type Demo = (root: HTMLElement) => void;
+
+/** The context of the demos' keys, and whether it is on. */
+export const DEMO_CONTEXT = 'demo';
+const on = () => shortcutter.contexts.isActive(DEMO_CONTEXT);
 
 const q = <T extends Element>(root: ParentNode, selector: string) =>
   root.querySelector<T>(selector)!;
@@ -20,6 +26,7 @@ function logger(root: HTMLElement) {
     if (!log) return;
     const item = document.createElement('li');
 
+    log.querySelector('.log-empty')?.remove();
     item.className = `is-${tone}`;
     item.innerHTML = '<span class="log-keys"></span><span></span>';
     item.children[0]!.textContent = keys;
@@ -54,7 +61,12 @@ const phases: Demo = (root) => {
       if (phase !== 'press')
         log('Space', phase === 'down' ? 'down: panning starts' : `up after ${repeats} repeats`);
     }),
-    { phases: ['down', 'press', 'up'], preventDefault: true, description: 'Hold to pan (demo)' },
+    {
+      context: DEMO_CONTEXT,
+      phases: ['down', 'press', 'up'],
+      preventDefault: true,
+      description: 'Hold to pan (demo)',
+    },
   );
   shortcutter.listen(
     'ArrowDown',
@@ -65,7 +77,12 @@ const phases: Demo = (root) => {
         phase === 'down' ? 'down: next item' : 'press: next item again',
       );
     }),
-    { phases: ['down', 'press'], preventDefault: true, description: 'Next item, repeats (demo)' },
+    {
+      context: DEMO_CONTEXT,
+      phases: ['down', 'press'],
+      preventDefault: true,
+      description: 'Next item, repeats (demo)',
+    },
   );
 };
 
@@ -84,12 +101,12 @@ const sequenceDemo: Demo = (root) => {
         wait.textContent = 'Waiting for a first step';
         log(steps.replace(' ', ' then '), label);
       },
-      { description: `${label} (demo)` },
+      { context: DEMO_CONTEXT, description: `${label} (demo)` },
     );
   }
   // observe() sees the first step go down before the sequence completes.
   shortcutter.observe((_event, { phase, shortcut }) => {
-    if (phase === 'down' && shortcut === 'c')
+    if (on() && phase === 'down' && shortcut === 'c')
       wait.textContent = 'C pressed: now I, S or D within a second';
   });
 };
@@ -103,7 +120,7 @@ const wildcards: Demo = (root) => {
       flash(root.querySelector(`[data-tab="${shortcut}"]`));
       log(shortcut, `tab ${shortcut} (pattern ${pattern})`);
     }),
-    { description: 'Open tab 1–9 (demo)' },
+    { context: DEMO_CONTEXT, description: 'Open tab 1–9 (demo)' },
   );
   shortcutter.listen(
     'Shift+Arrow*',
@@ -115,7 +132,7 @@ const wildcards: Demo = (root) => {
       );
       log(shortcutText(shortcut.split('+')), `pattern ${pattern}`);
     }),
-    { preventDefault: true, description: 'Extend the selection (demo)' },
+    { context: DEMO_CONTEXT, preventDefault: true, description: 'Extend the selection (demo)' },
   );
 };
 
@@ -216,16 +233,25 @@ const keymapDemo: Demo = (root) => {
   const overrides = q<HTMLElement>(root, '[data-overrides]');
   const run = (name: string) =>
     track((_event, { shortcut }) => log(shortcutText(shortcut.split('+')), `${name} ran`));
-  const keymap = createKeymap(shortcutter, {
-    bold: {
-      keys: 'ControlOrMeta+B',
-      description: 'Bold (demo)',
-      run: run('Bold'),
-      preventDefault: true,
+  const keymap = createKeymap(
+    shortcutter,
+    {
+      bold: {
+        keys: 'ControlOrMeta+B',
+        description: 'Bold (demo)',
+        run: run('Bold'),
+        preventDefault: true,
+      },
+      duplicate: { keys: 'Shift+D', description: 'Duplicate (demo)', run: run('Duplicate') },
+      zoom: { keys: 'Z', description: 'Zoom (demo)', run: run('Zoom') },
     },
-    duplicate: { keys: 'Shift+D', description: 'Duplicate (demo)', run: run('Duplicate') },
-    zoom: { keys: 'Z', description: 'Zoom (demo)', run: run('Zoom') },
-  });
+    {
+      context: DEMO_CONTEXT,
+      // While the demo is on, its context and the site's default context are active together,
+      // so the site's T and ⌘K count as conflicts.
+      overlaps: (a, b) => a === b || [a, b].every((c) => c === DEMO_CONTEXT || c === 'default'),
+    },
+  );
 
   function render(): void {
     list.replaceChildren(
@@ -302,6 +328,8 @@ const pressed: Demo = (root) => {
 
   // The game loop reads held keys, so W and D together move diagonally.
   function frame(): void {
+    requestAnimationFrame(frame);
+    if (!on()) return; // WASD move the square only while the demo is on
     const speed = shortcutter.isPressed('Shift') ? 1.2 : 0.5;
 
     x = Math.min(
@@ -320,7 +348,6 @@ const pressed: Demo = (root) => {
     );
     player.style.left = `${x}%`;
     player.style.top = `${y}%`;
-    requestAnimationFrame(frame);
   }
 
   requestAnimationFrame(frame);
@@ -373,7 +400,7 @@ const input: Demo = (root) => {
   shortcutter.listen(
     'K',
     track(() => log('K', 'ran: next item')),
-    { description: 'Next item (demo)' },
+    { context: DEMO_CONTEXT, description: 'Next item (demo)' },
   );
   shortcutter.listen(
     'Escape',
@@ -382,11 +409,11 @@ const input: Demo = (root) => {
       field.blur();
       log('Esc', 'ran: field cleared, also while typing');
     }),
-    { ignoreInputs: false, description: 'Clear the field (demo)' },
+    { context: DEMO_CONTEXT, ignoreInputs: false, description: 'Clear the field (demo)' },
   );
   // observe() sees every key; a K typed into the field shows up here but runs nothing.
   shortcutter.observe((event, { phase, shortcut }) => {
-    if (phase === 'down' && shortcut === 'k' && event.target === field)
+    if (on() && phase === 'down' && shortcut === 'k' && event.target === field)
       log('K', 'typed: skipped while typing', 'muted');
   });
 };
@@ -408,7 +435,12 @@ const stuck: Demo = (root) => {
         phase === 'up' && event.type !== 'keyup' ? 'bad' : 'ok',
       );
     }),
-    { phases: ['down', 'up'], preventDefault: true, description: 'Hold (demo)' },
+    {
+      context: DEMO_CONTEXT,
+      phases: ['down', 'up'],
+      preventDefault: true,
+      description: 'Hold (demo)',
+    },
   );
   shortcutter.subscribe((held) => {
     live.replaceChildren(
