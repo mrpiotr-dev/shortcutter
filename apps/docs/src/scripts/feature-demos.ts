@@ -146,10 +146,22 @@ const wildcards: Demo = (root) => {
   shortcutter.listen(
     'Digit*',
     track((_event, { shortcut, pattern }) => {
-      flash(root.querySelector(`[data-tab="${shortcut}"]`));
-      log(shortcut, `tab ${shortcut} (pattern ${pattern})`);
+      const tab = root.querySelector(`[data-tab="${shortcut}"]`);
+
+      flash(tab);
+      if (tab) log(shortcut, `tab ${shortcut} (pattern ${pattern})`);
+      else log(shortcut, `${pattern} matches every digit: there is no tab ${shortcut}`, 'muted');
     }),
-    { context: DEMO_CONTEXT, description: 'Open tab 1–9 (demo)' },
+    { context: DEMO_CONTEXT, description: 'Open a tab by its number (demo)' },
+  );
+  // An exact shortcut wins over a wildcard for the same keys in its context, so 9 runs only this.
+  shortcutter.listen(
+    'Digit9',
+    track((_event, { pattern }) => {
+      flash(root.querySelector('[data-tab="9"]'));
+      log(pattern, 'last tab: the exact shortcut wins over digit*');
+    }),
+    { context: DEMO_CONTEXT, description: 'Open the last tab (demo)' },
   );
   shortcutter.listen(
     'Shift+Arrow*',

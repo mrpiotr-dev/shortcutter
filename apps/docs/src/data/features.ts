@@ -348,40 +348,67 @@ createSequence('G Shift+P', goToProfile, {
     lead: 'A key may contain `*`: `Digit*` is any digit, `Arrow*` any arrow, `Key*` any letter, `F*` the function keys and `*` any key. The handler is told which keys were pressed.',
     when: 'A family of keys does the same thing with a different value: tabs on 1–9, movement on the arrows, zoom presets, one handler instead of ten.',
     handles:
-      'Modifiers written out (a wildcard never stands for one), exact shortcuts that win over wildcards for the same keys, and labels such as 0–9 or ←↑→↓.',
+      'Modifiers written out (a wildcard never stands for one), an exact shortcut that wins over wildcards for the same keys in its context, and labels such as 0–9 or ←↑→↓.',
     cost: ['0 B', 'in the core'],
     demo: 'wildcards',
     code: {
-      ts: `// One shortcut for every digit; detail.shortcut is the digit pressed.
-shortcutter.listen('Digit*', (_event, { shortcut }) => openTab(Number(shortcut)));
+      ts: `// Any digit; detail.shortcut is the digit pressed.
+shortcutter.listen('Digit*', (_event, { shortcut }) => {
+  openTab(Number(shortcut));
+});
+
+// An exact shortcut wins over the wildcard in its context.
+shortcutter.listen('Digit9', openLastTab);
 
 // Any arrow with Shift: 'arrowup+shift', 'arrowleft+shift', …
-shortcutter.listen('Shift+Arrow*', (_event, { shortcut }) => extendSelection(shortcut));`,
+shortcutter.listen('Shift+Arrow*', (_event, { shortcut }) => {
+  extendSelection(shortcut);
+});`,
       react: `import { useShortcut } from '@shortcutter/react';
 
 function Tabs() {
-  useShortcut('Digit*', (_event, { shortcut }) => openTab(Number(shortcut)), {
-    description: 'Open tab 1–9',
+  useShortcut(
+    'Digit*',
+    (_event, { shortcut }) => openTab(Number(shortcut)),
+    { description: 'Open a tab by its number' },
+  );
+  useShortcut('Digit9', openLastTab, {
+    description: 'Open the last tab',
   });
 }`,
       vue: `<script setup lang="ts">
 import { useShortcut } from '@shortcutter/vue';
 
-useShortcut('Digit*', (_event, { shortcut }) => openTab(Number(shortcut)), {
-  description: 'Open tab 1–9',
+useShortcut(
+  'Digit*',
+  (_event, { shortcut }) => openTab(Number(shortcut)),
+  { description: 'Open a tab by its number' },
+);
+useShortcut('Digit9', openLastTab, {
+  description: 'Open the last tab',
 });
 </script>`,
       svelte: `<script>
   import { useShortcut } from '@shortcutter/svelte';
 
-  useShortcut('Digit*', (_event, { shortcut }) => openTab(Number(shortcut)), {
-    description: 'Open tab 1–9',
+  useShortcut(
+    'Digit*',
+    (_event, { shortcut }) => openTab(Number(shortcut)),
+    { description: 'Open a tab by its number' },
+  );
+  useShortcut('Digit9', openLastTab, {
+    description: 'Open the last tab',
   });
 </script>`,
       solid: `import { createShortcut } from '@shortcutter/solid';
 
-createShortcut('Digit*', (_event, { shortcut }) => openTab(Number(shortcut)), {
-  description: 'Open tab 1–9',
+createShortcut(
+  'Digit*',
+  (_event, { shortcut }) => openTab(Number(shortcut)),
+  { description: 'Open a tab by its number' },
+);
+createShortcut('Digit9', openLastTab, {
+  description: 'Open the last tab',
 });`,
     },
     api: [
