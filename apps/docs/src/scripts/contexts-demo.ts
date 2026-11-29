@@ -22,7 +22,7 @@ const COMMANDS = {
   'default.close': { context: 'default', keys: 'ControlOrMeta+W', description: 'Close' },
 } satisfies Record<string, Omit<KeymapCommand, 'run'>>;
 
-type Clash = { keys: string; winner: string; others: string[]; shortcut: string; context: string };
+type Clash = { keys: string; first: string; others: string[]; shortcut: string; context: string };
 
 export function mountContextsDemo(root: HTMLElement): void {
   const demo = createShortcutter({ target: new EventTarget(), mac });
@@ -57,9 +57,9 @@ export function mountContextsDemo(root: HTMLElement): void {
         const what = keymap.reserved(info.shortcut);
 
         if (what) reserved.push({ keys, what, context, shortcut: info.shortcut });
-        // Contexts run in activation order, so the first one listed keeps the key.
+        // Both handlers run, in activation order: the first context listed runs first.
         if (others.length && !clashes.has(keys)) {
-          clashes.set(keys, { keys, winner: context, others, shortcut: info.shortcut, context });
+          clashes.set(keys, { keys, first: context, others, shortcut: info.shortcut, context });
         }
       }
     }
@@ -71,8 +71,7 @@ export function mountContextsDemo(root: HTMLElement): void {
       const on = active.includes(context);
 
       el.classList.toggle('is-off', !on);
-      el.classList.toggle('is-winner', on && clash?.winner === context);
-      el.classList.toggle('is-shadowed', on && !!clash && clash.winner !== context);
+      el.classList.toggle('is-conflict', on && !!clash);
       el.classList.toggle(
         'is-reserved',
         on && reserved.some((r) => r.context === context && r.shortcut === shortcut),
@@ -103,7 +102,7 @@ export function mountContextsDemo(root: HTMLElement): void {
       line.className = 'ctx-line ctx-line-conflict';
       line.append(
         keycaps(clash.shortcut),
-        ` in ${[clash.winner, ...clash.others].join(' and ')}: ${clash.winner} runs it.`,
+        ` in ${[clash.first, ...clash.others].join(' and ')}: both run, ${clash.first} first.`,
       );
       lines.push(line);
     }

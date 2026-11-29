@@ -5,7 +5,7 @@
  */
 import Shortcut from './Shortcut.astro';
 
-/** The contexts demo: rows top to bottom are the activation order, so the first one wins a key. */
+/** The contexts demo: rows top to bottom are the activation order, the order handlers run in. */
 const contexts = [
   { name: 'palette', keys: ['ControlOrMeta+K', 'ArrowUp', 'ArrowDown'], on: true },
   { name: 'editor', keys: ['ControlOrMeta+K', 'ControlOrMeta+B', 'Tab'], on: true },
@@ -16,7 +16,7 @@ const contexts = [
 
 <div class="ctx-grid" data-ctx-demo>
   <fieldset class="ctx-list">
-    <legend class="visually-hidden">Active contexts, first one wins a shared key</legend>
+    <legend class="visually-hidden">Active contexts, in the order their handlers run</legend>
     {
       contexts.map((c) => (
         <label class="ctx">
@@ -32,7 +32,7 @@ const contexts = [
         </label>
       ))
     }
-    <p class="ctx-hint">Top to bottom is the order they are activated in: the first one wins a shared key.</p>
+    <p class="ctx-hint">Top to bottom is the activation order. A key in two active contexts runs in both, top first: the keymap reports it as a conflict.</p>
   </fieldset>
   <div class="ctx-side">
     <pre class="ctx-code"><code data-ctx-code></code></pre>

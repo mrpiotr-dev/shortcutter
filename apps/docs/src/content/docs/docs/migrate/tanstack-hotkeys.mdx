@@ -87,7 +87,7 @@ function Editor() {
 
 ## Scopes become contexts
 
-In TanStack, `'global'` is always on, providers turn scopes on while they are mounted, and the most recently activated scope wins a shared key. In shortcutter, `'default'` is active from the start and `contexts.activate()` sets the whole list in priority order, so the winner is the one you list first:
+In TanStack, `'global'` is always on, providers turn scopes on while they are mounted, and the most recently activated scope wins a shared key. In shortcutter, `'default'` is active from the start and `contexts.activate()` sets the whole list; a key that two active contexts share runs in both, in the order you list them:
 
 ```ts
 shortcutter.contexts.activate('dialog', 'editor', 'default');
@@ -130,6 +130,7 @@ Like TanStack's custom hotkeys, `overrides()` holds only what the user changed, 
 - **Letters:** TanStack matches the printed key and needs `[KeyW]` for a physical key. shortcutter is the other way round: physical by default, printed letters with `match: 'key'` on the instance.
 - **Key names:** TanStack's names are case-sensitive (`Escape`, not `escape`). shortcutter accepts any case and aliases such as `Esc` and `Cmd`.
 - **Key repeat:** TanStack chords fire again while held unless `requireReset` is set. shortcutter fires once and reports repeats as the `'press'` phase.
+- **Shared keys:** TanStack runs only the most recently activated scope's hotkey. shortcutter runs the shortcut in every active context that has it, in activation order; activate one context alone, or check with `keymap.conflicts()`, when only one should run.
 - **Escape and overlays:** TanStack skips a global <kbd>Escape</kbd> while a native dialog, popover or ARIA dialog is open. shortcutter does not look at overlays: give the overlay its own context, or `enabled: !open`.
 
 ## Not in shortcutter

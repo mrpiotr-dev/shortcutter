@@ -99,7 +99,7 @@ function Settings() {
 }
 ```
 
-`activate()` sets the whole list, and the order is the priority: when two active contexts have the same shortcut, the first one runs. To pause the page while a modal is open, activate the modal's context alone (see [A modal with its own keys](/docs/frameworks/react/#a-modal-with-its-own-keys)).
+`activate()` sets the whole list: when two active contexts have the same shortcut, both handlers run, in that order. To pause the page while a modal is open, activate the modal's context alone (see [A modal with its own keys](/docs/frameworks/react/#a-modal-with-its-own-keys)).
 
 ## Shortcuts for one element
 

@@ -55,10 +55,10 @@ export const FEATURES: Feature[] = [
     line: 'Groups of shortcuts, several active at once.',
     shape: 'square',
     tone: 'cobalt',
-    lead: 'Every shortcut belongs to a context, and only active contexts run. Give a dialog, a panel or an editor its own context, activate several at once, and let the order decide who gets a key both of them use.',
+    lead: 'Every shortcut belongs to a context, and only active contexts run. Give a dialog, a panel or an editor its own context and activate several at once: a key two of them use runs in both, in the order you activated them. The keymap finds those shared keys between contexts that are active together, before they surprise anyone.',
     when: 'The same key means different things in different places: Escape closes a dialog or clears a selection, ⌘K opens a palette or inserts a link.',
     handles:
-      'Activation as one list in priority order, the shortcuts of inactive contexts kept but silent, and help screens that list only what works right now.',
+      'Activation as one list, handlers of a shared key run in that order, shortcuts of inactive contexts kept but silent, help screens that list only what works now, and conflicts between active contexts found on request.',
     cost: ['0 B', 'in the core'],
     demo: 'contexts',
     code: {
@@ -69,7 +69,7 @@ const shortcutter = createShortcutter();
 shortcutter.listen('ControlOrMeta+K', openPalette, { context: 'palette' });
 shortcutter.listen('ControlOrMeta+K', insertLink, { context: 'editor' });
 
-// Both run, palette first: it gets ControlOrMeta+K.
+// Both active: ControlOrMeta+K runs openPalette, then insertLink.
 shortcutter.contexts.activate('palette', 'editor', 'default');
 
 // A dialog owns the keyboard, then gives it back.

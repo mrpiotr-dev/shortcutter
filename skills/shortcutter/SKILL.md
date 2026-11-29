@@ -78,7 +78,7 @@ shortcutter.contexts.activate('dialog', 'default'); // both run, dialog first
 shortcutter.contexts.activate(...before); // restore on close
 ```
 
-`activate()` **replaces** the whole list; the order is the priority when two active contexts share a key (the first wins). There is no `enable`/`disable` of a single context: compute the new list.
+`activate()` **replaces** the whole list. A key that two active contexts share runs in **both**, in that order: activate one context alone (a dialog), or find shared keys with `keymap.conflicts()`. There is no `enable`/`disable` of a single context: compute the new list.
 
 ## Phases
 

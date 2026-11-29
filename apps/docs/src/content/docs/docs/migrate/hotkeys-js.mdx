@@ -79,7 +79,7 @@ shortcutter.contexts.activate('files', 'default');
 
 ## Scopes become contexts
 
-In hotkeys-js, the `all` scope is always on and `setScope()` picks one more. In shortcutter, `'default'` is the context active from the start, and `contexts.activate()` sets the whole list, so `setScope('issues')` is `activate('issues', 'default')`. The order is the priority: when two active contexts have the same shortcut, the first one runs.
+In hotkeys-js, the `all` scope is always on and `setScope()` picks one more. In shortcutter, `'default'` is the context active from the start, and `contexts.activate()` sets the whole list, so `setScope('issues')` is `activate('issues', 'default')`. When two active contexts have the same shortcut, both handlers run, in that order.
 
 Several scopes can be on at once, which hotkeys-js cannot do:
 

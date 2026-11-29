@@ -948,17 +948,10 @@ main > section.band {
   opacity: 0.35;
 }
 
-.ctx-key.is-winner .keycap {
-  border-color: var(--cobalt);
-  background: var(--cobalt);
-  color: var(--on-cobalt);
-}
-
-.ctx-key.is-shadowed .keycap {
+.ctx-key.is-conflict .keycap {
   border-color: var(--red);
   background: var(--red);
   color: var(--on-red);
-  text-decoration: line-through;
 }
 
 .ctx-key.is-reserved .keycap {

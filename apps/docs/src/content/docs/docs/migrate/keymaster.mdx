@@ -78,7 +78,7 @@ if (shortcutter.isPressed('Shift')) selectRange();
 
 ## Scopes become contexts
 
-keymaster's `all` scope is always on and `setScope()` picks one more. In shortcutter, `'default'` is the context active from the start, and `contexts.activate()` sets the whole list in priority order, so `setScope('issues')` is `activate('issues', 'default')`. Several contexts can be on at once:
+keymaster's `all` scope is always on and `setScope()` picks one more. In shortcutter, `'default'` is the context active from the start, and `contexts.activate()` sets the whole list, in the order handlers run, so `setScope('issues')` is `activate('issues', 'default')`. Several contexts can be on at once:
 
 ```ts
 shortcutter.contexts.activate('issues', 'search', 'default');
