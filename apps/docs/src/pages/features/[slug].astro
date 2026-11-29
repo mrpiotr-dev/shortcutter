@@ -110,7 +110,7 @@ const related = f.related.map(feature);
         {
           frameworks.map(([id, , lang], i) => (
             <div class="code-panel" role="tabpanel" id={`code-${id}`} aria-labelledby={`tab-${id}`} hidden={i !== 0}>
-              <Code code={f.code[id]} lang={lang} />
+              <Code code={f.code[id]} lang={lang} wrap preserveIndent />
             </div>
           ))
         }

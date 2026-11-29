@@ -92,6 +92,15 @@ const largest = Math.max(...sizes.map((l) => l.gzip));
       )
     }
     {
+      demo === 'sequences' && (
+        <p class="demo-note">
+          This whole site has them too, no start needed: <Keys keys={['G']} /> then <Keys keys={['H']} /> home,
+          <Keys keys={['G']} /> then <Keys keys={['D']} /> the docs, <Keys keys={['G']} /> then <Keys keys={['F']} /> the
+          features, <Keys keys={['G']} /> then <Keys keys={['G']} /> back to the top.
+        </p>
+      )
+    }
+    {
       demo === 'wildcards' && (
         <div class="wild-demo">
           <div class="wild-tabs">

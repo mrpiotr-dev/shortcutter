@@ -66,10 +66,14 @@ export const FEATURES: Feature[] = [
 
 const shortcutter = createShortcutter();
 
-shortcutter.listen('ControlOrMeta+K', openPalette, { context: 'palette' });
-shortcutter.listen('ControlOrMeta+K', insertLink, { context: 'editor' });
+shortcutter.listen('ControlOrMeta+K', openPalette, {
+  context: 'palette',
+});
+shortcutter.listen('ControlOrMeta+K', insertLink, {
+  context: 'editor',
+});
 
-// Both active: ControlOrMeta+K runs openPalette, then insertLink.
+// Both active: ⌘K runs openPalette, then insertLink.
 shortcutter.contexts.activate('palette', 'editor', 'default');
 
 // A dialog owns the keyboard, then gives it back.
@@ -80,7 +84,9 @@ shortcutter.contexts.activate(...before);`,
 import { useEffect } from 'react';
 
 function Editor() {
-  useShortcut('ControlOrMeta+K', insertLink, { context: 'editor' });
+  useShortcut('ControlOrMeta+K', insertLink, {
+    context: 'editor',
+  });
 }
 
 function Dialog() {
@@ -97,7 +103,9 @@ function Dialog() {
 import { useShortcut, useShortcutter } from '@shortcutter/vue';
 import { onMounted, onUnmounted } from 'vue';
 
-useShortcut('ControlOrMeta+K', insertLink, { context: 'editor' });
+useShortcut('ControlOrMeta+K', insertLink, {
+  context: 'editor',
+});
 
 const shortcutter = useShortcutter();
 let before: string[] = [];
@@ -111,7 +119,9 @@ onUnmounted(() => shortcutter.contexts.activate(...before));
       svelte: `<script>
   import { getShortcutter, useShortcut } from '@shortcutter/svelte';
 
-  useShortcut('ControlOrMeta+K', insertLink, { context: 'editor' });
+  useShortcut('ControlOrMeta+K', insertLink, {
+    context: 'editor',
+  });
 
   const shortcutter = getShortcutter();
 
@@ -125,7 +135,9 @@ onUnmounted(() => shortcutter.contexts.activate(...before));
       solid: `import { createShortcut, useShortcutter } from '@shortcutter/solid';
 import { onCleanup, onMount } from 'solid-js';
 
-createShortcut('ControlOrMeta+K', insertLink, { context: 'editor' });
+createShortcut('ControlOrMeta+K', insertLink, {
+  context: 'editor',
+});
 
 const shortcutter = useShortcutter();
 
@@ -260,32 +272,52 @@ createShortcut('Space', (_event, { phase }) => setPanning(phase === 'down'), {
 
 const sequences = createSequences(shortcutter, { timeout: 1000 });
 
-sequences.listen('G I', goToInbox, { description: 'Go to the inbox' });
-sequences.listen('G Shift+P', goToProfile, { description: 'Go to your profile' });
+sequences.listen('G I', goToInbox, {
+  description: 'Go to the inbox',
+});
+sequences.listen('G Shift+P', goToProfile, {
+  description: 'Go to your profile',
+});
 
 sequences.sequences(); // for help screens, like shortcuts()`,
       react: `import { useSequence } from '@shortcutter/react';
 
 function Navigation() {
-  useSequence('G I', goToInbox, { description: 'Go to the inbox' });
-  useSequence('G Shift+P', goToProfile, { description: 'Go to your profile' });
+  useSequence('G I', goToInbox, {
+    description: 'Go to the inbox',
+  });
+  useSequence('G Shift+P', goToProfile, {
+    description: 'Go to your profile',
+  });
 }`,
       vue: `<script setup lang="ts">
 import { useSequence } from '@shortcutter/vue';
 
-useSequence('G I', goToInbox, { description: 'Go to the inbox' });
-useSequence('G Shift+P', goToProfile, { description: 'Go to your profile' });
+useSequence('G I', goToInbox, {
+  description: 'Go to the inbox',
+});
+useSequence('G Shift+P', goToProfile, {
+  description: 'Go to your profile',
+});
 </script>`,
       svelte: `<script>
   import { useSequence } from '@shortcutter/svelte';
 
-  useSequence('G I', goToInbox, { description: 'Go to the inbox' });
-  useSequence('G Shift+P', goToProfile, { description: 'Go to your profile' });
+  useSequence('G I', goToInbox, {
+    description: 'Go to the inbox',
+  });
+  useSequence('G Shift+P', goToProfile, {
+    description: 'Go to your profile',
+  });
 </script>`,
       solid: `import { createSequence } from '@shortcutter/solid';
 
-createSequence('G I', goToInbox, { description: 'Go to the inbox' });
-createSequence('G Shift+P', goToProfile, { description: 'Go to your profile' });`,
+createSequence('G I', goToInbox, {
+  description: 'Go to the inbox',
+});
+createSequence('G Shift+P', goToProfile, {
+  description: 'Go to your profile',
+});`,
     },
     api: [
       ['createSequences()', `${API}/sequences/functions/createsequences/`],

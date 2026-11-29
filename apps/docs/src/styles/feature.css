@@ -490,6 +490,17 @@
   font-size: 0.8125rem;
 }
 
+.demo-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 1rem 0 0;
+  color: var(--fg-2);
+  font-size: 0.875rem;
+  line-height: 2;
+}
+
 .demo-wait {
   color: var(--fg-2);
   font-size: 0.875rem;
