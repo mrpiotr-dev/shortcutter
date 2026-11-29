@@ -198,41 +198,7 @@ const related = f.related.map(feature);
       </div>
     </section>
 
-    <section class="sec" aria-labelledby="examples-title">
-      <div class="head head-s">
-        <div>
-          <p class="eyebrow">Examples</p>
-          <h2 id="examples-title">Used in</h2>
-        </div>
-      </div>
-      <div class="grid4">
-        {
-          usedIn.map((e) => (
-            <a class:list={['tile', 'tile-row', { 'is-quiet': !f.examples.includes(e.name) }]} href={e.href}>
-              <strong>{e.name}</strong>
-              <span>{f.examples.includes(e.name) ? `uses ${f.name.toLowerCase()}` : e.uses}</span>
-            </a>
-          ))
-        }
-      </div>
-    </section>
 
-    <section class="sec" aria-labelledby="related-title">
-      <div class="head head-s">
-        <div>
-          <p class="eyebrow">Works well with</p>
-          <h2 id="related-title">Related features</h2>
-        </div>
-        <a class="more" href="/features/">All features →</a>
-      </div>
-      <div class="grid4">
-        {
-          related.map((r) => (
-            <FeatureTile feature={r} size={size} />
-          ))
-        }
-      </div>
-    </section>
 
     <nav class="prev-next" aria-label="More features">
       <a href={`/features/${previous.slug}/`} rel="prev">
@@ -244,6 +210,46 @@ const related = f.related.map(feature);
         <strong>{next.name}</strong>
       </a>
     </nav>
+
+    <section class="band feature-more" aria-label="More">
+      <div class="band-inner">
+        <section class="more-block" aria-labelledby="related-title">
+          <div class="head head-s">
+            <div>
+              <p class="eyebrow">Works well with</p>
+              <h2 id="related-title">Related features</h2>
+            </div>
+            <a class="more" href="/features/">All features →</a>
+          </div>
+          <div class="grid4">
+            {
+              related.map((r) => (
+                <FeatureTile feature={r} size={size} />
+              ))
+            }
+          </div>
+        </section>
+
+        <section class="more-block" aria-labelledby="examples-title">
+          <div class="head head-s">
+            <div>
+              <p class="eyebrow">Examples</p>
+              <h2 id="examples-title">Used in</h2>
+            </div>
+          </div>
+          <div class="grid4">
+            {
+              usedIn.map((e) => (
+                <a class:list={['tile', 'tile-row', { 'is-quiet': !f.examples.includes(e.name) }]} href={e.href}>
+                  <strong>{e.name}</strong>
+                  <span>{f.examples.includes(e.name) ? `uses ${f.name.toLowerCase()}` : e.uses}</span>
+                </a>
+              ))
+            }
+          </div>
+        </section>
+      </div>
+    </section>
   </main>
 
   <script src="../../scripts/feature.ts"></script>

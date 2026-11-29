@@ -338,6 +338,18 @@
   color: var(--fg-2);
 }
 
+/* ---------- More: related features and examples, apart from the feature itself ---------- */
+
+/* A band under previous/next; the footer's line closes it, so it has no bottom border. */
+.feature > .feature-more {
+  padding-block: 5rem;
+  border-bottom: 0;
+}
+
+.more-block + .more-block {
+  margin-top: 5rem;
+}
+
 /* ---------- Previous and next ---------- */
 
 .prev-next {
