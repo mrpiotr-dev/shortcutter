@@ -1312,7 +1312,7 @@ dialog::backdrop {
 .game-bar {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 12.5rem 10rem 10rem minmax(0, 1fr) 7.5rem;
+  grid-template-columns: 11rem 9rem 7.5rem minmax(0, 1fr) 9rem 7.5rem;
   border-bottom: var(--border) solid #3a3a3a;
 }
 
@@ -1335,6 +1335,28 @@ dialog::backdrop {
 
 .combo {
   color: var(--yellow);
+}
+
+.game-sound {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 0;
+  border-right: var(--border) solid #3a3a3a;
+  background: transparent;
+  color: #eeeae1;
+  font: 600 0.9375rem var(--font);
+  cursor: pointer;
+}
+
+.game-sound:hover {
+  background: #eeeae1;
+  color: #141414;
+}
+
+.game-sound[aria-pressed='false'] {
+  color: #bdb8ad;
 }
 
 .game-quit {
@@ -1602,7 +1624,7 @@ dialog::backdrop {
   }
 
   .game-bar {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) 0 6rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 0 7rem 6rem;
   }
 
   .game-bar .stat:nth-child(4) {

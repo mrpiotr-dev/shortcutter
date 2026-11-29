@@ -1,15 +1,36 @@
 // Key Rush: the hero's game. Everything it reads from the keyboard goes through shortcutter: its own
-// `game` context pauses the page's shortcuts, phases time the held note, and the lane keys are a
-// keymap, so players replace the defaults with keys they record, and conflicts are caught.
+// `game` context pauses the page's shortcuts, phases time the held notes, and the lane keys are a
+// keymap, so players replace the defaults with keys they record, conflicts are caught, and the
+// changes are saved as `keymap.overrides()` (see the privacy page).
 import type { ShortcutHandler, Shortcutter } from 'shortcutter';
 import { createKeymap, KeymapConflictError } from 'shortcutter/keymap';
 import { recordShortcut } from 'shortcutter/record';
 import { keycap, keycaps, labelsOf, shortcutText } from './keycaps';
+import { createSound } from './sound';
 
-/** Milliseconds a note falls before it reaches the line, how far off a hit may be, and one beat. */
+/** Milliseconds a note falls before it reaches the line, and one beat. */
 const TRAVEL = 2600;
-const WINDOW = 160;
 const BEAT = 640;
+/** How far off a hit may be, in milliseconds, and what it is worth. */
+const GRADES = [
+  { within: 70, name: 'perfect', points: 300 },
+  { within: 140, name: 'good', points: 200 },
+  { within: 240, name: 'ok', points: 100 },
+] as const;
+const WINDOW = GRADES.at(-1)!.within;
+
+/** Where the chosen keys and the sound setting are kept. Listed on the privacy page. */
+const STORAGE_KEY = 'shortcutter:key-rush';
+
+type Saved = { overrides?: Record<string, string[]>; muted?: boolean };
+
+function load(): Saved {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Saved;
+  } catch {
+    return {};
+  }
+}
 
 type Kind = 'tap' | 'hold';
 type Note = {
@@ -23,16 +44,29 @@ type Note = {
   state: 'falling' | 'held' | 'hit' | 'missed';
 };
 
-/** One bar of eight beats, repeated: [beat, lane, kind, beats held]. Lane 2 has the held note. */
-const BAR: [number, number, Kind, number?][] = [
-  [0, 0, 'tap'],
-  [1, 2, 'tap'],
-  [2, 1, 'hold', 2],
-  [3, 3, 'tap'],
-  [5, 0, 'tap'],
-  [6, 2, 'tap'],
-  [7, 3, 'tap'],
-];
+/**
+ * A new bar of eight beats: [beat, lane, kind, beats held]. One note per beat at most, some beats
+ * rest, a lane is never used twice in a row, and a held note keeps its lane until it ends.
+ */
+function randomBar(): [number, number, Kind, number][] {
+  const bar: [number, number, Kind, number][] = [];
+  const busyUntil = [-1, -1, -1, -1];
+  let last = -1;
+
+  for (let beat = 0; beat < 8; beat += 1) {
+    if (Math.random() < 0.3) continue;
+    const free = [0, 1, 2, 3].filter((lane) => busyUntil[lane]! < beat && lane !== last);
+    const lane = free[Math.floor(Math.random() * free.length)];
+
+    if (lane === undefined) continue;
+    const beats = beat <= 5 && Math.random() < 0.2 ? 2 : 0;
+
+    bar.push([beat, lane, beats ? 'hold' : 'tap', beats]);
+    busyUntil[lane] = beat + beats;
+    last = lane;
+  }
+  return bar;
+}
 const LANES = ['lane1', 'lane2', 'lane3', 'lane4'] as const;
 type Lane = (typeof LANES)[number];
 
@@ -50,6 +84,9 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
   const rebindButtons = [...dialog.querySelectorAll<HTMLButtonElement>('[data-rebind]')];
   const rebindMsg = $<HTMLElement>('[data-rebind-msg]');
   const rebindCode = $<HTMLElement>('[data-rebind-code]');
+  const soundButton = $<HTMLButtonElement>('[data-game-sound]');
+  const saved = load();
+  const sound = createSound(saved.muted ?? false);
 
   let notes: Note[] = [];
   let before: string[] = [];
@@ -58,7 +95,9 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
   let pausedAt = 0;
   let score = 0;
   let combo = 0;
-  let repeats = 0;
+  /** Key repeats while a lane is held, and the sound of each held note. */
+  const repeats = [0, 0, 0, 0];
+  const sustains: (() => void)[] = [];
   let recording: AbortController | undefined;
   /** Notes that fall by before the first key press are not logged as misses. */
   let playing = false;
@@ -94,7 +133,7 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
   }
 
   function spawnBar(start: number): void {
-    for (const [beat, lane, kind, beats = 0] of BAR) {
+    for (const [beat, lane, kind, beats] of randomBar()) {
       const el = document.createElement('span');
       const note: Note = {
         lane,
@@ -166,7 +205,11 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
     note.el.classList.add('is-missed');
     combo = 0;
     setScore();
-    if (playing) log(laneText(note.lane), what);
+    sustains[note.lane]?.();
+    if (playing) {
+      sound.miss();
+      log(laneText(note.lane), what);
+    }
   }
 
   function hit(lane: number): Note | undefined {
@@ -179,17 +222,23 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
     if (!note) {
       combo = 0;
       setScore();
+      sound.miss();
       log(laneText(lane), 'miss · no note');
       return undefined;
     }
+
+    const grade = GRADES.find((g) => Math.abs(now - note.at) <= g.within)!;
+
     note.state = note.kind === 'hold' ? 'held' : 'hit';
     note.el.classList.add('is-hit');
     combo += 1;
-    score += 100 + combo * 10;
+    score += grade.points + combo * 10;
     setScore();
+    if (note.kind === 'hold') sustains[lane] = sound.hold(lane);
+    else sound.hit(lane, grade.name === 'perfect');
     log(
       laneText(lane),
-      note.kind === 'hold' ? 'down · hold start' : 'down · tap',
+      `${note.kind === 'hold' ? 'hold' : 'tap'} · ${grade.name}`,
       offset(now - note.at),
     );
     return note;
@@ -198,58 +247,88 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
   function finishHold(note: Note, now: number): void {
     const end = note.at + note.hold;
 
+    sustains[note.lane]?.();
     if (now >= end - WINDOW) {
       note.state = 'hit';
       score += 200;
       setScore();
+      sound.hit(note.lane, true);
       log(laneText(note.lane), `up · held ${Math.round(now - note.at)} ms`, offset(now - end));
     } else {
       miss(note, 'miss · let go early');
     }
   }
 
-  const tap =
+  /** Every lane taps and holds: `down` hits, `press` is the key repeat, `up` ends a held note. */
+  const laneKey =
     (lane: number): ShortcutHandler =>
-    () =>
-      void hit(lane);
+    (_event, { phase }) => {
+      if (phase === 'down') {
+        repeats[lane] = 0;
+        hit(lane);
+      } else if (phase === 'press') {
+        repeats[lane]! += 1;
+      } else {
+        const held = notes.find((n) => n.lane === lane && n.state === 'held');
 
-  /** Lane 2 also holds: `down` starts it, `press` is the key repeat, `up` ends it. */
-  const holdLane: ShortcutHandler = (_event, { phase }) => {
-    if (phase === 'down') {
-      repeats = 0;
-      hit(1);
-    } else if (phase === 'press') {
-      repeats += 1;
-    } else {
-      const held = notes.find((n) => n.lane === 1 && n.state === 'held');
-
-      if (repeats) log(laneText(1), `repeat ×${repeats}`, '–');
-      // `up` also comes when the window loses focus, so a held note never sticks.
-      if (held) finishHold(held, performance.now());
-    }
-  };
+        // `up` also comes when the window loses focus, so a held note never sticks.
+        if (held) {
+          if (repeats[lane]) log(laneText(lane), `repeat ×${repeats[lane]}`, '–');
+          finishHold(held, performance.now());
+        }
+      }
+    };
 
   /* ---------- The lane keys: a keymap, so they can be changed ---------- */
 
   const inGame = { context: 'game', preventDefault: true } as const;
+  const lane = (keys: string, index: number) => ({
+    keys,
+    description: `Lane ${index + 1}`,
+    run: laneKey(index),
+    phases: ['down', 'press', 'up'] as const,
+    ...inGame,
+  });
   const keymap = createKeymap(
     shortcutter,
-    {
-      lane1: { keys: 'D', description: 'Lane 1', run: tap(0), ...inGame },
-      lane2: {
-        keys: 'F',
-        description: 'Lane 2, tap or hold',
-        run: holdLane,
-        phases: ['down', 'press', 'up'],
-        ...inGame,
-      },
-      lane3: { keys: 'J', description: 'Lane 3', run: tap(2), ...inGame },
-      lane4: { keys: 'K', description: 'Lane 4', run: tap(3), ...inGame },
-    },
-    { context: 'game' },
+    { lane1: lane('D', 0), lane2: lane('F', 1), lane3: lane('J', 2), lane4: lane('K', 3) },
+    // The keys chosen on an earlier visit.
+    { context: 'game', overrides: saved.overrides ?? {} },
   );
 
+  /** Saves the changed keys and the sound setting; with neither changed, removes the entry. */
+  function save(): void {
+    const overrides = keymap.overrides();
+
+    try {
+      if (Object.keys(overrides).length || sound.muted) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ overrides, muted: sound.muted }));
+      } else {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    } catch {
+      // Storage blocked: the settings last until the page is left.
+    }
+  }
+
+  function renderSound(): void {
+    soundButton.setAttribute('aria-pressed', String(!sound.muted));
+    soundButton.querySelector('[data-sound-label]')!.textContent = sound.muted
+      ? 'Sound off'
+      : 'Sound on';
+  }
+
+  function toggleSound(): void {
+    sound.muted = !sound.muted;
+    sustains.forEach((stop) => stop());
+    renderSound();
+    save();
+  }
+
   shortcutter.listen('Escape', () => close(), { ...inGame, description: 'Quit the game' });
+  shortcutter.listen('M', toggleSound, { ...inGame, description: 'Sound on or off' });
+  soundButton.addEventListener('click', toggleSound);
+  renderSound();
 
   function renderKeys(): void {
     LANES.forEach((id, index) => {
@@ -292,7 +371,8 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
       } else {
         try {
           keymap.remap(id, shortcut);
-          rebindMsg.textContent = `Lane ${index + 1} is now ${shortcutText(shortcut)}.`;
+          save();
+          rebindMsg.textContent = `Lane ${index + 1} is now ${shortcutText(shortcut)}. Saved for your next visit.`;
         } catch (error) {
           if (!(error instanceof KeymapConflictError)) throw error;
           const [taken] = error.conflicts;
@@ -312,6 +392,7 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
   );
   $('[data-rebind-reset]').addEventListener('click', () => {
     keymap.reset();
+    save();
     rebindMsg.textContent = 'Back to the defaults: D F J K.';
     renderKeys();
   });
@@ -350,6 +431,9 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
     playing = false;
     setScore();
     renderKeys();
+    rebindMsg.textContent = Object.keys(keymap.overrides()).length
+      ? 'Your keys from your last visit. Reset brings back D F J K.'
+      : 'Defaults: D F J K. A keymap checks every new key.';
     startEl.hidden = false;
     dialog.showModal();
     // Only the game's shortcuts run now: C, T, ⌘K and the rest are paused, not removed.
@@ -366,6 +450,7 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
 
   dialog.addEventListener('close', () => {
     recording?.abort();
+    sustains.forEach((stop) => stop());
     cancelAnimationFrame(frame);
     unsubscribe();
     shortcutter.contexts.activate(...before);

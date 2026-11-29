@@ -320,6 +320,9 @@ const shape = {
       <div class="stat"><span class="eyebrow">score</span><strong data-game-score>0</strong></div>
       <div class="stat"><span class="eyebrow">combo</span><strong class="combo" data-game-combo>×0</strong></div>
       <div class="stat"><span class="eyebrow">context</span><span class="mono">game · page keys paused</span></div>
+      <button type="button" class="game-sound" data-game-sound aria-pressed="true">
+        <span data-sound-label>Sound on</span> <Keys keys={['M']} size="chip" />
+      </button>
       <button type="button" class="game-quit" data-game-quit>Quit <Keys keys={['Esc']} size="chip" /></button>
     </div>
     <div class="game-field" data-game-field>
@@ -337,8 +340,8 @@ const shape = {
         <span data-lane-key="3"><Keys keys={['K']} /></span>
       </div>
       <p class="game-start" data-game-start>
-        Press a lane's key when its note reaches the line, and hold it through the long red notes. Your keys are on
-        the right: click one to change it.
+        Press a lane's key when its note reaches the line, and hold it through the long notes. Your keys are on the
+        right: click one to change it.
       </p>
     </div>
     <div class="game-side">

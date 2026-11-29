@@ -1,11 +1,20 @@
 ---
 title: Privacy
-description: 'What www.shortcutter.dev collects: cookieless Cloudflare Web Analytics, nothing else.'
+description: 'What www.shortcutter.dev collects: cookieless Cloudflare Web Analytics, and two settings kept in your own browser.'
 template: splash
 editUrl: false
 ---
 
-This site uses no cookies and stores nothing in your browser. There are no ads, no trackers and no third-party scripts, fonts or embeds, except the analytics below.
+This site uses no cookies. It keeps two settings in your browser's local storage, described below, and never sends them anywhere. There are no ads, no trackers and no third-party scripts, fonts or embeds, except the analytics below.
+
+## Stored in your browser
+
+Two entries in local storage, written only when you change the setting, and read only by this site in your browser:
+
+- `starlight-theme`: the colour theme you picked (`light` or `dark`), so the next page opens in it.
+- `shortcutter:key-rush`: the Key Rush game on the home page. The lane keys you chose, such as `{"lane1":["A"]}`, and whether the sound is off.
+
+Reset in the game, with the sound on, removes `shortcutter:key-rush`. To remove both, clear this site's data in your browser's settings.
 
 ## Analytics
 
@@ -26,4 +35,4 @@ Cloudflare also serves the site, so it handles each request, including your IP a
 
 SLAVICTECH PIOTR LASZCZKOWSKI, [contact@mrpiotr.dev](mailto:contact@mrpiotr.dev).
 
-Last updated: 21 November 2026.
+Last updated: 29 November 2026.
