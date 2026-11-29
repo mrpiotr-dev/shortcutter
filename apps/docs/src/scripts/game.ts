@@ -6,7 +6,7 @@ import type { Shortcutter } from 'shortcutter';
 import { createKeymap, KeymapConflictError } from 'shortcutter/keymap';
 import { recordShortcut } from 'shortcutter/record';
 import { keycap, keycaps, labelsOf, shortcutText } from './keycaps';
-import { credit, frequency, TRACKS } from './music';
+import { clock, credit, frequency, TRACKS } from './music';
 import { createSound } from './sound';
 
 /** Milliseconds a note falls before it reaches the line, and one beat. */
@@ -80,7 +80,12 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
   let before: string[] = [];
   let frame = 0;
   /** When the next pass of the melody starts, and the bass notes still to play. */
-  let nextLoop = 0;
+  /** When the piece's first note reaches the line, and when the piece is over. */
+  let songStart = 0;
+  let songEnd = 0;
+  let finished = false;
+  /** Hits per grade, misses and the longest combo, for the results. */
+  const stats = { perfect: 0, good: 0, ok: 0, miss: 0, best: 0 };
   let bass: { at: number; pitch: number }[] = [];
   let pausedAt = 0;
   /** Whether the player started the game with Space (and has not paused it). */
@@ -123,8 +128,8 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
     note.el.replaceChildren(...caps, note.kind === 'hold' ? ' · hold' : '');
   }
 
-  /** One pass of the piece: a note per melody note, held for long ones, and the bass line. */
-  function spawnLoop(start: number): void {
+  /** The piece: a note per melody note, held for long ones, and the bass line. */
+  function spawnPiece(start: number): void {
     const beatMs = piece.beatMs;
 
     for (const { beat, beats, pitch, lane } of piece.melody) {
@@ -142,6 +147,7 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
       };
 
       el.className = `note note-${kind}`;
+      el.style.transform = 'translateY(-200%)'; // above the field until the first frame
       noteLabel(note);
       lanes[lane]!.append(el);
       notes.push(note);
@@ -154,10 +160,12 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
     const line = field.clientHeight - 72;
     const speed = line / TRAVEL;
 
-    if (now + TRAVEL > nextLoop - piece.beatMs) {
-      spawnLoop(nextLoop);
-      nextLoop += piece.length * piece.beatMs;
+    if (now >= songEnd) {
+      finish();
+      return;
     }
+    timeEl.textContent = clock(songEnd - now);
+    progressEl.style.width = `${Math.min(100, Math.max(0, ((now - songStart) / (songEnd - songStart)) * 100))}%`;
     // The bass plays by itself and keeps the time.
     while (bass[0] && bass[0].at <= now) sound.bass(bass.shift()!.pitch);
 
@@ -219,21 +227,43 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
 
     notes.forEach((note) => (note.at += paused));
     bass.forEach((note) => (note.at += paused));
-    nextLoop += paused;
+    songStart += paused;
+    songEnd += paused;
     pausedAt = 0;
     frame = requestAnimationFrame(tick);
   }
 
   const stateEl = $<HTMLElement>('[data-game-state]');
+  const resultEl = $<HTMLElement>('[data-game-result]');
+  const timeEl = $<HTMLElement>('[data-game-time]');
+  const progressEl = $<HTMLElement>('[data-game-progress]');
 
-  /** Space starts the game, pauses it and goes on. */
+  /** Space starts the piece, pauses it and goes on; after the end, it plays the piece again. */
   function togglePlay(): void {
     if (recording) return;
+    if (finished) resetChart();
     running = !running;
+    playing = true;
     startEl.hidden = running;
     stateEl.textContent = 'Paused · Space to go on';
+    resultEl.hidden = true;
     if (running) resume();
     else pause();
+  }
+
+  /** The end of the piece: the results, and Space to play it again or 1–4 for another. */
+  function finish(): void {
+    running = false;
+    finished = true;
+    pause();
+    timeEl.textContent = '0:00';
+    progressEl.style.width = '100%';
+    const notesTotal = stats.perfect + stats.good + stats.ok + stats.miss;
+
+    stateEl.textContent = `Finished · ${score.toLocaleString('en')} points`;
+    resultEl.textContent = `Perfect ${stats.perfect} · Good ${stats.good} · Ok ${stats.ok} · Missed ${stats.miss} of ${notesTotal} · Best combo ${stats.best}. Space plays it again.`;
+    resultEl.hidden = false;
+    startEl.hidden = false;
   }
 
   /* ---------- Hits ---------- */
@@ -255,6 +285,7 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
     note.el.classList.add(note.state === 'held' ? 'is-dropped' : 'is-missed');
     note.el.classList.remove('is-held');
     note.state = 'missed';
+    stats.miss += 1;
     combo = 0;
     setScore();
     sustains[note.lane]?.();
@@ -286,6 +317,8 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
     note.state = note.kind === 'hold' ? 'held' : 'hit';
     note.el.classList.add(note.kind === 'hold' ? 'is-held' : 'is-hit');
     combo += 1;
+    stats[grade.name] += 1;
+    stats.best = Math.max(stats.best, combo);
     score += grade.points + combo * 10;
     setScore();
     // The player plays the melody: a hit sounds the note, a miss leaves it out.
@@ -487,11 +520,19 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
     bass = [];
     score = 0;
     combo = 0;
+    Object.assign(stats, { perfect: 0, good: 0, ok: 0, miss: 0, best: 0 });
     playing = false;
+    finished = false;
     setScore();
     logEl.replaceChildren();
+    resultEl.hidden = true;
+    // The whole piece at once, waiting for Space: the clock starts paused.
     pausedAt = performance.now();
-    nextLoop = pausedAt + TRAVEL + piece.beatMs;
+    songStart = pausedAt + TRAVEL + piece.beatMs;
+    songEnd = songStart + (piece.length + 1) * piece.beatMs;
+    spawnPiece(songStart);
+    timeEl.textContent = clock(songEnd - songStart);
+    progressEl.style.width = '0%';
   }
 
   function renderTrack(): void {

@@ -1347,7 +1347,7 @@ dialog::backdrop {
 .game-bar {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 11rem 9rem 7.5rem minmax(0, 1fr) 9rem 7.5rem;
+  grid-template-columns: 9.5rem 7.5rem 6rem 8rem minmax(0, 1fr) 9rem 7.5rem;
   border-bottom: var(--border) solid #3a3a3a;
 }
 
@@ -1358,6 +1358,10 @@ dialog::backdrop {
   gap: 0.25rem;
   padding: 0 1.25rem;
   border-right: var(--border) solid #3a3a3a;
+}
+
+.stat .eyebrow {
+  white-space: nowrap;
 }
 
 .stat h2 {
@@ -1633,6 +1637,29 @@ dialog::backdrop {
   outline: none;
 }
 
+/* How far into the piece: a line across the top of the field. */
+.game-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: 4px;
+  background: #2c2c2c;
+}
+
+.game-progress span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--yellow);
+}
+
+.game-result {
+  color: #eeeae1;
+  font: 0.875rem var(--mono);
+}
+
 .game-start {
   position: absolute;
   inset: 12% 8% auto;
@@ -1904,10 +1931,10 @@ dialog::backdrop {
   }
 
   .game-bar {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) 0 7rem 6rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) 0 7rem 6rem;
   }
 
-  .game-bar .stat:nth-child(4) {
+  .game-bar .stat:nth-child(5) {
     display: none;
   }
 }
