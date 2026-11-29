@@ -116,7 +116,8 @@ export const FEATURES: Feature[] = [
   },
   {
     name: 'Tiny, zero deps',
-    line: 'Under 3 kB gzipped; extras on demand.',
+    // {size}: the core's measured size, filled in by index.astro, so the tile never overstates it.
+    line: '{size} gzipped for the core; extras on demand.',
     href: '/docs/migrate/',
     shape: 'triangle',
     tone: 'cobalt',

@@ -11,7 +11,7 @@ import Landing from '../layouts/Landing.astro';
 
 const GITHUB = 'https://github.com/mrpiotr-dev/shortcutter';
 const NPM = 'https://www.npmjs.com/package/shortcutter';
-const size = coreSize() ?? '< 3 kB';
+const size = coreSize() ?? '~3 kB';
 
 const facts = [
   { label: 'Version', value: `v${VERSION}`, href: CHANGELOG_URL, external: false },
@@ -155,7 +155,7 @@ const shape = {
             <a class="tile" href={f.href}>
               <svg class={`shape tone-${f.tone}`} viewBox="0 0 36 36" aria-hidden="true" set:html={shape[f.shape]} />
               <strong>{f.name}</strong>
-              <span>{f.line}</span>
+              <span>{f.line.replace('{size}', size)}</span>
             </a>
           ))
         }

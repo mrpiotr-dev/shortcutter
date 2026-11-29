@@ -77,7 +77,7 @@ shortcutter.listen('Ctlr+K', save); // error: Unknown key "Ctlr" in shortcut "Ct
 shortcutter.listen('Control+/', help); // error: the key is "Slash"
 ```
 
-A shortcut held in a `string` variable is not checked. Use `ShortcutString<S>` to check shortcuts in your own functions, and `KeyName` for the list of accepted names.
+A shortcut held in a `string` variable is not checked when compiling. At runtime, `listen()` throws for a key with characters other than letters and digits (`?`, `/`, `$mod`) and for other libraries' names (`mod`, `plus`, `super`, `win`); a typo made of letters, such as `Ctlr`, still registers a shortcut that never fires. Use `ShortcutString<S>` to check shortcuts in your own functions, and `KeyName` for the list of accepted names.
 
 ### Wildcards
 

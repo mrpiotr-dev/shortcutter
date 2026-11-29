@@ -25,7 +25,10 @@ export default defineConfig({
       globalName: 'Shortcutter',
       minify: true,
       // PURE annotations only help bundlers; a <script> build is never bundled again.
-      outputOptions: { comments: { legal: false, annotation: false } },
+      outputOptions: {
+        comments: { legal: false, annotation: false },
+        generatedCode: { symbols: false },
+      },
       dts: false,
       exports: false,
       publint: false,
@@ -39,7 +42,10 @@ export default defineConfig({
       globalName: 'ShortcutterSequences',
       minify: true,
       // PURE annotations only help bundlers; a <script> build is never bundled again.
-      outputOptions: { comments: { legal: false, annotation: false } },
+      outputOptions: {
+        comments: { legal: false, annotation: false },
+        generatedCode: { symbols: false },
+      },
       dts: false,
       exports: false,
       publint: false,
@@ -53,7 +59,10 @@ export default defineConfig({
       globalName: 'ShortcutterFormat',
       minify: true,
       // PURE annotations only help bundlers; a <script> build is never bundled again.
-      outputOptions: { comments: { legal: false, annotation: false } },
+      outputOptions: {
+        comments: { legal: false, annotation: false },
+        generatedCode: { symbols: false },
+      },
       dts: false,
       exports: false,
       publint: false,
@@ -67,7 +76,10 @@ export default defineConfig({
       globalName: 'ShortcutterRecord',
       minify: true,
       // PURE annotations only help bundlers; a <script> build is never bundled again.
-      outputOptions: { comments: { legal: false, annotation: false } },
+      outputOptions: {
+        comments: { legal: false, annotation: false },
+        generatedCode: { symbols: false },
+      },
       dts: false,
       exports: false,
       publint: false,
@@ -81,7 +93,10 @@ export default defineConfig({
       globalName: 'ShortcutterKeymap',
       minify: true,
       // PURE annotations only help bundlers; a <script> build is never bundled again.
-      outputOptions: { comments: { legal: false, annotation: false } },
+      outputOptions: {
+        comments: { legal: false, annotation: false },
+        generatedCode: { symbols: false },
+      },
       dts: false,
       exports: false,
       publint: false,

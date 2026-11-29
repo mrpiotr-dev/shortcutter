@@ -65,6 +65,47 @@ describe('createShortcutter', () => {
       expect(phases()).toEqual(['down', 'up']);
     });
 
+    it('fires "up" once: not again when keys left after a release are let go', () => {
+      const { sc, kb, handler, phases } = setup();
+
+      sc.listen('A', handler, { phases: ['down', 'press', 'up'] });
+      kb.down('KeyA');
+      kb.down('KeyS');
+      kb.up('KeyS');
+      kb.down('KeyA', { repeat: true }); // A is held, but it was not pressed down again
+      kb.up('KeyA');
+
+      expect(phases()).toEqual(['down', 'up']);
+    });
+
+    it('fires "up" for the combination that went down when a lost keyup drops a modifier', () => {
+      const { sc, kb, handler, phases } = setup();
+      const k = vi.fn();
+
+      sc.listen('Control+K', handler, { phases: ['down', 'up'] });
+      sc.listen('K', k, { phases: ['down', 'up'] });
+      kb.down('ControlLeft');
+      kb.down('KeyK');
+      kb.lose('ControlLeft'); // released without a keyup reaching us
+      kb.up('KeyK');
+
+      expect(phases()).toEqual(['down', 'up']);
+      expect(k).not.toHaveBeenCalled();
+    });
+
+    it('reports every combination to observe() as down, then up, never one without the other', () => {
+      const { sc, kb } = setup();
+      const seen: string[] = [];
+
+      sc.observe((_event, { phase, shortcut }) => seen.push(`${phase} ${shortcut}`));
+      kb.down('KeyF');
+      kb.down('KeyJ');
+      kb.up('KeyJ');
+      kb.up('KeyF');
+
+      expect(seen).toEqual(['down f', 'up f', 'down f+j', 'up f+j']);
+    });
+
     it('rejects unknown and empty phases', () => {
       const { sc, handler } = setup();
 
@@ -77,6 +118,31 @@ describe('createShortcutter', () => {
   });
 
   describe('keys', () => {
+    it('rejects characters and other libraries’ names that would never fire', () => {
+      const { sc, handler } = setup();
+      // Plain strings, as JavaScript callers pass them: the types would reject these at compile time.
+      const listen = (shortcut: string, run: () => void) => sc.listen(shortcut as 'A', run);
+
+      expect(() => listen('?', handler)).toThrow('Unknown key "?" in "?"');
+      expect(() => listen('Shift+/', handler)).toThrow('Unknown key "/"');
+      expect(() => listen('Mod+K', handler)).toThrow('Unknown key "Mod" in "Mod+K"');
+      expect(() => listen('$mod+K', handler)).toThrow('Unknown key "$mod"');
+      expect(() => listen('ctrl+plus', handler)).toThrow('Unknown key "plus"');
+      expect(() => sc.isPressed('Win' as never)).toThrow('Unknown key "Win"');
+
+      // Names, aliases and wildcards still work.
+      for (const shortcut of [
+        'Shift+Slash',
+        'ctrl+k',
+        'Cmd+Comma',
+        'Digit*',
+        'Shift+Arrow*',
+        '*',
+      ]) {
+        expect(() => listen(shortcut, handler)()).not.toThrow();
+      }
+    });
+
     it('matches left and right modifiers alike', () => {
       const { sc, kb, handler } = setup();
 
@@ -499,7 +565,7 @@ describe('createShortcutter', () => {
         'a+shift down',
         'a+shift press',
         'a+shift up',
-        'shift up',
+        // Shift alone did not go down again after A was released, so it gets no second up.
       ]);
     });
 
@@ -582,7 +648,7 @@ describe('createShortcutter', () => {
       sc.listen('Control+K', () => {});
 
       expect(() => sc.listen('k+ctrl', () => {})).toThrow(
-        'Shortcut "k+ctrl" is already registered for the "down" phase in the "default" context.',
+        'Shortcut "k+ctrl" is already registered for "down" in the "default" context.',
       );
       expect(() => sc.listen('Control+K', () => {}, { phases: 'up' })).not.toThrow();
       expect(() => sc.listen('Control+K', () => {}, { context: 'modal' })).not.toThrow();

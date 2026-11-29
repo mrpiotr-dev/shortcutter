@@ -55,7 +55,7 @@ A shortcut is `+`-separated keys, case-insensitive, order free. Keys are named a
 
 - Aliases that work: `Ctrl`, `Cmd`, `Command`, `Option`, `Esc`, `Return`, `Del`, `Up`/`Down`/`Left`/`Right`.
 - Keys match the **physical** key by default (games, WASD). `createShortcutter({ match: 'key' })` makes letters follow the printed letter, like the browser's own Ctrl+Z on AZERTY.
-- **A name the library does not know never fires and throws nothing at runtime.** TypeScript rejects it in a string literal, so write shortcuts as literals in `.ts`/`.tsx` files. A shortcut in a `string` variable is not checked.
+- **Unknown names:** TypeScript rejects them in a string literal, so write shortcuts as literals in `.ts`/`.tsx` files. At runtime `listen()` throws for characters (`?`, `/`, `$mod`) and for `mod`, `plus`, `super`, `win`, but a typo made of letters (`Ctlr`) registers silently and never fires.
 
 ## Defaults that surprise
 
