@@ -2,7 +2,6 @@
 import Keys from '../components/Keys.astro';
 import Shortcut from '../components/Shortcut.astro';
 import { EXAMPLES, FEATURES, FRAMEWORKS, INSTALL } from '../data/home';
-import { keyIconSvg } from '../data/key-icons';
 import { LIBRARIES } from '../data/libraries';
 import { coreSize } from '../data/size';
 import { SPONSOR_URL, sponsors } from '../data/sponsors';
@@ -110,7 +109,7 @@ const shape = {
           <div class="rush-lanes">
             <div class="lane"><span class="note tone-cobalt">D</span><span class="note tone-cobalt late">D</span></div>
             <div class="lane"><span class="note note-hold tone-red">F · hold</span></div>
-            <div class="lane"><span class="note tone-yellow" set:html={`${keyIconSvg('⇧')}J`} /><span class="note tone-paper late">J</span></div>
+            <div class="lane"><span class="note tone-yellow">J</span><span class="note tone-paper late">J</span></div>
             <div class="lane"><span class="note tone-paper">K</span></div>
           </div>
           <div class="rush-line"></div>
@@ -338,14 +337,28 @@ const shape = {
         <span data-lane-key="3"><Keys keys={['K']} /></span>
       </div>
       <p class="game-start" data-game-start>
-        Tap <Keys keys={['D']} /> <Keys keys={['J']} /> <Keys keys={['K']} />, hold <Keys keys={['F']} />, and press
-        <Shortcut shortcut="Shift+J" /> together when a note reaches the line.
+        Press a lane's key when its note reaches the line, and hold it through the long red notes. Your keys are on
+        the right: click one to change it.
       </p>
     </div>
     <div class="game-side">
       <div class="blk">
-        <p class="eyebrow">Held now</p>
-        <div class="keys" data-game-held></div>
+        <p class="eyebrow">Your keys · click to change</p>
+        <div class="rebind">
+          {
+            [1, 2, 3, 4].map((lane) => (
+              <button type="button" data-rebind>
+                <span class="eyebrow">lane {lane}</span>
+                <span class="keys" data-rebind-keys />
+              </button>
+            ))
+          }
+        </div>
+        <p class="rebind-msg" role="status" data-rebind-msg>Defaults: D F J K. A keymap checks every new key.</p>
+        <div class="rebind-foot">
+          <code data-rebind-code>keymap.overrides() → {'{}'}</code>
+          <button type="button" class="rebind-reset" data-rebind-reset>Reset</button>
+        </div>
       </div>
       <div class="blk">
         <p class="eyebrow">Paused page shortcuts</p>

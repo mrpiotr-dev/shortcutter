@@ -576,18 +576,18 @@ main > section.band {
 }
 
 .rush .note {
-  animation: fall 3.2s linear infinite;
+  animation: fall 5.2s linear infinite;
 }
 
 .rush .note.late {
-  animation-delay: -1.6s;
+  animation-delay: -2.6s;
 }
 
 .rush .note-hold {
   height: 7rem;
   align-items: start;
   padding-top: 0.375rem;
-  animation-delay: -0.7s;
+  animation-delay: -1.3s;
 }
 
 @keyframes fall {
@@ -1376,9 +1376,9 @@ dialog::backdrop {
   color: #ffffff;
 }
 
-.note-chord {
-  background: var(--yellow);
-  color: #141414;
+.note-cap {
+  display: inline-flex;
+  align-items: center;
 }
 
 .note.is-hit {
@@ -1424,6 +1424,82 @@ dialog::backdrop {
 .blk .keys {
   flex-wrap: wrap;
   min-height: 2em;
+}
+
+/* The lane keys: four equal cells, each a button that records a new key. */
+.rebind {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--border);
+  border: var(--border) solid #3a3a3a;
+  background: #3a3a3a;
+}
+
+.rebind button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 4.5rem;
+  border: 0;
+  background: #141414;
+  color: #eeeae1;
+  font: 600 0.8125rem var(--mono);
+  cursor: pointer;
+}
+
+.rebind button:hover {
+  background: #1e1e1e;
+}
+
+.rebind button.is-recording {
+  background: var(--yellow);
+  color: #141414;
+}
+
+.rebind button.is-recording .eyebrow {
+  color: #141414;
+}
+
+.rebind-msg {
+  min-height: 2.5rem;
+  margin: 0;
+  color: #d9d5cb;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.rebind-foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5rem;
+  height: 2.5rem;
+  border: var(--border) solid #3a3a3a;
+}
+
+.rebind-foot code {
+  display: flex;
+  align-items: center;
+  padding: 0 0.75rem;
+  overflow: hidden;
+  color: var(--yellow);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rebind-reset {
+  border: 0;
+  border-left: var(--border) solid #3a3a3a;
+  background: transparent;
+  color: #eeeae1;
+  font: 600 0.875rem var(--font);
+  cursor: pointer;
+}
+
+.rebind-reset:hover {
+  background: #eeeae1;
+  color: #141414;
 }
 
 .paused {
