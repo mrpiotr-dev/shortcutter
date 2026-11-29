@@ -117,7 +117,9 @@ export type Shortcutter = {
    * modifier. Within a context, an exact shortcut wins over wildcards for the same keys.
    *
    * A literal shortcut is checked by TypeScript: `'Ctlr+K'` or `'Control+/'` (use `Slash`) is a
-   * type error naming the unknown key. A shortcut in a `string` variable is not checked.
+   * type error naming the unknown key. A shortcut in a `string` variable is not checked when
+   * compiling; at runtime, a key with characters other than letters and digits (`?`, `/`) or
+   * another library's name (`mod`, `plus`, `super`, `win`) throws.
    */
   listen<S extends string>(
     shortcut: ShortcutString<S>,

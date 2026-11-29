@@ -118,6 +118,31 @@ describe('createShortcutter', () => {
   });
 
   describe('keys', () => {
+    it('rejects characters and other libraries’ names that would never fire', () => {
+      const { sc, handler } = setup();
+      // Plain strings, as JavaScript callers pass them: the types would reject these at compile time.
+      const listen = (shortcut: string, run: () => void) => sc.listen(shortcut as 'A', run);
+
+      expect(() => listen('?', handler)).toThrow('Unknown key "?" in "?"');
+      expect(() => listen('Shift+/', handler)).toThrow('Unknown key "/"');
+      expect(() => listen('Mod+K', handler)).toThrow('Unknown key "Mod" in "Mod+K"');
+      expect(() => listen('$mod+K', handler)).toThrow('Unknown key "$mod"');
+      expect(() => listen('ctrl+plus', handler)).toThrow('Unknown key "plus"');
+      expect(() => sc.isPressed('Win' as never)).toThrow('Unknown key "Win"');
+
+      // Names, aliases and wildcards still work.
+      for (const shortcut of [
+        'Shift+Slash',
+        'ctrl+k',
+        'Cmd+Comma',
+        'Digit*',
+        'Shift+Arrow*',
+        '*',
+      ]) {
+        expect(() => listen(shortcut, handler)()).not.toThrow();
+      }
+    });
+
     it('matches left and right modifiers alike', () => {
       const { sc, kb, handler } = setup();
 
@@ -623,7 +648,7 @@ describe('createShortcutter', () => {
       sc.listen('Control+K', () => {});
 
       expect(() => sc.listen('k+ctrl', () => {})).toThrow(
-        'Shortcut "k+ctrl" is already registered for the "down" phase in the "default" context.',
+        'Shortcut "k+ctrl" is already registered for "down" in the "default" context.',
       );
       expect(() => sc.listen('Control+K', () => {}, { phases: 'up' })).not.toThrow();
       expect(() => sc.listen('Control+K', () => {}, { context: 'modal' })).not.toThrow();

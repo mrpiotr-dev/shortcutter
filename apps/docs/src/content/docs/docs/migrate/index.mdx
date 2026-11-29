@@ -36,7 +36,7 @@ export const shortcutter = createShortcutter();
 | `space`, `' '` | `Space` |
 | `a, b` (one string, several shortcuts) | one `listen()` for each |
 
-**Unknown names never fire.** In TypeScript, a literal shortcut with a name shortcutter does not know is a compile error, such as `'Mod+K'` or `'?'`. In plain JavaScript the same string registers without an error and never matches. Port the shortcuts in a TypeScript file, or list them with `shortcutter.shortcuts()` and press each one once.
+**Unknown names are errors.** In TypeScript, a literal shortcut with a name shortcutter does not know is a compile error, such as `'Mod+K'` or `'?'`. At runtime, `listen()` throws for the common ones: characters such as `?`, `/` or `$mod`, and `mod`, `plus`, `super` and `win`. A typo made of letters, such as `'Ctlr+K'`, still registers without an error and never matches, so port the shortcuts in a TypeScript file, or list them with `shortcutter.shortcuts()` and press each one once.
 
 **Physical keys.** Shortcuts match the key in the same place on every layout, so `W` `A` `S` `D` stay put on AZERTY. Libraries that match the printed character make `Control+Z` follow the key labelled Z. Keep that with `createShortcutter({ match: 'key' })`, which applies to letters. See [Keyboard layouts](/docs/guides/keyboard-layouts/).
 

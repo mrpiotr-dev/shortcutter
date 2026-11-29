@@ -64,7 +64,7 @@ shortcutter.listen('Ctlr+K', save); // error: Unknown key "Ctlr" in shortcut "Ct
 shortcutter.listen('Control+/', help); // error: the slash key is "Slash"
 ```
 
-A shortcut in a `string` variable is not checked, so shortcuts loaded from settings keep working.
+A shortcut in a `string` variable is not checked when compiling, so shortcuts loaded from settings keep working. At runtime, `listen()` throws for keys written as characters (`?`, `/`) or with other libraries' names (`mod`, `plus`), which would never fire.
 
 ## Phases
 

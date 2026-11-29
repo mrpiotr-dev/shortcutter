@@ -23,6 +23,9 @@ const ALIASES: Record<string, string> = {
 
 const CONTROL_OR_META = 'controlormeta';
 
+/** Names other libraries use that are not keys here. */
+const FOREIGN = ['mod', 'plus', 'super', 'win'];
+
 /**
  * `record[key]` for own properties only: names such as `constructor` or `__proto__` must not reach
  * `Object.prototype` (found by the property-based tests).
@@ -74,6 +77,13 @@ export function parseShortcutKeys(shortcut: string, isMac: boolean): string[] {
       throw new Error(`Shortcut "${shortcut}" has an empty key. Use "Equal" for the + key.`);
     }
     if (name === CONTROL_OR_META) return isMac ? 'meta' : 'control';
+    // Key names are KeyboardEvent.code values, letters and digits only: a character such as `?` or
+    // `/`, or another library's name such as `mod`, would register a shortcut that never fires.
+    if (/[^a-z0-9*]/.test(name) || FOREIGN.includes(name)) {
+      throw new Error(
+        `Unknown key "${part.trim()}" in "${shortcut}": use names like Slash or ControlOrMeta.`,
+      );
+    }
     if (name.includes('*')) return name;
 
     return keyFromCode(own(ALIASES, name) ?? name);
@@ -199,9 +209,6 @@ export function isTyping(event: KeyboardEvent): boolean {
 
   return (
     !!target &&
-    (target.isContentEditable === true ||
-      target.tagName === 'INPUT' ||
-      target.tagName === 'TEXTAREA' ||
-      target.tagName === 'SELECT')
+    (target.isContentEditable === true || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName ?? ''))
   );
 }

@@ -64,7 +64,7 @@ function toPhases(phases: Phases): Phase[] {
 
   for (const phase of list) {
     if (!PHASE_NAMES.includes(phase as Phase)) {
-      throw new Error(`Unknown phase "${String(phase)}". Expected "down", "press" or "up".`);
+      throw new Error(`Unknown phase "${String(phase)}": use down, press or up.`);
     }
   }
 
@@ -303,15 +303,16 @@ export function createShortcutter(options: ShortcutterOptions = {}): Shortcutter
   }
 
   const listeners = new AbortController();
-  const listenerOptions: AddEventListenerOptions = { signal: listeners.signal };
+  const on = (on: EventTarget | undefined, type: string, listener: EventListener) =>
+    on?.addEventListener(type, listener, { signal: listeners.signal });
 
-  target?.addEventListener('keydown', onKeyDown as EventListener, listenerOptions);
-  target?.addEventListener('keyup', onKeyUp as EventListener, listenerOptions);
-  target?.addEventListener('blur', onRelease, listenerOptions);
+  on(target, 'keydown', onKeyDown as EventListener);
+  on(target, 'keyup', onKeyUp as EventListener);
+  on(target, 'blur', onRelease);
 
   if (target && typeof window !== 'undefined') {
-    window.addEventListener('pagehide', onRelease, listenerOptions);
-    document.addEventListener('visibilitychange', onRelease, listenerOptions);
+    on(window, 'pagehide', onRelease);
+    on(document, 'visibilitychange', onRelease);
   }
 
   function destroy(): void {
@@ -327,7 +328,7 @@ export function createShortcutter(options: ShortcutterOptions = {}): Shortcutter
   if (options.signal?.aborted) {
     destroy();
   } else {
-    options.signal?.addEventListener('abort', destroy, listenerOptions);
+    on(options.signal, 'abort', destroy);
   }
 
   function isPressed(shortcut: string): boolean {
@@ -373,7 +374,7 @@ export function createShortcutter(options: ShortcutterOptions = {}): Shortcutter
     for (const phase of phases) {
       if (bindings.has(`${pattern}|${phase}`)) {
         throw new Error(
-          `Shortcut "${shortcut}" is already registered for the "${phase}" phase in the "${context}" context.`,
+          `Shortcut "${shortcut}" is already registered for "${phase}" in the "${context}" context.`,
         );
       }
     }
@@ -425,8 +426,8 @@ export function createShortcutter(options: ShortcutterOptions = {}): Shortcutter
     for (const { shortcut, keys, context, phases, description } of registrations) {
       const isActive = active.includes(context);
 
-      if (filter.active !== undefined && filter.active !== isActive) continue;
-      if (filter.context !== undefined && filter.context !== context) continue;
+      if ((filter.active ?? isActive) !== isActive || (filter.context ?? context) !== context)
+        continue;
 
       list.push({
         shortcut,
