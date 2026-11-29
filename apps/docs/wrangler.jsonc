@@ -19,4 +19,7 @@
   ],
   "workers_dev": false,
   "preview_urls": true,
+  // Branch previews (Workers Builds runs `wrangler preview` for non-production branches) need this
+  // block, even empty: assets and compatibility settings above apply to previews too.
+  "previews": {},
 }
