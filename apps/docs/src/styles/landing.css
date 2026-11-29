@@ -1451,6 +1451,22 @@ dialog::backdrop {
   border-color: #ffffff;
 }
 
+.target.is-burning {
+  border-color: #fff3c4;
+  animation: burn 0.16s ease-in-out infinite alternate;
+}
+
+@keyframes burn {
+  from {
+    background: rgb(255 200 80 / 0.35);
+    box-shadow: 0 0 10px 2px rgb(255 170 40 / 0.6);
+  }
+  to {
+    background: rgb(255 235 160 / 0.6);
+    box-shadow: 0 0 24px 6px rgb(255 120 30 / 0.85);
+  }
+}
+
 .target[data-flash='perfect'] {
   animation: shine 0.6s ease-out;
 }
@@ -1597,10 +1613,16 @@ dialog::backdrop {
   transition: opacity 0.12s linear;
 }
 
-.note-hold.is-hit {
-  opacity: 1;
-  background: #ffffff;
-  color: #d7351f;
+/* A held note burning down in its box. */
+.note-hold.is-held {
+  background: linear-gradient(to top, #fff3c4 0, #f2be1a 28px, #d7351f 100%);
+  color: #141414;
+  box-shadow: 0 0 18px 2px rgb(255 170 40 / 0.7);
+}
+
+.note.is-dropped {
+  opacity: 0;
+  transition: opacity 0.25s linear;
 }
 
 .note.is-missed {
@@ -1613,7 +1635,7 @@ dialog::backdrop {
 
 .game-start {
   position: absolute;
-  inset: 30% 10% auto;
+  inset: 12% 8% auto;
   z-index: 3;
   display: grid;
   gap: 0.75rem;
@@ -1634,6 +1656,52 @@ dialog::backdrop {
 .game-state {
   color: var(--yellow);
   font: 700 1.25rem var(--font);
+}
+
+/* The pieces: one row each, picked with its number key or a click. */
+.tracks {
+  display: grid;
+  gap: var(--border);
+  margin: 0;
+  padding: 0;
+  border: var(--border) solid #3a3a3a;
+  background: #3a3a3a;
+  list-style: none;
+  text-align: left;
+}
+
+.tracks button {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 0;
+  background: #141414;
+  color: #eeeae1;
+  font: 0.9375rem var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tracks button span:last-child {
+  color: #bdb8ad;
+  font: 0.75rem var(--mono);
+}
+
+.tracks button:hover {
+  background: #1e1e1e;
+}
+
+.tracks button[aria-pressed='true'] {
+  background: var(--yellow);
+  color: #141414;
+}
+
+.tracks button[aria-pressed='true'] span:last-child {
+  color: #141414;
 }
 
 .game-credit {

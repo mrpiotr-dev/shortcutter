@@ -12,9 +12,9 @@ This site uses no cookies. It keeps two settings in your browser's local storage
 Two entries in local storage, written only when you change the setting, and read only by this site in your browser:
 
 - `starlight-theme`: the colour theme you picked (`light` or `dark`), so the next page opens in it.
-- `shortcutter:key-rush`: the Key Rush game on the home page. The lane keys you chose, such as `{"lane1":["A"]}`, and whether the sound is off.
+- `shortcutter:key-rush`: the Key Rush game on the home page. The lane keys you chose, such as `{"lane1":["A"]}`, the piece you picked, and whether the sound is off.
 
-Reset in the game, with the sound on, removes `shortcutter:key-rush`. To remove both, clear this site's data in your browser's settings.
+Reset in the game, with the sound on and the first piece picked, removes `shortcutter:key-rush`. To remove both, clear this site's data in your browser's settings.
 
 ## Analytics
 
