@@ -105,18 +105,18 @@ const shape = {
       </div>
 
       <div class="stage">
-        <div class="rush" aria-hidden="true">
-          <div class="rush-lanes">
-            <div class="lane"><span class="note tone-cobalt">D</span><span class="note tone-cobalt late">D</span></div>
-            <div class="lane"><span class="note note-hold tone-red">F · hold</span></div>
-            <div class="lane"><span class="note tone-yellow">J</span><span class="note tone-paper late">J</span></div>
-            <div class="lane"><span class="note tone-paper">K</span></div>
-          </div>
-          <div class="rush-line"></div>
-          <div class="rush-keys"><Keys keys={['D', 'F', 'J', 'K']} /></div>
-        </div>
-        <button type="button" class="rush-play" data-open-game>
-          See shortcutter in action <kbd class="kbd-chip" data-chip-shortcut="Enter">Enter</kbd>
+        <button type="button" class="rush" data-open-game aria-label="See shortcutter in action: play Key Rush">
+          <span class="rush-lanes" aria-hidden="true">
+            <span class="lane"><span class="note tone-cobalt">D</span><span class="note tone-cobalt late">D</span></span>
+            <span class="lane"><span class="note note-hold tone-red">F · hold</span></span>
+            <span class="lane"><span class="note tone-yellow">J</span><span class="note tone-paper late">J</span></span>
+            <span class="lane"><span class="note tone-paper">K</span></span>
+          </span>
+          <span class="rush-line" aria-hidden="true"></span>
+          <span class="rush-shade" aria-hidden="true"></span>
+          <span class="rush-cta">
+            See shortcutter in action <kbd class="kbd-chip" data-chip-shortcut="Enter">Enter</kbd>
+          </span>
         </button>
         <div class="log-head">
           <span>Event log</span>
