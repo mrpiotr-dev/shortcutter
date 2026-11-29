@@ -46,6 +46,13 @@
 
 html {
   scroll-padding-top: 5rem;
+  /* The scrollbar's space stays when a dialog locks scrolling, so the page does not shift. */
+  scrollbar-gutter: stable;
+}
+
+/* While the game, the palette or the help dialog is open, the page behind does not scroll. */
+html:has(dialog[open]) {
+  overflow: hidden;
 }
 
 body {

@@ -2,7 +2,7 @@
 // `game` context pauses the page's shortcuts, phases time the held notes, and the lane keys are a
 // keymap, so players replace the defaults with keys they record, conflicts are caught, and the
 // changes are saved as `keymap.overrides()` (see the privacy page).
-import type { ShortcutHandler, Shortcutter } from 'shortcutter';
+import type { Shortcutter } from 'shortcutter';
 import { createKeymap, KeymapConflictError } from 'shortcutter/keymap';
 import { recordShortcut } from 'shortcutter/record';
 import { keycap, keycaps, labelsOf, shortcutText } from './keycaps';
@@ -96,8 +96,7 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
   let pausedAt = 0;
   let score = 0;
   let combo = 0;
-  /** Key repeats while a lane is held, and the sound of each held note. */
-  const repeats = [0, 0, 0, 0];
+  /** The sound of each held note. */
   const sustains: (() => void)[] = [];
   let recording: AbortController | undefined;
   /** Notes that fall by before the first key press are not logged as misses. */
@@ -283,25 +282,40 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
     }
   }
 
-  /** Every lane taps and holds: `down` hits, `press` is the key repeat, `up` ends a held note. */
-  const laneKey =
-    (lane: number): ShortcutHandler =>
-    (_event, { phase }) => {
-      if (phase === 'down') {
-        repeats[lane] = 0;
-        hit(lane);
-      } else if (phase === 'press') {
-        repeats[lane]! += 1;
-      } else {
-        const held = notes.find((n) => n.lane === lane && n.state === 'held');
+  /**
+   * Lanes are played from the held keys, not from shortcut handlers: a shortcut matches the exact
+   * set of keys held, so with F held, J alone would not match and F would end. The games guide reads
+   * held keys the same way. The keymap below still owns which key each lane uses.
+   */
+  const laneDown = [false, false, false, false];
 
-        // `up` also comes when the window loses focus, so a held note never sticks.
-        if (held) {
-          if (repeats[lane]) log(laneText(lane), `repeat ×${repeats[lane]}`, '–');
-          finishHold(held, performance.now());
-        }
+  function laneKeys(index: number): string[] {
+    const keys = keymap.keys(LANES[index]!)[0];
+
+    return keys ? shortcutter.resolve(keys) : [];
+  }
+
+  function onPressed(pressed: string[]): void {
+    LANES.forEach((_id, index) => {
+      const keys = laneKeys(index);
+      const down = keys.length > 0 && keys.every((key) => pressed.includes(key));
+
+      dialog.querySelector(`[data-lane-key="${index}"]`)?.classList.toggle('is-down', down);
+      targets[index]?.classList.toggle('is-pressed', down);
+      if (down === laneDown[index]) return;
+      laneDown[index] = down;
+      if (recording || pausedAt) return;
+
+      if (down) {
+        hit(index);
+      } else {
+        // Released, or every key let go because the window lost focus: a held note never sticks.
+        const held = notes.find((n) => n.lane === index && n.state === 'held');
+
+        if (held) finishHold(held, performance.now());
       }
-    };
+    });
+  }
 
   /* ---------- The lane keys: a keymap, so they can be changed ---------- */
 
@@ -309,8 +323,9 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
   const lane = (keys: string, index: number) => ({
     keys,
     description: `Lane ${index + 1}`,
-    run: laneKey(index),
-    phases: ['down', 'press', 'up'] as const,
+    // Registered so remap() and conflicts() see the lane keys, and the browser's action is
+    // prevented; the lanes themselves are played in onPressed().
+    run: () => {},
     ...inGame,
   });
   const keymap = createKeymap(
@@ -428,16 +443,6 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
 
   /* ---------- Open and close ---------- */
 
-  function renderHeld(pressed: string[]): void {
-    LANES.forEach((id, index) => {
-      const keys = keymap.keys(id)[0];
-      const down = !!keys && shortcutter.resolve(keys).every((key) => pressed.includes(key));
-
-      dialog.querySelector(`[data-lane-key="${index}"]`)?.classList.toggle('is-down', down);
-      targets[index]?.classList.toggle('is-pressed', down);
-    });
-  }
-
   function open(): void {
     if (dialog.open) return;
     before = shortcutter.contexts.active();
@@ -463,7 +468,8 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
     dialog.showModal();
     // Only the game's shortcuts run now: C, T, ⌘K and the rest are paused, not removed.
     shortcutter.contexts.activate('game');
-    unsubscribe = shortcutter.subscribe(renderHeld);
+    laneDown.fill(false);
+    unsubscribe = shortcutter.subscribe(onPressed);
     nextBar = performance.now() + TRAVEL + 1200;
     frame = requestAnimationFrame(tick);
     setTimeout(() => (startEl.hidden = true), 3200);
