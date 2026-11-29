@@ -6,11 +6,13 @@ import type { Shortcutter } from 'shortcutter';
 import { createKeymap, KeymapConflictError } from 'shortcutter/keymap';
 import { recordShortcut } from 'shortcutter/record';
 import { keycap, keycaps, labelsOf, shortcutText } from './keycaps';
+import { BASS, CREDIT, frequency, LENGTH, MELODY } from './music';
 import { createSound } from './sound';
 
 /** Milliseconds a note falls before it reaches the line, and one beat. */
 const TRAVEL = 3600;
-const BEAT = 780;
+/** One beat of the music: 88 beats a minute. */
+const BEAT = 680;
 /** How far off a hit may be, in milliseconds, and what it is worth. */
 const GRADES = [
   { within: 70, name: 'perfect', points: 300 },
@@ -36,6 +38,8 @@ type Kind = 'tap' | 'hold';
 type Note = {
   lane: number;
   kind: Kind;
+  /** The melody note it plays when hit, in hertz. */
+  pitch: number;
   /** When the note reaches the line, in `performance.now()` time. */
   at: number;
   /** Hold notes: how long to hold, in milliseconds. */
@@ -44,29 +48,6 @@ type Note = {
   state: 'falling' | 'held' | 'hit' | 'missed';
 };
 
-/**
- * A new bar of eight beats: [beat, lane, kind, beats held]. One note per beat at most, some beats
- * rest, a lane is never used twice in a row, and a held note keeps its lane until it ends.
- */
-function randomBar(): [number, number, Kind, number][] {
-  const bar: [number, number, Kind, number][] = [];
-  const busyUntil = [-1, -1, -1, -1];
-  let last = -1;
-
-  for (let beat = 0; beat < 8; beat += 1) {
-    if (Math.random() < 0.3) continue;
-    const free = [0, 1, 2, 3].filter((lane) => busyUntil[lane]! < beat && lane !== last);
-    const lane = free[Math.floor(Math.random() * free.length)];
-
-    if (lane === undefined) continue;
-    const beats = beat <= 5 && Math.random() < 0.2 ? 2 : 0;
-
-    bar.push([beat, lane, beats ? 'hold' : 'tap', beats]);
-    busyUntil[lane] = beat + beats;
-    last = lane;
-  }
-  return bar;
-}
 const LANES = ['lane1', 'lane2', 'lane3', 'lane4'] as const;
 type Lane = (typeof LANES)[number];
 
@@ -86,14 +67,19 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
   const rebindMsg = $<HTMLElement>('[data-rebind-msg]');
   const rebindCode = $<HTMLElement>('[data-rebind-code]');
   const soundButton = $<HTMLButtonElement>('[data-game-sound]');
+  $('[data-game-credit]').textContent = CREDIT;
   const saved = load();
   const sound = createSound(saved.muted ?? false);
 
   let notes: Note[] = [];
   let before: string[] = [];
   let frame = 0;
-  let nextBar = 0;
+  /** When the next pass of the melody starts, and the bass notes still to play. */
+  let nextLoop = 0;
+  let bass: { at: number; pitch: number }[] = [];
   let pausedAt = 0;
+  /** Whether the player started the game with Space (and has not paused it). */
+  let running = false;
   let score = 0;
   let combo = 0;
   /** The sound of each held note. */
@@ -132,14 +118,17 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
     note.el.replaceChildren(...caps, note.kind === 'hold' ? ' · hold' : '');
   }
 
-  function spawnBar(start: number): void {
-    for (const [beat, lane, kind, beats] of randomBar()) {
+  /** One pass of the melody: a note per melody note, held for half notes, and the bass line. */
+  function spawnLoop(start: number): void {
+    for (const { beat, beats, pitch, lane } of MELODY) {
+      const kind: Kind = beats >= 2 ? 'hold' : 'tap';
       const el = document.createElement('span');
       const note: Note = {
         lane,
         kind,
+        pitch: frequency(pitch),
         at: start + beat * BEAT,
-        hold: beats * BEAT,
+        hold: kind === 'hold' ? (beats - 0.5) * BEAT : 0,
         el,
         state: 'falling',
       };
@@ -149,16 +138,20 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
       lanes[lane]!.append(el);
       notes.push(note);
     }
+    for (const [beat, pitch] of BASS)
+      bass.push({ at: start + beat * BEAT, pitch: frequency(pitch) });
   }
 
   function tick(now: number): void {
     const line = field.clientHeight - 72;
     const speed = line / TRAVEL;
 
-    if (now + TRAVEL > nextBar - BEAT) {
-      spawnBar(nextBar);
-      nextBar += 8 * BEAT;
+    if (now + TRAVEL > nextLoop - BEAT) {
+      spawnLoop(nextLoop);
+      nextLoop += LENGTH * BEAT;
     }
+    // The bass plays by itself and keeps the time.
+    while (bass[0] && bass[0].at <= now) sound.bass(bass.shift()!.pitch);
 
     for (const note of notes) {
       if (note.state === 'falling' && now > note.at + WINDOW) miss(note, 'miss · too late');
@@ -194,6 +187,9 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
     if (pausedAt) return;
     pausedAt = performance.now();
     cancelAnimationFrame(frame);
+    // A held note ends where it is, and every sound fades out.
+    notes.filter((n) => n.state === 'held').forEach((n) => finishHold(n, pausedAt));
+    sound.silence();
   }
 
   function resume(): void {
@@ -201,9 +197,22 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
     const paused = performance.now() - pausedAt;
 
     notes.forEach((note) => (note.at += paused));
-    nextBar += paused;
+    bass.forEach((note) => (note.at += paused));
+    nextLoop += paused;
     pausedAt = 0;
     frame = requestAnimationFrame(tick);
+  }
+
+  const stateEl = $<HTMLElement>('[data-game-state]');
+
+  /** Space starts the game, pauses it and goes on. */
+  function togglePlay(): void {
+    if (recording) return;
+    running = !running;
+    startEl.hidden = running;
+    stateEl.textContent = 'Paused · Space to go on';
+    if (running) resume();
+    else pause();
   }
 
   /* ---------- Hits ---------- */
@@ -256,8 +265,9 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
     combo += 1;
     score += grade.points + combo * 10;
     setScore();
-    if (note.kind === 'hold') sustains[lane] = sound.hold(lane);
-    else sound.hit(lane, grade.name === 'perfect');
+    // The player plays the melody: a hit sounds the note, a miss leaves it out.
+    if (note.kind === 'hold') sustains[lane] = sound.hold(note.pitch);
+    else sound.hit(note.pitch, grade.name === 'perfect');
     flash(lane, grade.name);
     log(
       laneText(lane),
@@ -366,6 +376,7 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
 
   shortcutter.listen('Escape', () => close(), { ...inGame, description: 'Quit the game' });
   shortcutter.listen('M', toggleSound, { ...inGame, description: 'Sound on or off' });
+  shortcutter.listen('Space', togglePlay, { ...inGame, description: 'Start or pause' });
   soundButton.addEventListener('click', toggleSound);
   renderSound();
 
@@ -423,7 +434,7 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
       rebindMsg.textContent = 'Kept the old key.';
     }
     renderKeys();
-    resume();
+    if (running) resume();
   }
 
   rebindButtons.forEach((button, index) =>
@@ -455,24 +466,28 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
     notes.forEach((note) => note.el.remove());
     notes = [];
     logEl.replaceChildren();
+    bass = [];
     score = 0;
     combo = 0;
-    pausedAt = 0;
     playing = false;
+    running = false;
     setScore();
     renderKeys();
     rebindMsg.textContent = Object.keys(keymap.overrides()).length
       ? 'Your keys from your last visit. Reset brings back D F J K.'
       : 'Defaults: D F J K. A keymap checks every new key.';
+    stateEl.textContent = 'Press Space to start';
     startEl.hidden = false;
     dialog.showModal();
+    // Focus the field, not the first button: Space starts the game instead of pressing a button.
+    field.focus({ preventScroll: true });
     // Only the game's shortcuts run now: C, T, ⌘K and the rest are paused, not removed.
     shortcutter.contexts.activate('game');
     laneDown.fill(false);
     unsubscribe = shortcutter.subscribe(onPressed);
-    nextBar = performance.now() + TRAVEL + 1200;
-    frame = requestAnimationFrame(tick);
-    setTimeout(() => (startEl.hidden = true), 3200);
+    // Waiting for Space: the clock starts paused, so the first notes fall from the top.
+    nextLoop = performance.now() + TRAVEL + BEAT;
+    pausedAt = performance.now();
   }
 
   function close(): void {

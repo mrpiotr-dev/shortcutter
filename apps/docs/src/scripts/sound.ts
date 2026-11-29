@@ -1,17 +1,17 @@
 // Key Rush sounds, synthesized with the Web Audio API: no audio files, nothing downloaded.
 
-/** One pitch per lane: C, E, G and the C above, so any order of hits sounds like a chord. */
-const PITCHES = [261.63, 329.63, 392, 523.25];
 /** Seconds a hit takes to fade from full volume to silence, and a released held note. */
 const RING = 1.8;
 const RELEASE = 1.2;
 
 export type Sound = {
   muted: boolean;
-  /** A note that starts at full volume and fades out slowly; `perfect` adds a bright octave. */
-  hit: (lane: number, perfect: boolean) => void;
-  /** A note that holds at full volume; the returned function fades it out on release. */
-  hold: (lane: number) => () => void;
+  /** A melody note that starts at full volume and fades out slowly; `perfect` adds an octave. */
+  hit: (frequency: number, perfect: boolean) => void;
+  /** A melody note that holds at full volume; the returned function fades it out on release. */
+  hold: (frequency: number) => () => void;
+  /** A soft bass note that keeps the time, fading out over two beats. */
+  bass: (frequency: number) => void;
   miss: () => void;
   /** Fades out every note that is still sounding. */
   silence: () => void;
@@ -87,24 +87,29 @@ export function createSound(muted: boolean): Sound {
 
   const sound: Sound = {
     muted,
-    hit(lane, perfect) {
+    hit(frequency, perfect) {
       const ctx = audio();
 
       if (!ctx) return;
-      voice(ctx, PITCHES[lane]!, 'triangle', 0.32, RING);
-      if (perfect) voice(ctx, PITCHES[lane]! * 2, 'sine', 0.12, RING * 0.8);
+      voice(ctx, frequency, 'triangle', 0.32, RING);
+      if (perfect) voice(ctx, frequency * 2, 'sine', 0.12, RING * 0.8);
     },
-    hold(lane) {
+    hold(frequency) {
       const ctx = audio();
 
       if (!ctx) return () => {};
-      const body = voice(ctx, PITCHES[lane]!, 'triangle', 0.28);
-      const shine = voice(ctx, PITCHES[lane]! * 1.5, 'sine', 0.06);
+      const body = voice(ctx, frequency, 'triangle', 0.28);
+      const shine = voice(ctx, frequency * 2, 'sine', 0.06);
 
       return () => {
         body();
         shine();
       };
+    },
+    bass(frequency) {
+      const ctx = audio();
+
+      if (ctx) voice(ctx, frequency, 'sine', 0.22, 1.4);
     },
     miss() {
       const ctx = audio();

@@ -325,7 +325,7 @@ const shape = {
       </button>
       <button type="button" class="game-quit" data-game-quit>Quit <Keys keys={['Esc']} size="chip" /></button>
     </div>
-    <div class="game-field" data-game-field>
+    <div class="game-field" data-game-field tabindex="-1">
       <div class="game-lanes" data-game-lanes>
         <div class="lane" data-lane="0"></div>
         <div class="lane" data-lane="1"></div>
@@ -344,10 +344,14 @@ const shape = {
         <span data-lane-key="2"><Keys keys={['J']} /></span>
         <span data-lane-key="3"><Keys keys={['K']} /></span>
       </div>
-      <p class="game-start" data-game-start>
-        Press a lane's key when its note fills the box on the yellow line: the box lights up when it is time. Keep
-        the key down through long notes. Change your keys on the right.
-      </p>
+      <div class="game-start" data-game-start>
+        <p class="game-state" data-game-state>Press Space to start</p>
+        <p>
+          Press a lane's key when its note fills the box on the yellow line: the box lights up when it is time. Keep
+          the key down through long notes. You play the melody; the bass keeps the time.
+        </p>
+        <p class="game-credit" data-game-credit></p>
+      </div>
     </div>
     <div class="game-side">
       <div class="blk">

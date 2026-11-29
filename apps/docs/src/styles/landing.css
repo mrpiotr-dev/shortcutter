@@ -1607,15 +1607,38 @@ dialog::backdrop {
   opacity: 0.25;
 }
 
+.game-field:focus {
+  outline: none;
+}
+
 .game-start {
   position: absolute;
-  inset: 35% 10% auto;
-  margin: 0;
-  padding: 1rem 1.25rem;
+  inset: 30% 10% auto;
+  z-index: 3;
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem 1.5rem;
   border: var(--border) solid #eeeae1;
   background: #141414;
-  line-height: 2.2;
   text-align: center;
+}
+
+.game-start[hidden] {
+  display: none;
+}
+
+.game-start p {
+  margin: 0;
+}
+
+.game-state {
+  color: var(--yellow);
+  font: 700 1.25rem var(--font);
+}
+
+.game-credit {
+  color: #bdb8ad;
+  font: 0.75rem var(--mono);
 }
 
 .game-side {
