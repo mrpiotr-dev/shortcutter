@@ -794,6 +794,7 @@ main > section.band {
 /* ---------- Tiles ---------- */
 
 .tile {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -802,6 +803,21 @@ main > section.band {
   background: var(--bg);
   color: var(--fg);
   text-decoration: none;
+}
+
+/* What an optional entry adds, top right of a feature tile. */
+.optional-tag {
+  position: absolute;
+  top: 1.5rem;
+  right: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  height: 1.375rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--fg-2);
+  color: var(--fg-2);
+  font: 500 0.6875rem var(--mono);
+  line-height: 1;
 }
 
 .tile:hover {

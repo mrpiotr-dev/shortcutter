@@ -1314,6 +1314,21 @@ import { createShortcut } from '@shortcutter/solid';`,
   },
 ];
 
+/** The SVG of each tile shape, in a 36 × 36 view box. */
+export const SHAPES: Record<Shape, string> = {
+  square: '<rect x="3" y="3" width="30" height="30"/>',
+  circle: '<circle cx="18" cy="18" r="15"/>',
+  triangle: '<polygon points="18,3 33,33 3,33"/>',
+  bar: '<rect x="2" y="13" width="32" height="10"/>',
+};
+
+/** The optional entry a feature comes from and what it adds, or `undefined` for the core. */
+export function optional(f: Feature): { entry: string; size: string } | undefined {
+  return f.cost[1].startsWith('shortcutter/')
+    ? { entry: f.cost[1], size: f.cost[0].replace('≈ ', '') }
+    : undefined;
+}
+
 export function feature(slug: string): Feature {
   const found = FEATURES.find((f) => f.slug === slug);
 

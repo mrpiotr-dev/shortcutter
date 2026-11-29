@@ -2,10 +2,11 @@
 import { Code } from 'astro-expressive-code/components';
 import ContextsDemo from '../../components/ContextsDemo.astro';
 import FeatureDemo from '../../components/FeatureDemo.astro';
-import { FEATURES, feature, type Feature, type Framework } from '../../data/features';
+import { FEATURES, feature, type Feature, type Framework, SHAPES } from '../../data/features';
 import { EXAMPLES } from '../../data/home';
 import { FEATURES as LIBRARY_FEATURES, LIBRARIES } from '../../data/libraries';
 import { coreSize } from '../../data/size';
+import FeatureTile from '../../components/FeatureTile.astro';
 import Landing from '../../layouts/Landing.astro';
 import '../../styles/feature.css';
 
@@ -20,12 +21,6 @@ const index = FEATURES.indexOf(f);
 const previous = FEATURES[(index - 1 + FEATURES.length) % FEATURES.length]!;
 const next = FEATURES[(index + 1) % FEATURES.length]!;
 
-const shape = {
-  square: '<rect x="3" y="3" width="30" height="30"/>',
-  circle: '<circle cx="18" cy="18" r="15"/>',
-  triangle: '<polygon points="18,3 33,33 3,33"/>',
-  bar: '<rect x="2" y="13" width="32" height="10"/>',
-};
 
 const frameworks: [Framework, string, string][] = [
   ['ts', 'TypeScript', 'ts'],
@@ -79,7 +74,7 @@ const related = f.related.map(feature);
 <Landing title={`${f.name}: shortcutter`} description={fill(f.lead).replaceAll('`', '')}>
   <main class="feature">
     <section class="sec feature-title" aria-labelledby="feature-title">
-      <svg class={`shape feature-icon tone-${f.tone}`} viewBox="0 0 36 36" aria-hidden="true" set:html={shape[f.shape]} />
+      <svg class={`shape feature-icon tone-${f.tone}`} viewBox="0 0 36 36" aria-hidden="true" set:html={SHAPES[f.shape]} />
       <div>
         <p class="eyebrow"><a href="/features/">Features</a> / {String(index + 1).padStart(2, '0')}</p>
         <h1 id="feature-title">{f.name}</h1>
@@ -233,11 +228,7 @@ const related = f.related.map(feature);
       <div class="grid4">
         {
           related.map((r) => (
-            <a class="tile" href={`/features/${r.slug}/`}>
-              <svg class={`shape tone-${r.tone}`} viewBox="0 0 36 36" aria-hidden="true" set:html={shape[r.shape]} />
-              <strong>{r.name}</strong>
-              <span>{fill(r.line)}</span>
-            </a>
+            <FeatureTile feature={r} size={size} />
           ))
         }
       </div>

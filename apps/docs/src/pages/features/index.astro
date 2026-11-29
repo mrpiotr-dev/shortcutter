@@ -1,17 +1,12 @@
 ---
 import ExamplesBanner from '../../components/ExamplesBanner.astro';
-import { FEATURES } from '../../data/features';
+import { FEATURES, SHAPES } from '../../data/features';
 import { coreSize } from '../../data/size';
+import FeatureTile from '../../components/FeatureTile.astro';
 import Landing from '../../layouts/Landing.astro';
 import '../../styles/feature.css';
 
 const size = coreSize() ?? '~3 kB';
-const shape = {
-  square: '<rect x="3" y="3" width="30" height="30"/>',
-  circle: '<circle cx="18" cy="18" r="15"/>',
-  triangle: '<polygon points="18,3 33,33 3,33"/>',
-  bar: '<rect x="2" y="13" width="32" height="10"/>',
-};
 ---
 
 <Landing
@@ -20,13 +15,13 @@ const shape = {
 >
   <main class="feature">
     <section class="sec feature-title" aria-labelledby="features-title">
-      <svg class="shape feature-icon tone-cobalt" viewBox="0 0 36 36" aria-hidden="true" set:html={shape.square} />
+      <svg class="shape feature-icon tone-cobalt" viewBox="0 0 36 36" aria-hidden="true" set:html={SHAPES.square} />
       <div>
         <p class="eyebrow">{FEATURES.length} features</p>
         <h1 id="features-title">Everything a keyboard needs</h1>
         <p class="lead">
           Each page has a live demo you can press, the code in TypeScript, React, Vue, Svelte and Solid, the API it uses,
-          and how other libraries compare. The core is {size} gzipped; the larger features are optional entries.
+          and how other libraries compare. The core is {size} gzipped; the larger features are optional entries, tagged with what they add.
         </p>
       </div>
     </section>
@@ -35,11 +30,7 @@ const shape = {
       <div class="grid4">
         {
           FEATURES.map((f) => (
-            <a class="tile" href={`/features/${f.slug}/`}>
-              <svg class={`shape tone-${f.tone}`} viewBox="0 0 36 36" aria-hidden="true" set:html={shape[f.shape]} />
-              <strong>{f.name}</strong>
-              <span>{f.line.replace('{size}', size)}</span>
-            </a>
+            <FeatureTile feature={f} size={size} />
           ))
         }
       </div>

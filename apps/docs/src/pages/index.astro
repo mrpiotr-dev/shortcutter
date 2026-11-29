@@ -9,6 +9,7 @@ import { clock, TRACKS } from '../scripts/music';
 import { coreSize } from '../data/size';
 import { SPONSOR_URL, sponsors } from '../data/sponsors';
 import { CHANGELOG_URL, VERSION } from '../data/version';
+import FeatureTile from '../components/FeatureTile.astro';
 import Landing from '../layouts/Landing.astro';
 
 const GITHUB = 'https://github.com/mrpiotr-dev/shortcutter';
@@ -25,12 +26,6 @@ const facts = [
 ];
 
 
-const shape = {
-  square: '<rect x="3" y="3" width="30" height="30"/>',
-  circle: '<circle cx="18" cy="18" r="15"/>',
-  triangle: '<polygon points="18,3 33,33 3,33"/>',
-  bar: '<rect x="2" y="13" width="32" height="10"/>',
-};
 ---
 
 <Landing
@@ -147,11 +142,7 @@ const shape = {
       <div class="grid4">
         {
           FEATURES.map((f) => (
-            <a class="tile" href={`/features/${f.slug}/`}>
-              <svg class={`shape tone-${f.tone}`} viewBox="0 0 36 36" aria-hidden="true" set:html={shape[f.shape]} />
-              <strong>{f.name}</strong>
-              <span>{f.line.replace('{size}', size)}</span>
-            </a>
+            <FeatureTile feature={f} size={size} />
           ))
         }
       </div>

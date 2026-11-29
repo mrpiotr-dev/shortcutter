@@ -1,0 +1,30 @@
+---
+/**
+ * A feature tile: shape, name and one line, linking to its page. Features from an optional entry
+ * (shortcutter/sequences, /format, /record, /keymap) carry a tag with what they add.
+ */
+import { optional, SHAPES, type Feature } from '../data/features';
+
+interface Props {
+  feature: Feature;
+  /** The measured core size, for lines that mention it. */
+  size: string;
+}
+
+const { feature: f, size } = Astro.props;
+const extra = optional(f);
+---
+
+<a class="tile" href={`/features/${f.slug}/`}>
+  <svg class={`shape tone-${f.tone}`} viewBox="0 0 36 36" aria-hidden="true" set:html={SHAPES[f.shape]} />
+  {
+    extra && (
+      <span class="optional-tag" title={`Optional: import ${extra.entry}`}>
+        +{extra.size}
+        <span class="visually-hidden"> gzipped, an optional entry: {extra.entry}</span>
+      </span>
+    )
+  }
+  <strong>{f.name}</strong>
+  <span>{f.line.replace('{size}', size)}</span>
+</a>
