@@ -9,8 +9,8 @@ import { keycap, keycaps, labelsOf, shortcutText } from './keycaps';
 import { createSound } from './sound';
 
 /** Milliseconds a note falls before it reaches the line, and one beat. */
-const TRAVEL = 2600;
-const BEAT = 640;
+const TRAVEL = 3600;
+const BEAT = 780;
 /** How far off a hit may be, in milliseconds, and what it is worth. */
 const GRADES = [
   { within: 70, name: 'perfect', points: 300 },
@@ -81,6 +81,7 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
   const logEl = $<HTMLOListElement>('[data-game-log]');
   const startEl = $<HTMLElement>('[data-game-start]');
   const field = $<HTMLElement>('[data-game-field]');
+  const targets = [...dialog.querySelectorAll<HTMLElement>('[data-target]')];
   const rebindButtons = [...dialog.querySelectorAll<HTMLButtonElement>('[data-rebind]')];
   const rebindMsg = $<HTMLElement>('[data-rebind-msg]');
   const rebindCode = $<HTMLElement>('[data-rebind-code]');
@@ -171,6 +172,16 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
       note.el.style.transform = `translateY(${line - bottom - height}px)`;
     }
 
+    // The target box of a lane lights up while a note can be hit, brighter in the perfect window.
+    targets.forEach((target, lane) => {
+      const near = notes
+        .filter((n) => n.lane === lane && n.state === 'falling')
+        .reduce((best, n) => Math.min(best, Math.abs(n.at - now)), Infinity);
+
+      target.classList.toggle('is-ready', near <= WINDOW);
+      target.classList.toggle('is-now', near <= GRADES[0].within);
+    });
+
     notes = notes.filter((note) => {
       const gone = note.at + note.hold < now - TRAVEL / 2;
 
@@ -200,6 +211,16 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
 
   const laneText = (lane: number) => shortcutText(keymap.keys(LANES[lane]!)[0] ?? '');
 
+  /** Flashes a lane's target with the grade: a shine for perfect, a red blink for a miss. */
+  function flash(lane: number, grade: string, label = grade): void {
+    const target = targets[lane]!;
+
+    target.dataset.flash = '';
+    void target.offsetWidth; // restart the animation
+    target.dataset.flash = grade;
+    target.querySelector('[data-grade]')!.textContent = label;
+  }
+
   function miss(note: Note, what: string): void {
     note.state = 'missed';
     note.el.classList.add('is-missed');
@@ -208,6 +229,7 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
     sustains[note.lane]?.();
     if (playing) {
       sound.miss();
+      flash(note.lane, 'miss');
       log(laneText(note.lane), what);
     }
   }
@@ -223,6 +245,7 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
       combo = 0;
       setScore();
       sound.miss();
+      flash(lane, 'miss');
       log(laneText(lane), 'miss · no note');
       return undefined;
     }
@@ -236,6 +259,7 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
     setScore();
     if (note.kind === 'hold') sustains[lane] = sound.hold(lane);
     else sound.hit(lane, grade.name === 'perfect');
+    flash(lane, grade.name);
     log(
       laneText(lane),
       `${note.kind === 'hold' ? 'hold' : 'tap'} · ${grade.name}`,
@@ -252,7 +276,7 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
       note.state = 'hit';
       score += 200;
       setScore();
-      sound.hit(note.lane, true);
+      flash(note.lane, 'perfect', 'held');
       log(laneText(note.lane), `up · held ${Math.round(now - note.at)} ms`, offset(now - end));
     } else {
       miss(note, 'miss · let go early');
@@ -320,7 +344,7 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
 
   function toggleSound(): void {
     sound.muted = !sound.muted;
-    sustains.forEach((stop) => stop());
+    sound.silence();
     renderSound();
     save();
   }
@@ -410,6 +434,7 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
       const down = !!keys && shortcutter.resolve(keys).every((key) => pressed.includes(key));
 
       dialog.querySelector(`[data-lane-key="${index}"]`)?.classList.toggle('is-down', down);
+      targets[index]?.classList.toggle('is-pressed', down);
     });
   }
 
@@ -450,7 +475,7 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
 
   dialog.addEventListener('close', () => {
     recording?.abort();
-    sustains.forEach((stop) => stop());
+    sound.silence();
     cancelAnimationFrame(frame);
     unsubscribe();
     shortcutter.contexts.activate(...before);

@@ -333,6 +333,11 @@ const shape = {
         <div class="lane" data-lane="3"></div>
       </div>
       <div class="rush-line"></div>
+      <div class="game-targets" aria-hidden="true">
+        {[0, 1, 2, 3].map(() => (
+          <span class="target" data-target><span class="grade" data-grade /></span>
+        ))}
+      </div>
       <div class="game-keys">
         <span data-lane-key="0"><Keys keys={['D']} /></span>
         <span data-lane-key="1"><Keys keys={['F']} /></span>
@@ -340,8 +345,8 @@ const shape = {
         <span data-lane-key="3"><Keys keys={['K']} /></span>
       </div>
       <p class="game-start" data-game-start>
-        Press a lane's key when its note reaches the line, and hold it through the long notes. Your keys are on the
-        right: click one to change it.
+        Press a lane's key when its note fills the box on the yellow line: the box lights up when it is time. Keep
+        the key down through long notes. Change your keys on the right.
       </p>
     </div>
     <div class="game-side">

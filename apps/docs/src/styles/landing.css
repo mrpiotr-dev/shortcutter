@@ -1405,6 +1405,160 @@ dialog::backdrop {
   border-right: var(--border) solid #3a3a3a;
 }
 
+/* One box per lane on the line, the size of a note: a note is on time when it fills its box. */
+.game-targets {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4.5rem;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  height: 1.75rem;
+  pointer-events: none;
+}
+
+.target {
+  position: relative;
+  margin-inline: 14%;
+  border: var(--border) solid rgb(238 234 225 / 0.35);
+  transition:
+    border-color 0.08s linear,
+    background 0.08s linear,
+    box-shadow 0.08s linear;
+}
+
+/* A note is in the hit window: get ready. */
+.target.is-ready {
+  border-color: var(--yellow);
+  background: rgb(242 190 26 / 0.12);
+}
+
+/* In the perfect window: now. */
+.target.is-now {
+  background: rgb(242 190 26 / 0.3);
+  box-shadow: 0 0 14px 2px rgb(242 190 26 / 0.55);
+}
+
+.target.is-pressed {
+  border-color: #ffffff;
+}
+
+.target[data-flash='perfect'] {
+  animation: shine 0.6s ease-out;
+}
+
+.target[data-flash='perfect']::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border: var(--border) solid #fff3c4;
+  animation: ring 0.6s ease-out forwards;
+}
+
+.target[data-flash='good'] {
+  animation: blink-cobalt 0.4s ease-out;
+}
+
+.target[data-flash='ok'] {
+  animation: blink-paper 0.35s ease-out;
+}
+
+.target[data-flash='miss'] {
+  animation: blink-red 0.35s ease-out;
+}
+
+@keyframes shine {
+  from {
+    background: #ffffff;
+    box-shadow:
+      0 0 0 2px #fff3c4,
+      0 0 36px 14px rgb(255 226 120 / 0.9);
+  }
+  to {
+    background: transparent;
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@keyframes ring {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6, 2.6);
+  }
+}
+
+@keyframes blink-cobalt {
+  from {
+    background: #4f7be0;
+  }
+}
+
+@keyframes blink-paper {
+  from {
+    background: rgb(238 234 225 / 0.6);
+  }
+}
+
+@keyframes blink-red {
+  from {
+    border-color: #d7351f;
+    background: rgb(215 53 31 / 0.6);
+  }
+}
+
+/* The grade, rising from the box. */
+.grade {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 50%;
+  font: 700 0.75rem var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-50%);
+}
+
+.target[data-flash] .grade {
+  animation: rise 0.8s ease-out;
+}
+
+.target[data-flash='perfect'] .grade {
+  color: #fff3c4;
+  text-shadow: 0 0 10px rgb(255 226 120 / 0.9);
+}
+
+.target[data-flash='good'] .grade {
+  color: #8fb0ff;
+}
+
+.target[data-flash='ok'] .grade {
+  color: #eeeae1;
+}
+
+.target[data-flash='miss'] .grade {
+  color: #ff8a76;
+}
+
+@keyframes rise {
+  from {
+    opacity: 1;
+    transform: translate(-50%, 0.5rem);
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -1rem);
+  }
+}
+
 .game-lanes .note {
   will-change: transform;
 }
