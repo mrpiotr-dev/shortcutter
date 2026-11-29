@@ -168,7 +168,7 @@ onMount(() => {
     lead: 'A handler can run when a shortcut goes down, while the system repeats the key, and when it is released. Hold-to-pan, push-to-talk and peek-while-held become one call.',
     when: 'Something lasts as long as a key is held, or should repeat like the arrow keys do: panning, previews, scrubbing, undo held down.',
     handles:
-      'down once per press, press for each key repeat, up when a key is released, another joins, or the window loses focus, so nothing stays on.',
+      'A down once per press, a press for each key repeat, and an up when a key is released, another key joins or the window loses focus, so nothing stays on.',
     cost: ['0 B', 'in the core'],
     demo: 'phases',
     code: {
