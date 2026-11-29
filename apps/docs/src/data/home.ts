@@ -170,5 +170,5 @@ export const INSTALL = [
   { id: 'pnpm', label: 'pnpm', command: 'pnpm add shortcutter' },
   { id: 'npm', label: 'npm', command: 'npm install shortcutter' },
   { id: 'yarn', label: 'yarn', command: 'yarn add shortcutter' },
-  { id: 'ai', label: 'AI', command: 'https://www.shortcutter.dev/llms.txt' },
+  { id: 'ai', label: 'AI', command: 'npx skills add mrpiotr-dev/shortcutter' },
 ] as const;
