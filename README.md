@@ -13,6 +13,18 @@
 
 Tiny, dependency-free keyboard shortcuts for the browser, with **contexts** and **key phases**. Framework-agnostic and SSR-safe, with adapters for React, Vue, Svelte and Solid.
 
+## Packages
+
+| Package                                                                    | For                                                                                                                                  | Guide                                                               | Reference                                                             |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| [`shortcutter`](https://www.npmjs.com/package/shortcutter)                 | the core: any page, any framework                                                                                                    | [Getting started](https://www.shortcutter.dev/docs/)                | [API](https://www.shortcutter.dev/docs/api/readme/)                   |
+| [`@shortcutter/react`](https://www.npmjs.com/package/@shortcutter/react)   | React hooks, React 18+ ([README](https://github.com/mrpiotr-dev/shortcutter/tree/main/packages/react#readme))                        | [React guide](https://www.shortcutter.dev/docs/frameworks/react/)   | [API](https://www.shortcutter.dev/docs/frameworks/react/api/readme/)  |
+| [`@shortcutter/vue`](https://www.npmjs.com/package/@shortcutter/vue)       | Vue composables, Vue 3.3+ ([README](https://github.com/mrpiotr-dev/shortcutter/tree/main/packages/vue#readme))                       | [Vue guide](https://www.shortcutter.dev/docs/frameworks/vue/)       | [API](https://www.shortcutter.dev/docs/frameworks/vue/api/readme/)    |
+| [`@shortcutter/svelte`](https://www.npmjs.com/package/@shortcutter/svelte) | Svelte helpers and attachments, Svelte 5.29+ ([README](https://github.com/mrpiotr-dev/shortcutter/tree/main/packages/svelte#readme)) | [Svelte guide](https://www.shortcutter.dev/docs/frameworks/svelte/) | [API](https://www.shortcutter.dev/docs/frameworks/svelte/api/readme/) |
+| [`@shortcutter/solid`](https://www.npmjs.com/package/@shortcutter/solid)   | Solid primitives, Solid 1.8+ ([README](https://github.com/mrpiotr-dev/shortcutter/tree/main/packages/solid#readme))                  | [Solid guide](https://www.shortcutter.dev/docs/frameworks/solid/)   | [API](https://www.shortcutter.dev/docs/frameworks/solid/api/readme/)  |
+
+Coming from hotkeys-js, react-hotkeys-hook, @tanstack/hotkeys, tinykeys, mousetrap, keymaster or @github/hotkey? The [migration guides](https://www.shortcutter.dev/docs/migrate/) map every call to its shortcutter version.
+
 ## Getting started
 
 ```sh
@@ -239,6 +251,8 @@ While recording, the shortcutter's shortcuts are paused, so pressing a combinati
 ## Frameworks
 
 Install the adapter next to the core, e.g. `pnpm add shortcutter @shortcutter/react`. Each adapter registers the shortcut after mount and removes it on unmount. It uses a shared instance on `window` unless you provide your own.
+
+Each adapter has a guide with recipes for modals, help screens, server rendering and tests: [React](https://www.shortcutter.dev/docs/frameworks/react/), [Vue](https://www.shortcutter.dev/docs/frameworks/vue/), [Svelte](https://www.shortcutter.dev/docs/frameworks/svelte/), [Solid](https://www.shortcutter.dev/docs/frameworks/solid/).
 
 ```tsx
 // React: the latest handler is always called, no need to memoize it
