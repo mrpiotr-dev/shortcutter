@@ -348,7 +348,7 @@ createSequence('G Shift+P', goToProfile, {
     lead: 'A key may contain `*`: `Digit*` is any digit, `Arrow*` any arrow, `Key*` any letter, `F*` the function keys and `*` any key. The handler is told which keys were pressed.',
     when: 'A family of keys does the same thing with a different value: tabs on 1–9, movement on the arrows, zoom presets, one handler instead of ten.',
     handles:
-      'Modifiers written out (a wildcard never stands for one), an exact shortcut that wins over wildcards for the same keys in its context, and labels such as 0–9 or ←↑→↓.',
+      'One held key per wildcard and never a modifier, an exact shortcut that wins over wildcards in its context, and ranges as labels: 0–9, ←↑→↓.',
     cost: ['0 B', 'in the core'],
     demo: 'wildcards',
     code: {
