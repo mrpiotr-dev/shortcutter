@@ -564,6 +564,16 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
     description: `Pick a piece (1–${TRACKS.length}) while paused`,
   });
 
+  /** The piece above or below the current one, wrapping around. */
+  const step = (by: number) => () =>
+    selectTrack((TRACKS.indexOf(piece) + by + TRACKS.length) % TRACKS.length);
+
+  shortcutter.listen('ArrowUp', step(-1), {
+    ...inGame,
+    description: 'Previous piece while paused',
+  });
+  shortcutter.listen('ArrowDown', step(1), { ...inGame, description: 'Next piece while paused' });
+
   /* ---------- Open and close ---------- */
 
   function open(): void {
