@@ -23,6 +23,8 @@ Tiny, dependency-free keyboard shortcuts for the browser, with **contexts** and 
 | [`@shortcutter/svelte`](https://www.npmjs.com/package/@shortcutter/svelte) | Svelte helpers and attachments, Svelte 5.29+ ([README](https://github.com/mrpiotr-dev/shortcutter/tree/main/packages/svelte#readme)) | [Svelte guide](https://www.shortcutter.dev/docs/frameworks/svelte/) | [API](https://www.shortcutter.dev/docs/frameworks/svelte/api/readme/) |
 | [`@shortcutter/solid`](https://www.npmjs.com/package/@shortcutter/solid)   | Solid primitives, Solid 1.8+ ([README](https://github.com/mrpiotr-dev/shortcutter/tree/main/packages/solid#readme))                  | [Solid guide](https://www.shortcutter.dev/docs/frameworks/solid/)   | [API](https://www.shortcutter.dev/docs/frameworks/solid/api/readme/)  |
 
+Using a coding agent? `npx skills add mrpiotr-dev/shortcutter` installs the official [shortcutter skill](https://github.com/mrpiotr-dev/shortcutter/tree/develop/skills/shortcutter), and [llms-full.txt](https://www.shortcutter.dev/llms-full.txt) has the whole documentation in one file.
+
 Coming from hotkeys-js, react-hotkeys-hook, @tanstack/hotkeys, tinykeys, mousetrap, keymaster or @github/hotkey? The [migration guides](https://www.shortcutter.dev/docs/migrate/) map every call to its shortcutter version.
 
 ## Getting started

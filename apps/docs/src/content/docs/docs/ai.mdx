@@ -1,9 +1,23 @@
 ---
 title: Use with AI
-description: Give AI coding assistants the shortcutter docs with llms.txt.
+description: Give AI coding assistants the shortcutter skill, or the docs with llms.txt.
 ---
 
-AI assistants know older libraries better than new ones, and they often guess an API from similar packages. Point them at these files instead, generated from this documentation on every release:
+AI assistants know older libraries better than new ones, and they often guess an API from similar packages. Give them the shortcutter skill, or point them at the docs.
+
+## The skill
+
+A skill is a set of instructions a coding agent loads when a task needs it. The shortcutter skill covers registering shortcuts, key names, contexts, phases, sequences, help screens, customizable shortcuts, held keys for games, testing, framework adapters, and migrating from other libraries, with the defaults and pitfalls that do not show up as errors.
+
+```sh
+npx skills add mrpiotr-dev/shortcutter
+```
+
+The [`skills`](https://github.com/vercel-labs/skills) command installs it for the agents it finds in your project. The skill lives in the repository, in [`skills/shortcutter/`](https://github.com/mrpiotr-dev/shortcutter/tree/develop/skills/shortcutter), if you prefer to copy it by hand.
+
+## The docs as text
+
+These files are generated from this documentation on every release:
 
 | File | What it contains |
 | --- | --- |
