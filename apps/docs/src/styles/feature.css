@@ -7,6 +7,11 @@
   padding-block: 5rem 0;
 }
 
+/* The same 80px between the last section and the footer as between sections. */
+.feature > .sec:last-child {
+  padding-bottom: 5rem;
+}
+
 /* ---------- Title ---------- */
 
 .feature-title {
