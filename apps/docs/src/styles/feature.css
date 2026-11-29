@@ -286,11 +286,14 @@
   color: var(--cobalt);
 }
 
-/* Eight cells, 2 × 4, the same height as the five guide rows beside them. */
+/*
+ * Eight cells, 2 × 4, the same height as the five guide rows beside them: five 64px rows and four
+ * lines between them, less the three lines between four rows of cells.
+ */
 .coming-from {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: calc((5 * 4rem + 3 * var(--border)) / 4);
+  grid-auto-rows: calc((5 * 4rem + 4 * var(--border) - 3 * var(--border)) / 4);
   gap: var(--border);
   margin: 0;
   padding: 0;

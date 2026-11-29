@@ -859,8 +859,9 @@ main > section.band {
   fill: var(--fg);
 }
 
+/* Names on one line across a row, whether the text under them takes one line or two. */
 .tile-row {
-  justify-content: center;
+  justify-content: flex-start;
   min-height: 6rem;
 }
 
