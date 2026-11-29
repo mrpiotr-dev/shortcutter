@@ -65,6 +65,47 @@ describe('createShortcutter', () => {
       expect(phases()).toEqual(['down', 'up']);
     });
 
+    it('fires "up" once: not again when keys left after a release are let go', () => {
+      const { sc, kb, handler, phases } = setup();
+
+      sc.listen('A', handler, { phases: ['down', 'press', 'up'] });
+      kb.down('KeyA');
+      kb.down('KeyS');
+      kb.up('KeyS');
+      kb.down('KeyA', { repeat: true }); // A is held, but it was not pressed down again
+      kb.up('KeyA');
+
+      expect(phases()).toEqual(['down', 'up']);
+    });
+
+    it('fires "up" for the combination that went down when a lost keyup drops a modifier', () => {
+      const { sc, kb, handler, phases } = setup();
+      const k = vi.fn();
+
+      sc.listen('Control+K', handler, { phases: ['down', 'up'] });
+      sc.listen('K', k, { phases: ['down', 'up'] });
+      kb.down('ControlLeft');
+      kb.down('KeyK');
+      kb.lose('ControlLeft'); // released without a keyup reaching us
+      kb.up('KeyK');
+
+      expect(phases()).toEqual(['down', 'up']);
+      expect(k).not.toHaveBeenCalled();
+    });
+
+    it('reports every combination to observe() as down, then up, never one without the other', () => {
+      const { sc, kb } = setup();
+      const seen: string[] = [];
+
+      sc.observe((_event, { phase, shortcut }) => seen.push(`${phase} ${shortcut}`));
+      kb.down('KeyF');
+      kb.down('KeyJ');
+      kb.up('KeyJ');
+      kb.up('KeyF');
+
+      expect(seen).toEqual(['down f', 'up f', 'down f+j', 'up f+j']);
+    });
+
     it('rejects unknown and empty phases', () => {
       const { sc, handler } = setup();
 
@@ -499,7 +540,7 @@ describe('createShortcutter', () => {
         'a+shift down',
         'a+shift press',
         'a+shift up',
-        'shift up',
+        // Shift alone did not go down again after A was released, so it gets no second up.
       ]);
     });
 
