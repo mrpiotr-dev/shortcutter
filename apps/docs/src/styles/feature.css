@@ -589,9 +589,7 @@
   grid-template-columns: 8rem minmax(0, 1fr);
   gap: 0.5rem 1rem;
   align-items: center;
-  max-height: 14rem;
   margin: 0;
-  overflow-y: auto;
 }
 
 .help-live dd {

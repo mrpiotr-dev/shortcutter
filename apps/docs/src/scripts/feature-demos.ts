@@ -180,6 +180,7 @@ const wildcards: Demo = (root) => {
 const help: Demo = (root) => {
   const list = q<HTMLElement>(root, '[data-help-live]');
   const toggle = q<HTMLInputElement>(root, '[data-editor-toggle]');
+  const state = q<HTMLElement>(root, '[data-editor-state]');
   const noop = () => {};
 
   shortcutter.listen('ControlOrMeta+B', noop, {
@@ -199,10 +200,14 @@ const help: Demo = (root) => {
   });
 
   function render(): void {
+    // In the order the contexts are active, so the editor's shortcuts show first while it is on.
+    const order = shortcutter.contexts.active();
+
     list.replaceChildren(
       ...shortcutter
         .shortcuts({ active: true })
         .filter((info) => info.description)
+        .sort((a, b) => order.indexOf(a.context) - order.indexOf(b.context))
         .flatMap((info) => {
           const dt = document.createElement('dt');
           const dd = document.createElement('dd');
@@ -220,6 +225,7 @@ const help: Demo = (root) => {
     const others = shortcutter.contexts.active().filter((name) => name !== 'editor');
 
     shortcutter.contexts.activate(...(toggle.checked ? ['editor', ...others] : others));
+    state.textContent = toggle.checked ? 'context active' : 'context inactive';
   });
   render();
 };

@@ -440,7 +440,7 @@ createShortcut('Digit9', openLastTab, {
     line: 'Descriptions in, a list for the help dialog out.',
     shape: 'circle',
     tone: 'cobalt',
-    lead: 'Describe a shortcut when you register it, and the registry lists it back with its keys for this platform and whether it works right now. A help dialog becomes one loop that never goes out of date.',
+    lead: 'Give a shortcut a description and the registry lists it back, with its keys for this platform and whether it works right now: a help dialog that never goes out of date.',
     when: 'People should find the shortcuts: a ? dialog, hints while a key is held, a cheat sheet in settings, a command palette that shows keys.',
     handles:
       'Keys resolved for the platform, active and inactive contexts, sequences listed the same way, and updates while the dialog stays open.',
@@ -449,14 +449,25 @@ createShortcut('Digit9', openLastTab, {
     code: {
       ts: `import { formatShortcut } from 'shortcutter/format';
 
-shortcutter.listen('ControlOrMeta+K', openPalette, { description: 'Open the palette' });
+shortcutter.listen('ControlOrMeta+K', openPalette, {
+  description: 'Open the palette',
+});
 
-for (const { keys, description } of shortcutter.shortcuts({ active: true })) {
-  addRow(formatShortcut(keys), description); // '⌘K' on macOS, 'Ctrl+K' elsewhere
+function renderHelp() {
+  const rows = shortcutter
+    .shortcuts({ active: true })
+    .filter((s) => s.description)
+    // '⌘K' on macOS, 'Ctrl+K' elsewhere
+    .map((s) => row(formatShortcut(s.keys), s.description));
+
+  help.replaceChildren(...rows);
 }
 
-shortcutter.watch(renderHelp); // when shortcuts or contexts change`,
-      react: `import { useShortcuts } from '@shortcutter/react';
+renderHelp();
+// Again whenever shortcuts or the active contexts change.
+shortcutter.watch(renderHelp);`,
+      react: `import { Fragment } from 'react';
+import { useShortcuts } from '@shortcutter/react';
 import { formatShortcut } from 'shortcutter/format';
 
 function Help() {
@@ -464,10 +475,10 @@ function Help() {
 
   return (
     <dl>
-      {shortcuts.map(({ shortcut, keys, description }) => (
-        <Fragment key={shortcut}>
-          <dt>{formatShortcut(keys)}</dt>
-          <dd>{description}</dd>
+      {shortcuts.map((s) => (
+        <Fragment key={\`\${s.context} \${s.shortcut}\`}>
+          <dt>{formatShortcut(s.keys)}</dt>
+          <dd>{s.description}</dd>
         </Fragment>
       ))}
     </dl>
@@ -482,7 +493,10 @@ const shortcuts = useShortcuts({ active: true });
 
 <template>
   <dl>
-    <template v-for="s in shortcuts" :key="s.shortcut">
+    <template
+      v-for="s in shortcuts"
+      :key="s.context + s.shortcut"
+    >
       <dt>{{ formatShortcut(s.keys) }}</dt>
       <dd>{{ s.description }}</dd>
     </template>
@@ -496,7 +510,7 @@ const shortcuts = useShortcuts({ active: true });
 </script>
 
 <dl>
-  {#each shortcuts.current as s (s.shortcut)}
+  {#each shortcuts.current as s (s.context + s.shortcut)}
     <dt>{formatShortcut(s.keys)}</dt>
     <dd>{s.description}</dd>
   {/each}
@@ -505,18 +519,22 @@ const shortcuts = useShortcuts({ active: true });
 import { formatShortcut } from 'shortcutter/format';
 import { For } from 'solid-js';
 
-const shortcuts = createShortcuts({ active: true });
+function Help() {
+  const shortcuts = createShortcuts({ active: true });
 
-<dl>
-  <For each={shortcuts()}>
-    {(s) => (
-      <>
-        <dt>{formatShortcut(s.keys)}</dt>
-        <dd>{s.description}</dd>
-      </>
-    )}
-  </For>
-</dl>;`,
+  return (
+    <dl>
+      <For each={shortcuts()}>
+        {(s) => (
+          <>
+            <dt>{formatShortcut(s.keys)}</dt>
+            <dd>{s.description}</dd>
+          </>
+        )}
+      </For>
+    </dl>
+  );
+}`,
     },
     api: [
       ['options.description', option('description')],
