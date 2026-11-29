@@ -1,0 +1,296 @@
+---
+/**
+ * The live demo of a feature page, driven by src/scripts/feature-demos.ts. Every demo shares one
+ * frame: a line saying what to press, the demo itself and, where it helps, a log of what ran.
+ * Demo keys avoid the site's own shortcuts (T, the G sequences, ⌘K, ⌘/, ?, Alt).
+ */
+import { LIBRARIES, SHORTCUTTER } from '../data/libraries';
+import Keys from './Keys.astro';
+import Shortcut from './Shortcut.astro';
+
+interface Props {
+  demo: string;
+}
+
+const { demo } = Astro.props;
+const logged = ['phases', 'sequences', 'wildcards', 'input', 'stuck', 'rebind', 'conflicts'];
+const sizes = [...LIBRARIES, SHORTCUTTER].sort((a, b) => a.gzip - b.gzip);
+const largest = Math.max(...sizes.map((l) => l.gzip));
+---
+
+<div class="demo" data-demo={demo}>
+  <p class="demo-head">
+    <span class="eyebrow">Try it</span>
+    <span class="demo-hint">
+      {demo === 'phases' && <>Hold <Keys keys={['Space']} />, or hold <Shortcut shortcut="ArrowDown" /> to repeat</>}
+      {demo === 'sequences' && <>Press <Keys keys={['C']} /> then <Keys keys={['I']} />, <Keys keys={['S']} /> or <Keys keys={['D']} /></>}
+      {demo === 'wildcards' && <>Press <Keys keys={['1']} />–<Keys keys={['9']} />, or <Shortcut shortcut="Shift+ArrowRight" /></>}
+      {demo === 'help' && <>Switch the editor on and off; the list follows</>}
+      {demo === 'labels' && <>Record any combination to see its labels</>}
+      {(demo === 'rebind' || demo === 'conflicts') && <>Change a key, then press it</>}
+      {demo === 'recorder' && <>Record a combination, Esc cancels</>}
+      {demo === 'pressed' && <>Hold <Keys keys={['W']} /> <Keys keys={['A']} /> <Keys keys={['S']} /> <Keys keys={['D']} />, with <Keys keys={['Shift']} /> to run</>}
+      {demo === 'layouts' && <>Press letters; switch your layout to compare</>}
+      {demo === 'types' && <>What TypeScript says about these lines</>}
+      {demo === 'input' && <>Press <Keys keys={['K']} /> here and in the field</>}
+      {demo === 'stuck' && <>Hold <Keys keys={['Space']} />, switch windows, come back</>}
+      {demo === 'ssr' && <>The same file on the server and in the browser</>}
+      {demo === 'size' && <>All exports, minified and gzipped</>}
+    </span>
+  </p>
+
+  <div class="demo-body">
+    {
+      demo === 'phases' && (
+        <div class="phase-demo">
+          <div class="canvas" data-pan>
+            <span data-pan-label>Hold Space to pan</span>
+          </div>
+          <ol class="phase-row" aria-label="Phases">
+            <li data-phase="down">down</li>
+            <li data-phase="press">
+              press <span data-repeat>×0</span>
+            </li>
+            <li data-phase="up">up</li>
+          </ol>
+        </div>
+      )
+    }
+    {
+      demo === 'sequences' && (
+        <ul class="demo-rows" data-sequences>
+          {[
+            ['C I', 'Go to the inbox'],
+            ['C S', 'Go to starred'],
+            ['C D', 'Go to drafts'],
+          ].map(([steps, label]) => (
+            <li data-sequence={steps}>
+              <span class="keys">
+                {steps!.split(' ').map((step, i) => (
+                  <>
+                    {i > 0 && <span class="then">then</span>}
+                    <Keys keys={[step]} />
+                  </>
+                ))}
+              </span>
+              <span>{label}</span>
+            </li>
+          ))}
+          <li class="demo-wait" data-sequence-wait>
+            Waiting for a first step
+          </li>
+        </ul>
+      )
+    }
+    {
+      demo === 'wildcards' && (
+        <div class="wild-demo">
+          <div class="wild-tabs">
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+              <span data-tab={n}>{n}</span>
+            ))}
+          </div>
+          <div class="wild-arrows">
+            {[
+              ['arrowup', '↑'],
+              ['arrowleft', '←'],
+              ['arrowdown', '↓'],
+              ['arrowright', '→'],
+            ].map(([name, label]) => (
+              <span data-arrow={name}>{label}</span>
+            ))}
+          </div>
+        </div>
+      )
+    }
+    {
+      demo === 'help' && (
+        <div class="help-demo">
+          <label class="ctx">
+            <input type="checkbox" data-editor-toggle />
+            <strong>editor</strong>
+            <span class="ctx-keys">context active</span>
+          </label>
+          <dl class="help-live" data-help-live />
+        </div>
+      )
+    }
+    {
+      (demo === 'labels' || demo === 'recorder') && (
+        <div class="record-demo">
+          <button type="button" class="btn btn-primary" data-record>
+            Record
+          </button>
+          <div class="record-live keys" data-record-live />
+          <dl class="record-out">
+            {demo === 'labels' ? (
+              <>
+                <div>
+                  <dt>macOS</dt>
+                  <dd data-out="mac">–</dd>
+                </div>
+                <div>
+                  <dt>Windows, Linux</dt>
+                  <dd data-out="other">–</dd>
+                </div>
+                <div>
+                  <dt>Keycaps</dt>
+                  <dd class="keys" data-out="caps" />
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <dt>Shortcut string</dt>
+                  <dd data-out="string">–</dd>
+                </div>
+                <div>
+                  <dt>Label here</dt>
+                  <dd data-out="label">–</dd>
+                </div>
+                <div>
+                  <dt>Status</dt>
+                  <dd data-out="status">waiting</dd>
+                </div>
+              </>
+            )}
+          </dl>
+        </div>
+      )
+    }
+    {
+      (demo === 'rebind' || demo === 'conflicts') && (
+        <div class="keymap-demo">
+          <ul class="demo-rows" data-commands />
+          <p class="keymap-msg" role="status" data-keymap-msg>
+            {demo === 'conflicts'
+              ? 'Try a key that is taken: T switches the theme, ⌘K opens the palette.'
+              : 'Each command runs on its key; change one and it moves.'}
+          </p>
+          <div class="keymap-foot">
+            <code data-overrides>keymap.overrides() → {'{}'}</code>
+            <button type="button" data-keymap-reset>
+              Reset
+            </button>
+          </div>
+        </div>
+      )
+    }
+    {
+      demo === 'pressed' && (
+        <div class="pressed-demo">
+          <div class="arena">
+            <span class="player" data-player />
+          </div>
+          <div class="pressed-live keys" data-pressed-live>
+            <span class="muted">Nothing held</span>
+          </div>
+        </div>
+      )
+    }
+    {
+      demo === 'layouts' && (
+        <table class="layout-demo">
+          <thead>
+            <tr>
+              <th>event.code</th>
+              <th>event.key</th>
+              <th>physical (default)</th>
+              <th>printed (match: 'key')</th>
+            </tr>
+          </thead>
+          <tbody data-layout-rows>
+            <tr>
+              <td colspan="4" class="muted">
+                Press a letter
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      )
+    }
+    {
+      demo === 'types' && (
+        <ul class="demo-rows types-demo">
+          <li>
+            <code>listen('Ctlr+K', save)</code>
+            <span class="bad">Unknown key "Ctlr"</span>
+          </li>
+          <li>
+            <code>listen('Control+/', help)</code>
+            <span class="bad">Unknown key "/"</span>
+          </li>
+          <li>
+            <code>listen('Mod+K', open)</code>
+            <span class="bad">Unknown key "Mod"</span>
+          </li>
+          <li>
+            <code>listen('ControlOrMeta+K', open)</code>
+            <span class="good">ok</span>
+          </li>
+          <li>
+            <code>listen('Shift+Arrow*', move)</code>
+            <span class="good">ok</span>
+          </li>
+        </ul>
+      )
+    }
+    {
+      demo === 'input' && (
+        <div class="input-demo">
+          <input type="text" placeholder="Type here, press K and Esc" aria-label="A text field" data-field />
+          <p class="muted">
+            <Keys keys={['K']} /> runs outside the field only; <Keys keys={['Esc']} /> also works inside it
+            (<code>ignoreInputs: false</code>).
+          </p>
+        </div>
+      )
+    }
+    {
+      demo === 'stuck' && (
+        <div class="pressed-demo">
+          <div class="canvas" data-pan>
+            <span data-pan-label>Hold Space</span>
+          </div>
+          <div class="pressed-live keys" data-pressed-live>
+            <span class="muted">Nothing held</span>
+          </div>
+        </div>
+      )
+    }
+    {
+      demo === 'ssr' && (
+        <div class="g2 ssr-demo">
+          <div class="panel">
+            <p class="eyebrow">On the server</p>
+            <p>
+              <code>createShortcutter()</code> finds no <code>window</code>: no listeners, no errors. Adapters do not
+              register yet.
+            </p>
+          </div>
+          <div class="panel">
+            <p class="eyebrow">In the browser</p>
+            <p>
+              After hydration the adapters register; this page runs the same way: press <Shortcut shortcut="ControlOrMeta+K" />.
+            </p>
+          </div>
+        </div>
+      )
+    }
+    {
+      demo === 'size' && (
+        <ul class="size-demo">
+          {sizes.map((l) => (
+            <li class:list={[{ 'is-us': l === SHORTCUTTER }]}>
+              <span>{l === SHORTCUTTER ? 'shortcutter (core)' : l.name}</span>
+              <span class="bar" style={`--w: ${(l.gzip / largest) * 100}%`} />
+              <strong>{l.gzip.toFixed(2)} kB</strong>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+
+  {logged.includes(demo) && <ol class="demo-log" data-demo-log aria-label="What ran" />}
+</div>

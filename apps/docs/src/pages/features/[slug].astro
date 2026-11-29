@@ -1,0 +1,259 @@
+---
+import { Code } from 'astro-expressive-code/components';
+import ContextsDemo from '../../components/ContextsDemo.astro';
+import FeatureDemo from '../../components/FeatureDemo.astro';
+import { FEATURES, feature, type Feature, type Framework } from '../../data/features';
+import { EXAMPLES } from '../../data/home';
+import { FEATURES as LIBRARY_FEATURES, LIBRARIES } from '../../data/libraries';
+import { coreSize } from '../../data/size';
+import Landing from '../../layouts/Landing.astro';
+import '../../styles/feature.css';
+
+export function getStaticPaths() {
+  return FEATURES.map((f) => ({ params: { slug: f.slug } }));
+}
+
+const f: Feature = feature(Astro.params.slug!);
+const size = coreSize() ?? '~3 kB';
+const fill = (text: string) => text.replaceAll('{size}', size);
+const index = FEATURES.indexOf(f);
+const previous = FEATURES[(index - 1 + FEATURES.length) % FEATURES.length]!;
+const next = FEATURES[(index + 1) % FEATURES.length]!;
+
+const shape = {
+  square: '<rect x="3" y="3" width="30" height="30"/>',
+  circle: '<circle cx="18" cy="18" r="15"/>',
+  triangle: '<polygon points="18,3 33,33 3,33"/>',
+  bar: '<rect x="2" y="13" width="32" height="10"/>',
+};
+
+const frameworks: [Framework, string, string][] = [
+  ['ts', 'TypeScript', 'ts'],
+  ['react', 'React', 'tsx'],
+  ['vue', 'Vue', 'vue'],
+  ['svelte', 'Svelte', 'svelte'],
+  ['solid', 'Solid', 'tsx'],
+];
+
+/** One cell per library in the "Coming from" grid, in the words of the page's feature. */
+type Cell = { name: string; href: string; status: string; good: boolean };
+const from = f.comingFrom;
+const cells: Cell[] = (from.kind === 'size' ? [...LIBRARIES].sort((a, b) => a.gzip - b.gzip) : LIBRARIES).map(
+  (l) => {
+    const href = `/docs/migrate/${l.slug}/`;
+
+    switch (from.kind) {
+      case 'support': {
+        const support = l.features[from.feature];
+        const label = LIBRARY_FEATURES[from.feature].label.toLowerCase();
+
+        return {
+          name: l.name,
+          href,
+          status: typeof support === 'string' ? `${support} only` : support ? `has ${label}` : `no ${label}`,
+          good: support === true,
+        };
+      }
+      case 'alt-tab':
+        return {
+          name: l.name,
+          href,
+          status: l.altTab === undefined ? 'no held keys' : `${l.altTab}/5 after alt-tab`,
+          good: l.altTab === 5,
+        };
+      case 'layouts':
+        return { name: l.name, href, status: l.matches.replaceAll('`', ''), good: true };
+      case 'size':
+        return { name: l.name, href, status: `${l.gzip.toFixed(2)} kB gzipped`, good: true };
+      default:
+        return { name: l.name, href, status: 'migration guide', good: true };
+    }
+  },
+);
+const usedIn = [...EXAMPLES].sort(
+  (a, b) => Number(f.examples.includes(b.name)) - Number(f.examples.includes(a.name)),
+);
+const related = f.related.map(feature);
+---
+
+<Landing title={`${f.name}: shortcutter`} description={fill(f.lead).replaceAll('`', '')}>
+  <main class="feature">
+    <section class="sec feature-title" aria-labelledby="feature-title">
+      <svg class={`shape feature-icon tone-${f.tone}`} viewBox="0 0 36 36" aria-hidden="true" set:html={shape[f.shape]} />
+      <div>
+        <p class="eyebrow"><a href="/features/">Features</a> / {String(index + 1).padStart(2, '0')}</p>
+        <h1 id="feature-title">{f.name}</h1>
+        <p class="lead" set:html={fill(f.lead).replace(/`([^`]+)`/g, '<code>$1</code>')} />
+      </div>
+    </section>
+
+    <section class="sec feature-try" aria-label="Try it">
+      {
+        f.demo === 'contexts' ? (
+          <ContextsDemo />
+        ) : (
+          <FeatureDemo demo={f.demo} />
+        )
+      }
+      <div class="code-tabs" data-code-tabs>
+        <div class="code-tablist" role="tablist" aria-label="Framework">
+          {
+            frameworks.map(([id, label], i) => (
+              <button
+                type="button"
+                role="tab"
+                id={`tab-${id}`}
+                aria-controls={`code-${id}`}
+                aria-selected={i === 0 ? 'true' : 'false'}
+                tabindex={i === 0 ? 0 : -1}
+              >
+                {label}
+              </button>
+            ))
+          }
+        </div>
+        {
+          frameworks.map(([id, , lang], i) => (
+            <div class="code-panel" role="tabpanel" id={`code-${id}`} aria-labelledby={`tab-${id}`} hidden={i !== 0}>
+              <Code code={f.code[id]} lang={lang} />
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="sec" aria-label="API on this page">
+      <div class="grid4 api-grid">
+        <p class="api-label">API on this page</p>
+        {
+          f.api.slice(0, 7).map(([label, href]) => (
+            <a class="api-cell" href={href}>
+              <code>{label}</code>
+              <span aria-hidden="true">→</span>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="sec" aria-label="Overview">
+      <div class="g3">
+        <div class="panel">
+          <p class="eyebrow">When you need it</p>
+          <p>{f.when}</p>
+        </div>
+        <div class="panel">
+          <p class="eyebrow">What it handles</p>
+          <p>{f.handles}</p>
+        </div>
+        <div class="panel">
+          <p class="eyebrow">Cost</p>
+          <strong class="cost">{fill(f.cost[0])}</strong>
+          <p><code>{fill(f.cost[1])}</code></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec g2" aria-label="Guides and migration">
+      <div>
+        <div class="head head-s">
+          <div>
+            <p class="eyebrow">How-to</p>
+            <h2>Guides that use it</h2>
+          </div>
+        </div>
+        <ul class="rows">
+          {
+            f.guides.map(([label, href]) => (
+              <li>
+                <a class="row" href={href}>
+                  {label}
+                  <span aria-hidden="true">→</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div>
+        <div class="head head-s">
+          <div>
+            <p class="eyebrow">Coming from</p>
+            <h2>Other libraries</h2>
+          </div>
+        </div>
+        <ul class="coming-from">
+          {
+            cells.map((c) => (
+              <li>
+                <a href={c.href} class:list={[{ 'is-missing': !c.good }]}>
+                  <strong>{c.name}</strong>
+                  <span>{c.status}</span>
+                </a>
+              </li>
+            ))
+          }
+          <li>
+            <a href="/docs/migrate/" class="all">
+              <strong>All guides</strong>
+              <span>migrating in general →</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="sec" aria-labelledby="examples-title">
+      <div class="head head-s">
+        <div>
+          <p class="eyebrow">Examples</p>
+          <h2 id="examples-title">Used in</h2>
+        </div>
+      </div>
+      <div class="grid4">
+        {
+          usedIn.map((e) => (
+            <a class:list={['tile', 'tile-row', { 'is-quiet': !f.examples.includes(e.name) }]} href={e.href}>
+              <strong>{e.name}</strong>
+              <span>{f.examples.includes(e.name) ? `uses ${f.name.toLowerCase()}` : e.uses}</span>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="sec" aria-labelledby="related-title">
+      <div class="head head-s">
+        <div>
+          <p class="eyebrow">Works well with</p>
+          <h2 id="related-title">Related features</h2>
+        </div>
+        <a class="more" href="/features/">All features →</a>
+      </div>
+      <div class="grid4">
+        {
+          related.map((r) => (
+            <a class="tile" href={`/features/${r.slug}/`}>
+              <svg class={`shape tone-${r.tone}`} viewBox="0 0 36 36" aria-hidden="true" set:html={shape[r.shape]} />
+              <strong>{r.name}</strong>
+              <span>{fill(r.line)}</span>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+
+    <nav class="prev-next" aria-label="More features">
+      <a href={`/features/${previous.slug}/`} rel="prev">
+        <span class="eyebrow">← Previous</span>
+        <strong>{previous.name}</strong>
+      </a>
+      <a href={`/features/${next.slug}/`} rel="next">
+        <span class="eyebrow">Next →</span>
+        <strong>{next.name}</strong>
+      </a>
+    </nav>
+  </main>
+
+  <script src="../../scripts/feature.ts"></script>
+</Landing>

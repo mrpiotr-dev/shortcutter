@@ -1,0 +1,440 @@
+// The live demos of the feature pages, one function per `data-demo`. They run on the site's
+// shortcutter (site.ts), next to the palette and help, so ? lists them too.
+import { createShortcutter } from 'shortcutter';
+import { formatKeys, formatShortcut } from 'shortcutter/format';
+import { createKeymap, KeymapConflictError } from 'shortcutter/keymap';
+import { recordShortcut } from 'shortcutter/record';
+import { keycap, keycaps, mac, shortcutText } from './keycaps';
+import { sequences, shortcutter, track } from './site';
+
+type Demo = (root: HTMLElement) => void;
+
+const q = <T extends Element>(root: ParentNode, selector: string) =>
+  root.querySelector<T>(selector)!;
+
+/** Adds a line to the demo's log, newest first, five lines kept. */
+function logger(root: HTMLElement) {
+  const log = root.querySelector<HTMLOListElement>('[data-demo-log]');
+
+  return (keys: string, what: string, tone: 'ok' | 'muted' | 'bad' = 'ok') => {
+    if (!log) return;
+    const item = document.createElement('li');
+
+    item.className = `is-${tone}`;
+    item.innerHTML = '<span class="log-keys"></span><span></span>';
+    item.children[0]!.textContent = keys;
+    item.children[1]!.textContent = what;
+    log.prepend(item);
+    while (log.children.length > 5) log.lastElementChild!.remove();
+  };
+}
+
+function flash(el: Element | null): void {
+  if (!el) return;
+  el.classList.remove('lit');
+  void (el as HTMLElement).offsetWidth; // restart the animation
+  el.classList.add('lit');
+}
+
+const phases: Demo = (root) => {
+  const log = logger(root);
+  const pan = q<HTMLElement>(root, '[data-pan]');
+  const label = q<HTMLElement>(root, '[data-pan-label]');
+  const repeat = q<HTMLElement>(root, '[data-repeat]');
+  let repeats = 0;
+
+  shortcutter.listen(
+    'Space',
+    track((_event, { phase }) => {
+      flash(root.querySelector(`[data-phase="${phase}"]`));
+      if (phase === 'down') repeats = 0;
+      if (phase === 'press') repeat.textContent = `×${(repeats += 1)}`;
+      pan.classList.toggle('is-on', phase !== 'up');
+      label.textContent = phase === 'up' ? 'Hold Space to pan' : 'Panning';
+      if (phase !== 'press')
+        log('Space', phase === 'down' ? 'down: panning starts' : `up after ${repeats} repeats`);
+    }),
+    { phases: ['down', 'press', 'up'], preventDefault: true, description: 'Hold to pan (demo)' },
+  );
+  shortcutter.listen(
+    'ArrowDown',
+    track((_event, { phase }) => {
+      flash(root.querySelector(`[data-phase="${phase}"]`));
+      log(
+        shortcutText('ArrowDown'),
+        phase === 'down' ? 'down: next item' : 'press: next item again',
+      );
+    }),
+    { phases: ['down', 'press'], preventDefault: true, description: 'Next item, repeats (demo)' },
+  );
+};
+
+const sequenceDemo: Demo = (root) => {
+  const log = logger(root);
+  const wait = q<HTMLElement>(root, '[data-sequence-wait]');
+
+  for (const row of root.querySelectorAll<HTMLElement>('[data-sequence]')) {
+    const steps = row.dataset.sequence!;
+    const label = row.lastElementChild!.textContent!;
+
+    sequences.listen(
+      steps,
+      () => {
+        flash(row);
+        wait.textContent = 'Waiting for a first step';
+        log(steps.replace(' ', ' then '), label);
+      },
+      { description: `${label} (demo)` },
+    );
+  }
+  // observe() sees the first step go down before the sequence completes.
+  shortcutter.observe((_event, { phase, shortcut }) => {
+    if (phase === 'down' && shortcut === 'c')
+      wait.textContent = 'C pressed: now I, S or D within a second';
+  });
+};
+
+const wildcards: Demo = (root) => {
+  const log = logger(root);
+
+  shortcutter.listen(
+    'Digit*',
+    track((_event, { shortcut, pattern }) => {
+      flash(root.querySelector(`[data-tab="${shortcut}"]`));
+      log(shortcut, `tab ${shortcut} (pattern ${pattern})`);
+    }),
+    { description: 'Open tab 1–9 (demo)' },
+  );
+  shortcutter.listen(
+    'Shift+Arrow*',
+    track((_event, { shortcut, pattern }) => {
+      flash(
+        root.querySelector(
+          `[data-arrow="${shortcut.split('+').find((k) => k.startsWith('arrow'))}"]`,
+        ),
+      );
+      log(shortcutText(shortcut.split('+')), `pattern ${pattern}`);
+    }),
+    { preventDefault: true, description: 'Extend the selection (demo)' },
+  );
+};
+
+const help: Demo = (root) => {
+  const list = q<HTMLElement>(root, '[data-help-live]');
+  const toggle = q<HTMLInputElement>(root, '[data-editor-toggle]');
+  const noop = () => {};
+
+  shortcutter.listen('ControlOrMeta+B', noop, {
+    context: 'editor',
+    preventDefault: true,
+    description: 'Bold',
+  });
+  shortcutter.listen('ControlOrMeta+I', noop, {
+    context: 'editor',
+    preventDefault: true,
+    description: 'Italic',
+  });
+  shortcutter.listen('ControlOrMeta+E', noop, {
+    context: 'editor',
+    preventDefault: true,
+    description: 'Code',
+  });
+
+  function render(): void {
+    list.replaceChildren(
+      ...shortcutter
+        .shortcuts({ active: true })
+        .filter((info) => info.description)
+        .flatMap((info) => {
+          const dt = document.createElement('dt');
+          const dd = document.createElement('dd');
+
+          dt.append(keycaps(info.keys));
+          dd.textContent = `${info.description} · ${info.context}`;
+          return [dt, dd];
+        }),
+    );
+  }
+
+  // watch() calls back after shortcuts or active contexts change: the list stays current.
+  shortcutter.watch(render);
+  toggle.addEventListener('change', () => {
+    const others = shortcutter.contexts.active().filter((name) => name !== 'editor');
+
+    shortcutter.contexts.activate(...(toggle.checked ? ['editor', ...others] : others));
+  });
+  render();
+};
+
+function recordInto(root: HTMLElement, done: (shortcut: string | null) => void): void {
+  const button = q<HTMLButtonElement>(root, '[data-record]');
+  const live = q<HTMLElement>(root, '[data-record-live]');
+
+  button.addEventListener('click', async () => {
+    button.textContent = 'Press keys…';
+    button.disabled = true;
+    const shortcut = await recordShortcut(shortcutter, {
+      onKeys: (keys) => live.replaceChildren(...(keys.length ? [keycaps(keys)] : [])),
+    });
+
+    button.textContent = 'Record again';
+    button.disabled = false;
+    button.blur();
+    done(shortcut);
+  });
+}
+
+const labels: Demo = (root) => {
+  recordInto(root, (shortcut) => {
+    if (!shortcut) return;
+    q<HTMLElement>(root, '[data-out="mac"]').textContent = formatShortcut(shortcut, { mac: true });
+    q<HTMLElement>(root, '[data-out="other"]').textContent = formatShortcut(shortcut, {
+      mac: false,
+    });
+    q<HTMLElement>(root, '[data-out="caps"]').replaceChildren(
+      ...formatKeys(shortcut, { mac }).map((label) => keycap(label)),
+    );
+  });
+};
+
+const recorder: Demo = (root) => {
+  recordInto(root, (shortcut) => {
+    q<HTMLElement>(root, '[data-out="string"]').textContent = shortcut ? `'${shortcut}'` : 'null';
+    q<HTMLElement>(root, '[data-out="label"]').textContent = shortcut
+      ? formatShortcut(shortcut, { mac })
+      : '–';
+    q<HTMLElement>(root, '[data-out="status"]').textContent = shortcut
+      ? 'recorded; the page’s shortcuts were paused meanwhile'
+      : 'cancelled with Escape';
+  });
+};
+
+const keymapDemo: Demo = (root) => {
+  const log = logger(root);
+  const list = q<HTMLElement>(root, '[data-commands]');
+  const message = q<HTMLElement>(root, '[data-keymap-msg]');
+  const overrides = q<HTMLElement>(root, '[data-overrides]');
+  const run = (name: string) =>
+    track((_event, { shortcut }) => log(shortcutText(shortcut.split('+')), `${name} ran`));
+  const keymap = createKeymap(shortcutter, {
+    bold: {
+      keys: 'ControlOrMeta+B',
+      description: 'Bold (demo)',
+      run: run('Bold'),
+      preventDefault: true,
+    },
+    duplicate: { keys: 'Shift+D', description: 'Duplicate (demo)', run: run('Duplicate') },
+    zoom: { keys: 'Z', description: 'Zoom (demo)', run: run('Zoom') },
+  });
+
+  function render(): void {
+    list.replaceChildren(
+      ...keymap.commands().map(({ id, keys, description, customized }) => {
+        const row = document.createElement('li');
+        const change = document.createElement('button');
+        const reset = document.createElement('button');
+
+        change.type = reset.type = 'button';
+        change.textContent = 'Change';
+        reset.textContent = 'Reset';
+        reset.disabled = !customized;
+        row.append(keycaps(keys[0] ?? ''), description!.replace(' (demo)', ''), change, reset);
+        change.addEventListener('click', async () => {
+          change.textContent = 'Press keys…';
+          const shortcut = await recordShortcut(shortcutter);
+
+          change.blur();
+          if (!shortcut) {
+            message.textContent = 'Cancelled: the key stays.';
+          } else if (keymap.reserved(shortcut)) {
+            message.textContent = `${shortcutText(shortcut)} is kept by the browser: ${keymap.reserved(shortcut)!.toLowerCase()}.`;
+          } else {
+            try {
+              keymap.remap(id, shortcut);
+              message.textContent = `${description!.replace(' (demo)', '')} is now ${shortcutText(shortcut)}.`;
+            } catch (error) {
+              if (!(error instanceof KeymapConflictError)) throw error;
+              const [taken] = error.conflicts;
+
+              message.textContent = `${shortcutText(shortcut)} is taken by “${taken?.description ?? taken?.shortcut}” in ${taken?.context}.`;
+              log(shortcutText(shortcut), 'conflict: not changed', 'bad');
+            }
+          }
+          render();
+        });
+        reset.addEventListener('click', () => {
+          keymap.reset(id);
+          message.textContent = 'Back to the default.';
+          render();
+        });
+        return row;
+      }),
+    );
+    overrides.textContent = `keymap.overrides() → ${JSON.stringify(keymap.overrides())}`;
+  }
+
+  q<HTMLButtonElement>(root, '[data-keymap-reset]').addEventListener('click', () => {
+    keymap.reset();
+    message.textContent = 'All back to the defaults.';
+    render();
+  });
+  render();
+};
+
+const pressed: Demo = (root) => {
+  const live = q<HTMLElement>(root, '[data-pressed-live]');
+  const player = q<HTMLElement>(root, '[data-player]');
+  let x = 50;
+  let y = 50;
+
+  shortcutter.subscribe((held) => {
+    live.replaceChildren(
+      ...(held.length
+        ? [keycaps(held)]
+        : [
+            Object.assign(document.createElement('span'), {
+              className: 'muted',
+              textContent: 'Nothing held',
+            }),
+          ]),
+    );
+  });
+
+  // The game loop reads held keys, so W and D together move diagonally.
+  function frame(): void {
+    const speed = shortcutter.isPressed('Shift') ? 1.2 : 0.5;
+
+    x = Math.min(
+      95,
+      Math.max(
+        5,
+        x + (Number(shortcutter.isPressed('D')) - Number(shortcutter.isPressed('A'))) * speed,
+      ),
+    );
+    y = Math.min(
+      90,
+      Math.max(
+        10,
+        y + (Number(shortcutter.isPressed('S')) - Number(shortcutter.isPressed('W'))) * speed,
+      ),
+    );
+    player.style.left = `${x}%`;
+    player.style.top = `${y}%`;
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+};
+
+const MODIFIER_NAMES = ['control', 'meta', 'alt', 'shift'];
+
+const layouts: Demo = (root) => {
+  const rows = q<HTMLElement>(root, '[data-layout-rows]');
+
+  /** The name an instance matching by `match` gives this key: a throwaway instance, fed the event. */
+  function nameOf(match: 'code' | 'key', event: KeyboardEvent): string {
+    const target = new EventTarget();
+    const probe = createShortcutter({ target, match, mac });
+    let name = '';
+    const off = probe.subscribe((held) => {
+      name ||= held.filter((key) => !MODIFIER_NAMES.includes(key)).join('+');
+    });
+
+    target.dispatchEvent(new KeyboardEvent('keydown', event));
+    off();
+    probe.destroy();
+    return name;
+  }
+
+  window.addEventListener('keydown', (event) => {
+    if (event.repeat || event.key.length !== 1) return;
+    const physical = nameOf('code', event);
+    const printed = nameOf('key', event);
+    const row = document.createElement('tr');
+
+    for (const text of [event.code, event.key, physical, printed]) {
+      const cell = document.createElement('td');
+
+      cell.textContent = text;
+      row.append(cell);
+    }
+    // On QWERTZ, Z and Y swap: the physical name and the printed letter differ.
+    row.classList.toggle('is-different', physical !== printed);
+    rows.querySelector('.muted')?.closest('tr')?.remove();
+    rows.prepend(row);
+    while (rows.children.length > 4) rows.lastElementChild!.remove();
+  });
+};
+
+const input: Demo = (root) => {
+  const log = logger(root);
+  const field = q<HTMLInputElement>(root, '[data-field]');
+
+  shortcutter.listen(
+    'K',
+    track(() => log('K', 'ran: next item')),
+    { description: 'Next item (demo)' },
+  );
+  shortcutter.listen(
+    'Escape',
+    track(() => {
+      field.value = '';
+      field.blur();
+      log('Esc', 'ran: field cleared, also while typing');
+    }),
+    { ignoreInputs: false, description: 'Clear the field (demo)' },
+  );
+  // observe() sees every key; a K typed into the field shows up here but runs nothing.
+  shortcutter.observe((event, { phase, shortcut }) => {
+    if (phase === 'down' && shortcut === 'k' && event.target === field)
+      log('K', 'typed: skipped while typing', 'muted');
+  });
+};
+
+const stuck: Demo = (root) => {
+  const log = logger(root);
+  const pan = q<HTMLElement>(root, '[data-pan]');
+  const label = q<HTMLElement>(root, '[data-pan-label]');
+  const live = q<HTMLElement>(root, '[data-pressed-live]');
+
+  shortcutter.listen(
+    'Space',
+    track((event, { phase }) => {
+      pan.classList.toggle('is-on', phase === 'down');
+      label.textContent = phase === 'down' ? 'Held: now switch windows' : 'Hold Space';
+      log(
+        'Space',
+        phase === 'down' ? 'down' : `up, from a ${event.type} event`,
+        phase === 'up' && event.type !== 'keyup' ? 'bad' : 'ok',
+      );
+    }),
+    { phases: ['down', 'up'], preventDefault: true, description: 'Hold (demo)' },
+  );
+  shortcutter.subscribe((held) => {
+    live.replaceChildren(
+      ...(held.length
+        ? [keycaps(held)]
+        : [
+            Object.assign(document.createElement('span'), {
+              className: 'muted',
+              textContent: 'Nothing held',
+            }),
+          ]),
+    );
+  });
+};
+
+export const DEMOS: Record<string, Demo> = {
+  phases,
+  sequences: sequenceDemo,
+  wildcards,
+  help,
+  labels,
+  recorder,
+  rebind: keymapDemo,
+  conflicts: keymapDemo,
+  pressed,
+  layouts,
+  input,
+  stuck,
+};

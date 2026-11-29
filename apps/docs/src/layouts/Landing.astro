@@ -3,6 +3,8 @@ import '@fontsource-variable/jost';
 import '@fontsource-variable/jetbrains-mono';
 import '../styles/landing.css';
 import logo from '../assets/logo.svg?raw';
+import Keys from '../components/Keys.astro';
+import Shortcut from '../components/Shortcut.astro';
 import { SPONSOR_URL } from '../data/sponsors';
 import { coverageOrFail, formatPercent } from '../data/coverage';
 import { CHANGELOG_URL, VERSION } from '../data/version';
@@ -23,7 +25,7 @@ const columns = [
   {
     title: 'Product',
     links: [
-      { label: 'Features', href: '/#features' },
+      { label: 'Features', href: '/features/' },
       { label: 'Examples', href: '/#examples' },
       { label: 'Migrate', href: '/docs/migrate/' },
       { label: 'Changelog', href: CHANGELOG_URL },
@@ -117,7 +119,7 @@ const quality = [
         <a class="version" href={CHANGELOG_URL} aria-label={`Version ${VERSION}, see the changelog`}>v{VERSION}</a>
       </div>
       <nav class="site-nav" aria-label="Main">
-        <a href="/#features">Features</a>
+        <a href="/features/">Features</a>
         <a href="/#examples">Examples</a>
         <a href="/docs/migrate/">Migrate</a>
         <a href="/docs/">Docs</a>
@@ -134,6 +136,38 @@ const quality = [
       </div>
     </header>
     <slot />
+    <!-- Commands a page does not provide (see site.ts) are hidden when the palette opens. -->
+    <dialog class="palette" data-palette aria-label="Command palette">
+      <input type="search" placeholder="Type a command…" aria-label="Search commands" data-palette-input />
+      <ul role="listbox" data-palette-list>
+        <li role="option" data-command="docs">Open the docs</li>
+        <li role="option" data-command="game">See shortcutter in action</li>
+        <li role="option" data-command="features">Show all features</li>
+        <li role="option" data-command="migrate">Migrate from another library</li>
+        <li role="option" data-command="github">Open GitHub</li>
+        <li role="option" data-command="theme">Toggle the theme</li>
+        <li role="option" data-command="copy">Copy the install command</li>
+        <li role="option" data-command="help">Show keyboard shortcuts</li>
+        <li role="option" data-command="sponsor">Sponsor Shortcutter</li>
+      </ul>
+      <p class="palette-help">
+        <Keys keys={['↑', '↓']} /> move · <Shortcut shortcut="Enter" /> run · <Keys keys={['Esc']} /> close
+      </p>
+    </dialog>
+
+    <!-- Filled from shortcutter.shortcuts({ active: true }) while Alt is held. -->
+    <aside class="hint-bar" aria-hidden="true" data-hint-bar></aside>
+
+    <dialog class="palette help" data-help aria-labelledby="help-title">
+      <h2 id="help-title">Keyboard shortcuts</h2>
+      <div class="help-list" data-help-list></div>
+      <p class="palette-help">
+        Generated from <code>shortcutter.shortcuts()</code> · <Keys keys={['Esc']} /> close
+      </p>
+    </dialog>
+    <script>
+      import '../scripts/site.ts';
+    </script>
     <footer class="site-footer">
       <div class="footer-cols">
         {

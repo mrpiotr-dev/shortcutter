@@ -1,0 +1,41 @@
+---
+/**
+ * Toggle contexts and see what the keymap reports: conflicts between active contexts and keys the
+ * browser keeps. Driven by src/scripts/contexts-demo.ts. Used on the home page and /features/contexts/.
+ */
+import Shortcut from './Shortcut.astro';
+
+/** The contexts demo: rows top to bottom are the activation order, so the first one wins a key. */
+const contexts = [
+  { name: 'palette', keys: ['ControlOrMeta+K', 'ArrowUp', 'ArrowDown'], on: true },
+  { name: 'editor', keys: ['ControlOrMeta+K', 'ControlOrMeta+B', 'Tab'], on: true },
+  { name: 'dialog', keys: ['Escape', 'Enter', 'ControlOrMeta+S'], on: false },
+  { name: 'default', keys: ['Shift+Slash', 'ControlOrMeta+S', 'ControlOrMeta+W'], on: true },
+];
+---
+
+<div class="ctx-grid" data-ctx-demo>
+  <fieldset class="ctx-list">
+    <legend class="visually-hidden">Active contexts, first one wins a shared key</legend>
+    {
+      contexts.map((c) => (
+        <label class="ctx">
+          <input type="checkbox" checked={c.on} data-ctx={c.name} />
+          <strong>{c.name}</strong>
+          <span class="ctx-keys">
+            {c.keys.map((shortcut) => (
+              <span class="ctx-key" data-ctx-key={`${c.name}:${shortcut}`}>
+                <Shortcut shortcut={shortcut} />
+              </span>
+            ))}
+          </span>
+        </label>
+      ))
+    }
+    <p class="ctx-hint">Top to bottom is the order they are activated in: the first one wins a shared key.</p>
+  </fieldset>
+  <div class="ctx-side">
+    <pre class="ctx-code"><code data-ctx-code></code></pre>
+    <div class="ctx-status" role="status" data-ctx-status></div>
+  </div>
+</div>

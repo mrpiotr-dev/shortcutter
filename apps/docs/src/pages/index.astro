@@ -1,7 +1,9 @@
 ---
+import ContextsDemo from '../components/ContextsDemo.astro';
 import Keys from '../components/Keys.astro';
 import Shortcut from '../components/Shortcut.astro';
-import { EXAMPLES, FEATURES, FRAMEWORKS, INSTALL } from '../data/home';
+import { FEATURES } from '../data/features';
+import { EXAMPLES, FRAMEWORKS, INSTALL } from '../data/home';
 import { LIBRARIES } from '../data/libraries';
 import { clock, TRACKS } from '../scripts/music';
 import { coreSize } from '../data/size';
@@ -22,13 +24,6 @@ const facts = [
   { label: 'License', value: 'MIT', href: `${GITHUB}/blob/main/LICENSE`, external: true },
 ];
 
-/** The contexts demo: rows top to bottom are the activation order, so the first one wins a key. */
-const contexts = [
-  { name: 'palette', keys: ['ControlOrMeta+K', 'ArrowUp', 'ArrowDown'], on: true },
-  { name: 'editor', keys: ['ControlOrMeta+K', 'ControlOrMeta+B', 'Tab'], on: true },
-  { name: 'dialog', keys: ['Escape', 'Enter', 'ControlOrMeta+S'], on: false },
-  { name: 'default', keys: ['Shift+Slash', 'ControlOrMeta+S', 'ControlOrMeta+W'], on: true },
-];
 
 const shape = {
   square: '<rect x="3" y="3" width="30" height="30"/>',
@@ -83,7 +78,7 @@ const shape = {
 
         <div class="actions">
           <a class="btn btn-primary" href="/docs/">Get started</a>
-          <a class="btn btn-outline" href="#features">All features</a>
+          <a class="btn btn-outline" href="/features/">All features</a>
         </div>
 
         <dl class="facts">
@@ -147,12 +142,12 @@ const shape = {
           <p class="eyebrow">Features</p>
           <h2 id="features-title">Everything a keyboard needs</h2>
         </div>
-        <a class="more" href="/docs/">Read the docs →</a>
+        <a class="more" href="/features/">All features →</a>
       </div>
       <div class="grid4">
         {
           FEATURES.map((f) => (
-            <a class="tile" href={f.href}>
+            <a class="tile" href={`/features/${f.slug}/`}>
               <svg class={`shape tone-${f.tone}`} viewBox="0 0 36 36" aria-hidden="true" set:html={shape[f.shape]} />
               <strong>{f.name}</strong>
               <span>{f.line.replace('{size}', size)}</span>
@@ -171,31 +166,7 @@ const shape = {
           </div>
           <a class="more" href="/docs/#contexts">How contexts work →</a>
         </div>
-        <div class="ctx-grid" data-ctx-demo>
-          <fieldset class="ctx-list">
-            <legend class="visually-hidden">Active contexts, first one wins a shared key</legend>
-            {
-              contexts.map((c) => (
-                <label class="ctx">
-                  <input type="checkbox" checked={c.on} data-ctx={c.name} />
-                  <strong>{c.name}</strong>
-                  <span class="ctx-keys">
-                    {c.keys.map((shortcut) => (
-                      <span class="ctx-key" data-ctx-key={`${c.name}:${shortcut}`}>
-                        <Shortcut shortcut={shortcut} />
-                      </span>
-                    ))}
-                  </span>
-                </label>
-              ))
-            }
-            <p class="ctx-hint">Top to bottom is the order they are activated in: the first one wins a shared key.</p>
-          </fieldset>
-          <div class="ctx-side">
-            <pre class="ctx-code"><code data-ctx-code></code></pre>
-            <div class="ctx-status" role="status" data-ctx-status></div>
-          </div>
-        </div>
+        <ContextsDemo />
       </div>
     </section>
 
@@ -287,35 +258,6 @@ const shape = {
     </section>
   </main>
 
-  <dialog class="palette" data-palette aria-label="Command palette">
-    <input type="search" placeholder="Type a command…" aria-label="Search commands" data-palette-input />
-    <ul role="listbox" data-palette-list>
-      <li role="option" data-command="docs">Open the docs</li>
-      <li role="option" data-command="game">See shortcutter in action</li>
-      <li role="option" data-command="features">Show all features</li>
-      <li role="option" data-command="migrate">Migrate from another library</li>
-      <li role="option" data-command="github">Open GitHub</li>
-      <li role="option" data-command="theme">Toggle the theme</li>
-      <li role="option" data-command="copy">Copy the install command</li>
-      <li role="option" data-command="help">Show keyboard shortcuts</li>
-      <li role="option" data-command="sponsor">Sponsor Shortcutter</li>
-    </ul>
-    <p class="palette-help">
-      <Keys keys={['↑', '↓']} /> move · <Shortcut shortcut="Enter" /> run · <Keys keys={['Esc']} /> close
-    </p>
-  </dialog>
-
-  <!-- Filled from shortcutter.shortcuts({ active: true }) while Alt is held. -->
-  <aside class="hint-bar" aria-hidden="true" data-hint-bar></aside>
-
-  <dialog class="palette help" data-help aria-labelledby="help-title">
-    <h2 id="help-title">Keyboard shortcuts</h2>
-    <div class="help-list" data-help-list></div>
-    <p class="palette-help">
-      Generated from <code>shortcutter.shortcuts()</code> · <Keys keys={['Esc']} /> close
-    </p>
-  </dialog>
-
   <dialog class="game" data-game aria-labelledby="game-title">
     <div class="game-bar">
       <div class="stat"><h2 id="game-title">Key Rush</h2></div>
@@ -405,5 +347,5 @@ const shape = {
     </div>
   </dialog>
 
-  <script src="../scripts/landing.ts"></script>
+  <script src="../scripts/home.ts"></script>
 </Landing>
