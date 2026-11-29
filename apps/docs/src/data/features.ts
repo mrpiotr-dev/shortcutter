@@ -179,7 +179,9 @@ onMount(() => {
 );
 
 // Keeps going while held, like the system's own arrow keys.
-shortcutter.listen('ArrowDown', selectNext, { phases: ['down', 'press'] });`,
+shortcutter.listen('ArrowDown', selectNext, {
+  phases: ['down', 'press'],
+});`,
       react: `import { useShortcut } from '@shortcutter/react';
 
 function Canvas() {

@@ -458,7 +458,8 @@ main > section.band {
   font-size: 0.9375rem;
 }
 
-.copy {
+/* Not .copy: Expressive Code wraps its copy button in <div class="copy">. */
+.install-copy {
   display: inline-flex;
   align-items: center;
   justify-content: center;
