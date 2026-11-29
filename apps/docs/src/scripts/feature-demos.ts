@@ -89,6 +89,17 @@ const phases: Demo = (root) => {
 const sequenceDemo: Demo = (root) => {
   const log = logger(root);
   const wait = q<HTMLElement>(root, '[data-sequence-wait]');
+  const idle = 'Waiting for a first step';
+  // The same timeout as the sequences instance (site.ts uses the default, a second).
+  const TIMEOUT = 1000;
+  let started = false;
+  let timer = 0;
+
+  const reset = (text = idle) => {
+    started = false;
+    clearTimeout(timer);
+    wait.textContent = text;
+  };
 
   for (const row of root.querySelectorAll<HTMLElement>('[data-sequence]')) {
     const steps = row.dataset.sequence!;
@@ -98,16 +109,34 @@ const sequenceDemo: Demo = (root) => {
       steps,
       () => {
         flash(row);
-        wait.textContent = 'Waiting for a first step';
+        reset();
         log(steps.replace(' ', ' then '), label);
       },
       { context: DEMO_CONTEXT, description: `${label} (demo)` },
     );
   }
-  // observe() sees the first step go down before the sequence completes.
+
+  // Sequences have no progress events, so the demo follows the same rules: observe() sees each
+  // step before the sequence runs. C starts one; any other key, or a second without one, drops it.
+  // A modifier pressed alone is not a step, as in shortcutter/sequences.
   shortcutter.observe((_event, { phase, shortcut }) => {
-    if (on() && phase === 'down' && shortcut === 'c')
-      wait.textContent = 'C pressed: now I, S or D within a second';
+    if (!on() || phase !== 'down') return;
+    const keys = shortcut.split('+');
+
+    if (keys.every((key) => ['control', 'meta', 'alt', 'shift'].includes(key))) return;
+    if (shortcut === 'c') {
+      reset('C pressed: now I, S or D within a second');
+      started = true;
+      timer = window.setTimeout(() => {
+        reset(`Too slow: more than a second after C. ${idle}`);
+        log('C', 'dropped: no next step within a second', 'muted');
+      }, TIMEOUT);
+    } else if (started && !['i', 's', 'd'].includes(shortcut)) {
+      const label = shortcutText(keys);
+
+      reset(`C then ${label}: no sequence goes on like that. ${idle}`);
+      log(`C then ${label}`, 'dropped: not a next step', 'muted');
+    }
   });
 };
 
