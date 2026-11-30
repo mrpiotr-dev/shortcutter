@@ -28,3 +28,14 @@ export function keyIconSvg(label: string): string | undefined {
   if (!icon) return undefined;
   return `<svg class="key-icon" viewBox="0 0 24 24" role="img" aria-label="${icon.label}"><path d="${icon.d}"/></svg>`;
 }
+
+const escapeHtml = (text: string) =>
+  text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+/**
+ * Text as HTML, with the modifier symbols in it drawn: for running text such as "⌘K opens a
+ * palette", where the font's glyphs would sit out of size next to the letters.
+ */
+export function withKeyIcons(text: string): string {
+  return escapeHtml(text).replace(/[⌘⇧⌥⌃↩⇥⌫]/g, (symbol) => keyIconSvg(symbol)!);
+}

@@ -191,9 +191,15 @@ const largest = Math.max(...sizes.map((l) => l.gzip));
         <div class="keymap-demo">
           <ul class="demo-rows" data-commands />
           <p class="keymap-msg" role="status" data-keymap-msg>
-            {demo === 'conflicts'
-              ? 'Try a key that is taken: T switches the theme, ⌘K opens the palette.'
-              : 'Each command runs on its key; change one and it moves.'}
+            {demo === 'conflicts' ? (
+              <>
+                Try a key that is taken: <Keys keys={['T']} /> switches the theme,{' '}
+                <Shortcut shortcut="ControlOrMeta+K" /> opens the palette, <Shortcut shortcut="ControlOrMeta+W" />{' '}
+                closes the tab.
+              </>
+            ) : (
+              'Each command runs on its key; change one and it moves.'
+            )}
           </p>
           <div class="keymap-foot">
             <code data-overrides>keymap.overrides() → {'{}'}</code>

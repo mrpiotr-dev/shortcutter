@@ -811,25 +811,34 @@ function Settings() {
     cost: ['≈ 1.1 kB', 'shortcutter/keymap'],
     demo: 'conflicts',
     code: {
-      ts: `import { createKeymap, KeymapConflictError } from 'shortcutter/keymap';
+      ts: `import {
+  createKeymap,
+  KeymapConflictError,
+} from 'shortcutter/keymap';
 
 const keymap = createKeymap(shortcutter, commands, {
   // 'global' is active next to every other context.
-  overlaps: (a, b) => a === b || a === 'global' || b === 'global',
+  overlaps: (a, b) =>
+    a === b || a === 'global' || b === 'global',
 });
 
-keymap.conflicts('ControlOrMeta+K', { context: 'editor' }); // [{ shortcut, context, command? }]
+// [{ shortcut, context, command?, description? }]
+keymap.conflicts('ControlOrMeta+K', { context: 'editor' });
+
 keymap.reserved('ControlOrMeta+W'); // 'Closes the tab'
 
 try {
   keymap.remap('palette', 'ControlOrMeta+S');
 } catch (error) {
-  if (error instanceof KeymapConflictError) showTaken(error.conflicts);
+  if (error instanceof KeymapConflictError) {
+    showTaken(error.conflicts);
+  }
 }`,
       react: `import { useRecorder } from '@shortcutter/react';
 import { KeymapConflictError } from 'shortcutter/keymap';
+import { useState } from 'react';
 
-function Rebind({ id }: { id: 'palette' }) {
+function Rebind() {
   const recorder = useRecorder();
   const [error, setError] = useState('');
 
@@ -837,13 +846,26 @@ function Rebind({ id }: { id: 'palette' }) {
     const shortcut = await recorder.start();
 
     if (!shortcut) return;
-    if (keymap.reserved(shortcut)) return setError('The browser keeps it');
+    const kept = keymap.reserved(shortcut);
+
+    if (kept) {
+      setError(\`Taken by the browser: \${kept}\`);
+      return;
+    }
     try {
-      keymap.remap(id, shortcut);
+      keymap.remap('palette', shortcut);
+      setError('');
     } catch (e) {
       if (e instanceof KeymapConflictError) setError(e.message);
     }
   }
+
+  return (
+    <>
+      <button onClick={change}>Change</button>
+      {error && <p role="alert">{error}</p>}
+    </>
+  );
 }`,
       vue: `<script setup lang="ts">
 import { useRecorder } from '@shortcutter/vue';
@@ -857,13 +879,27 @@ async function change() {
   const shortcut = await recorder.start();
 
   if (!shortcut) return;
+  const kept = keymap.reserved(shortcut);
+
+  if (kept) {
+    error.value = \`Taken by the browser: \${kept}\`;
+    return;
+  }
   try {
     keymap.remap('palette', shortcut);
+    error.value = '';
   } catch (e) {
-    if (e instanceof KeymapConflictError) error.value = e.message;
+    if (e instanceof KeymapConflictError) {
+      error.value = e.message;
+    }
   }
 }
-</script>`,
+</script>
+
+<template>
+  <button @click="change">Change</button>
+  <p v-if="error" role="alert">{{ error }}</p>
+</template>`,
       svelte: `<script>
   import { useRecorder } from '@shortcutter/svelte';
   import { KeymapConflictError } from 'shortcutter/keymap';
@@ -875,29 +911,57 @@ async function change() {
     const shortcut = await recorder.start();
 
     if (!shortcut) return;
+    const kept = keymap.reserved(shortcut);
+
+    if (kept) {
+      error = \`Taken by the browser: \${kept}\`;
+      return;
+    }
     try {
       keymap.remap('palette', shortcut);
+      error = '';
     } catch (e) {
       if (e instanceof KeymapConflictError) error = e.message;
     }
   }
-</script>`,
+</script>
+
+<button onclick={change}>Change</button>
+{#if error}<p role="alert">{error}</p>{/if}`,
       solid: `import { createRecorder } from '@shortcutter/solid';
 import { KeymapConflictError } from 'shortcutter/keymap';
-import { createSignal } from 'solid-js';
+import { createSignal, Show } from 'solid-js';
 
-const recorder = createRecorder();
-const [error, setError] = createSignal('');
+function Rebind() {
+  const recorder = createRecorder();
+  const [error, setError] = createSignal('');
 
-async function change() {
-  const shortcut = await recorder.start();
+  async function change() {
+    const shortcut = await recorder.start();
 
-  if (!shortcut) return;
-  try {
-    keymap.remap('palette', shortcut);
-  } catch (e) {
-    if (e instanceof KeymapConflictError) setError(e.message);
+    if (!shortcut) return;
+    const kept = keymap.reserved(shortcut);
+
+    if (kept) {
+      setError(\`Taken by the browser: \${kept}\`);
+      return;
+    }
+    try {
+      keymap.remap('palette', shortcut);
+      setError('');
+    } catch (e) {
+      if (e instanceof KeymapConflictError) setError(e.message);
+    }
   }
+
+  return (
+    <>
+      <button onClick={change}>Change</button>
+      <Show when={error()}>
+        <p role="alert">{error()}</p>
+      </Show>
+    </>
+  );
 }`,
     },
     api: [

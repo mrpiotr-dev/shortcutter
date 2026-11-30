@@ -426,7 +426,7 @@ const keymapDemo: Demo = (root) => {
 
               setKeyText(
                 message,
-                `${shortcutText(shortcut)} is taken by “${taken?.description ?? taken?.shortcut}” in ${taken?.context}.`,
+                `${shortcutText(shortcut)} is taken by “${(taken?.description ?? taken?.shortcut)?.replace(' (demo)', '')}” ${taken?.context === DEMO_CONTEXT ? 'in this demo' : `in the ${taken?.context} context`}.`,
               );
               log(shortcutText(shortcut), 'conflict: not changed', 'bad');
             }

@@ -6,6 +6,7 @@ import { FEATURES, feature, type Feature, type Framework, SHAPES } from '../../d
 import { EXAMPLES } from '../../data/home';
 import { FEATURES as LIBRARY_FEATURES, LIBRARIES } from '../../data/libraries';
 import { coreSize } from '../../data/size';
+import { withKeyIcons } from '../../data/key-icons';
 import FeatureTile from '../../components/FeatureTile.astro';
 import Landing from '../../layouts/Landing.astro';
 import '../../styles/feature.css';
@@ -78,7 +79,7 @@ const related = f.related.map(feature);
       <div>
         <p class="eyebrow"><a href="/features/">Features</a> / {String(index + 1).padStart(2, '0')}</p>
         <h1 id="feature-title">{f.name}</h1>
-        <p class="lead" set:html={fill(f.lead).replace(/`([^`]+)`/g, '<code>$1</code>')} />
+        <p class="lead" set:html={withKeyIcons(fill(f.lead)).replace(/`([^`]+)`/g, '<code>$1</code>')} />
       </div>
     </section>
 
@@ -135,11 +136,11 @@ const related = f.related.map(feature);
       <div class="g3">
         <div class="panel">
           <p class="eyebrow">When you need it</p>
-          <p>{f.when}</p>
+          <p set:html={withKeyIcons(f.when)} />
         </div>
         <div class="panel">
           <p class="eyebrow">What it handles</p>
-          <p>{f.handles}</p>
+          <p set:html={withKeyIcons(f.handles)} />
         </div>
         <div class="panel">
           <p class="eyebrow">Cost</p>

@@ -4,6 +4,7 @@
  * (shortcutter/sequences, /format, /record, /keymap) carry a tag with what they add.
  */
 import { optional, SHAPES, type Feature } from '../data/features';
+import { withKeyIcons } from '../data/key-icons';
 
 interface Props {
   feature: Feature;
@@ -26,5 +27,5 @@ const extra = optional(f);
     )
   }
   <strong>{f.name}</strong>
-  <span>{f.line.replace('{size}', size)}</span>
+  <span set:html={withKeyIcons(f.line.replace('{size}', size))} />
 </a>
