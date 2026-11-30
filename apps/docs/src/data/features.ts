@@ -1124,35 +1124,49 @@ function RecordButton(props: Props) {
     cost: ['0 B', 'in the core'],
     demo: 'pressed',
     code: {
-      ts: `// In a game loop:
-const x = Number(shortcutter.isPressed('D')) - Number(shortcutter.isPressed('A'));
-const speed = shortcutter.isPressed('Shift') ? 2 : 1;
+      ts: `// In a game loop: read what is held, every frame.
+function frame() {
+  const left = shortcutter.isPressed('A');
+  const right = shortcutter.isPressed('D');
+  const speed = shortcutter.isPressed('Shift') ? 2 : 1;
 
-// Or on every change, with the full list:
+  player.x += (Number(right) - Number(left)) * speed;
+  requestAnimationFrame(frame);
+}
+
+// Or on every change, with the sorted list:
 shortcutter.subscribe((held) => render(held)); // ['a', 'shift']`,
       react: `import { usePressedKeys } from '@shortcutter/react';
 
-function Player() {
-  const pressed = usePressedKeys(); // re-renders when the held keys change
-  const speed = pressed.includes('shift') ? 2 : 1;
+// Re-renders whenever the held keys change.
+function HeldKeys() {
+  const pressed = usePressedKeys(); // ['a', 'shift']
+
+  return <p>Held: {pressed.join(' + ') || 'nothing'}</p>;
 }`,
       vue: `<script setup lang="ts">
 import { usePressedKeys } from '@shortcutter/vue';
-import { computed } from 'vue';
 
 const pressed = usePressedKeys(); // a read-only ref
-const speed = computed(() => (pressed.value.includes('shift') ? 2 : 1));
-</script>`,
+</script>
+
+<template>
+  <p>Held: {{ pressed.join(' + ') || 'nothing' }}</p>
+</template>`,
       svelte: `<script>
   import { usePressedKeys } from '@shortcutter/svelte';
 
-  const pressed = usePressedKeys(); // { current }, reactive when read
-  const speed = $derived(pressed.current.includes('shift') ? 2 : 1);
-</script>`,
+  const pressed = usePressedKeys(); // reactive .current
+</script>
+
+<p>Held: {pressed.current.join(' + ') || 'nothing'}</p>`,
       solid: `import { createPressedKeys } from '@shortcutter/solid';
 
-const pressed = createPressedKeys(); // an accessor
-const speed = () => (pressed().includes('shift') ? 2 : 1);`,
+function HeldKeys() {
+  const pressed = createPressedKeys(); // an accessor
+
+  return <p>Held: {pressed().join(' + ') || 'nothing'}</p>;
+}`,
     },
     api: [
       ['isPressed()', method('isPressed')],
