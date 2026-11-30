@@ -1194,18 +1194,20 @@ function HeldKeys() {
     line: 'Physical keys or printed letters.',
     shape: 'bar',
     tone: 'cobalt',
-    lead: 'Shortcuts match the physical key by default, so WASD stays in place on AZERTY. Switch an instance to printed letters and Control+Z follows the key labelled Z, like the browser’s own undo.',
+    lead: 'Shortcuts match the physical key by default, so WASD stays in place on AZERTY. With printed letters, Control+Z follows the key labelled Z, like the browser’s undo.',
     when: 'Your users type on QWERTZ, AZERTY, Dvorak, Cyrillic or Greek layouts, which is most of the world.',
     handles:
       'Position-based controls, mnemonic letters, AltGr characters that are not shortcuts, and labels that name the key the user actually sees.',
     cost: ['0 B', 'in the core; labels from shortcutter/format'],
     demo: 'layouts',
     code: {
-      ts: `// Games: the physical key, same place on every layout (default).
+      ts: `// Games: the physical key, in the same place on every layout
+// (the default). On AZERTY, W is the key labelled Z.
 const game = createShortcutter();
 game.listen('W', moveForward);
 
-// Apps: letters follow the printed letter, like the browser's own Ctrl+Z.
+// Apps: letters follow the printed letter, like the
+// browser's own Ctrl+Z.
 const app = createShortcutter({ match: 'key' });
 app.listen('ControlOrMeta+Z', undo);`,
       react: `import { ShortcutterProvider } from '@shortcutter/react';
@@ -1224,7 +1226,9 @@ export function Root() {
 import { shortcutterKey } from '@shortcutter/vue';
 import { createShortcutter } from 'shortcutter';
 
-app.provide(shortcutterKey, createShortcutter({ match: 'key' }));`,
+const shortcutter = createShortcutter({ match: 'key' });
+
+app.provide(shortcutterKey, shortcutter);`,
       svelte: `<!-- +layout.svelte -->
 <script>
   import { setShortcutter } from '@shortcutter/svelte';
@@ -1237,9 +1241,13 @@ import { createShortcutter } from 'shortcutter';
 
 const shortcutter = createShortcutter({ match: 'key' });
 
-<ShortcutterContext.Provider value={shortcutter}>
-  <App />
-</ShortcutterContext.Provider>;`,
+function Root() {
+  return (
+    <ShortcutterContext.Provider value={shortcutter}>
+      <App />
+    </ShortcutterContext.Provider>
+  );
+}`,
     },
     api: [
       ['match', created('match')],

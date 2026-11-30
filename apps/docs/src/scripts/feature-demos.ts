@@ -531,8 +531,10 @@ const layouts: Demo = (root) => {
     return name;
   }
 
+  // Characters only, while the demo is on: ⌘C and the like are not letters typed.
   window.addEventListener('keydown', (event) => {
-    if (event.repeat || event.key.length !== 1) return;
+    if (!root.classList.contains('is-on')) return;
+    if (event.repeat || event.key.length !== 1 || event.ctrlKey || event.metaKey) return;
     const physical = nameOf('code', event);
     const printed = nameOf('key', event);
     const row = document.createElement('tr');

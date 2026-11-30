@@ -21,7 +21,7 @@ if (demo?.hasAttribute('data-key-demo')) {
 
   // The demo's keys live in their own context; activating it is what starting the demo means.
   const start = () => {
-    setBaseContexts(() => [DEMO_CONTEXT, 'default']);
+    setBaseContexts(() => (KEY_DEMOS[id]?.exclusive ? [DEMO_CONTEXT] : [DEMO_CONTEXT, 'default']));
     demo.classList.add('is-on');
     cta.hidden = true;
     stopButton.hidden = false;
