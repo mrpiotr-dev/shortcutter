@@ -27,7 +27,7 @@ const largest = Math.max(...sizes.map((l) => l.gzip));
       {demo === 'phases' && <>Hold <Keys keys={['Space']} />, or hold <Shortcut shortcut="ArrowDown" /> to repeat</>}
       {demo === 'sequences' && <>Press <Keys keys={['C']} /> then <Keys keys={['I']} />, <Keys keys={['S']} /> or <Keys keys={['D']} /></>}
       {demo === 'wildcards' && <>Press <Keys keys={['1']} />–<Keys keys={['9']} />, or <Shortcut shortcut="Shift+ArrowRight" /></>}
-      {demo === 'help' && <>Switch the editor on and off; the list follows</>}
+      {demo === 'help' && <>Switch either context; the list follows</>}
       {demo === 'labels' && <>Record any combination to see its labels</>}
       {(demo === 'rebind' || demo === 'conflicts') && <>Change a key, then press it</>}
       {demo === 'recorder' && <>Record a combination, Esc cancels</>}
@@ -124,11 +124,18 @@ const largest = Math.max(...sizes.map((l) => l.gzip));
     {
       demo === 'help' && (
         <div class="help-demo">
-          <label class="ctx">
-            <input type="checkbox" data-editor-toggle />
-            <strong>editor</strong>
-            <span class="ctx-keys" data-editor-state>context inactive</span>
-          </label>
+          <div class="ctx-list">
+            {[
+              ['editor', false],
+              ['default', true],
+            ].map(([name, on]) => (
+              <label class="ctx">
+                <input type="checkbox" data-context-toggle={name} checked={on as boolean} />
+                <strong>{name}</strong>
+                <span class="ctx-keys">{on ? 'context active' : 'context inactive'}</span>
+              </label>
+            ))}
+          </div>
           <dl class="help-live" data-help-live />
         </div>
       )

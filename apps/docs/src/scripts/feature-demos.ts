@@ -7,7 +7,7 @@ import { formatKeys, formatShortcut } from 'shortcutter/format';
 import { createKeymap, KeymapConflictError } from 'shortcutter/keymap';
 import { recordShortcut } from 'shortcutter/record';
 import { keycap, keycaps, mac, shortcutText } from './keycaps';
-import { sequences, shortcutter, track } from './site';
+import { sequences, setBaseContexts, shortcutter, track } from './site';
 
 type Demo = (root: HTMLElement) => void;
 
@@ -179,8 +179,7 @@ const wildcards: Demo = (root) => {
 
 const help: Demo = (root) => {
   const list = q<HTMLElement>(root, '[data-help-live]');
-  const toggle = q<HTMLInputElement>(root, '[data-editor-toggle]');
-  const state = q<HTMLElement>(root, '[data-editor-state]');
+  const toggles = [...root.querySelectorAll<HTMLInputElement>('[data-context-toggle]')];
   const noop = () => {};
 
   shortcutter.listen('ControlOrMeta+B', noop, {
@@ -226,12 +225,20 @@ const help: Demo = (root) => {
 
   // watch() calls back after shortcuts or active contexts change: the list stays current.
   shortcutter.watch(render);
-  toggle.addEventListener('change', () => {
-    const others = shortcutter.contexts.active().filter((name) => name !== 'editor');
+  // Through the site's base contexts, so closing the palette or the help dialog keeps the choice.
+  // With default off, the site's own shortcuts (⌘K, T, ⌘/) stop too, and the list says so.
+  const apply = () => {
+    const on = toggles.filter((toggle) => toggle.checked).map((t) => t.dataset.contextToggle!);
 
-    shortcutter.contexts.activate(...(toggle.checked ? ['editor', ...others] : others));
-    state.textContent = toggle.checked ? 'context active' : 'context inactive';
-  });
+    setBaseContexts(() => on);
+    toggles.forEach((toggle) => {
+      toggle.parentElement!.querySelector('.ctx-keys')!.textContent = toggle.checked
+        ? 'context active'
+        : 'context inactive';
+    });
+  };
+
+  toggles.forEach((toggle) => toggle.addEventListener('change', apply));
   render();
 };
 
