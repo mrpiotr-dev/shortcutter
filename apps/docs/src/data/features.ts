@@ -1517,7 +1517,7 @@ function Player() {
     line: 'Imports on the server, listens in the browser.',
     shape: 'bar',
     tone: 'yellow',
-    lead: 'Import and create a shortcutter anywhere: without a window nothing is attached and nothing throws. The framework adapters register shortcuts only after mount, so server rendering and hydration stay clean.',
+    lead: 'Create a shortcutter anywhere: without a window nothing is attached and nothing throws. Adapters register shortcuts after mount, so server rendering and hydration stay clean.',
     when: 'Next.js, Nuxt, SvelteKit, SolidStart, Astro, Remix: any page rendered on the server first.',
     handles:
       'No window, document or navigator on the server, shortcuts registered after hydration, empty held keys during rendering, and labels that need the user’s platform.',
@@ -1527,33 +1527,46 @@ function Player() {
       ts: `// shortcuts.ts: safe to import in server code.
 import { createShortcutter } from 'shortcutter';
 
-// On the server there is no window: no listeners, no errors.
+// No window on the server: no listeners, no errors.
 export const shortcutter = createShortcutter();
 
-shortcutter.listen('ControlOrMeta+K', openPalette); // stored; fires in the browser`,
+// Fine on the server too; it fires in the browser.
+shortcutter.listen('ControlOrMeta+K', openPalette);`,
       react: `'use client';
 import { useShortcut } from '@shortcutter/react';
 
-// Registered in an effect, after hydration; nothing runs during server rendering.
+// Registered in an effect, after hydration: nothing runs
+// during server rendering.
 export function Palette() {
-  useShortcut('ControlOrMeta+K', open, { preventDefault: true });
+  useShortcut('ControlOrMeta+K', open, {
+    preventDefault: true,
+  });
 }`,
       vue: `<script setup lang="ts">
 import { useShortcut } from '@shortcutter/vue';
 
-// Registered in onMounted: nothing runs during server rendering in Nuxt.
-useShortcut('ControlOrMeta+K', open, { preventDefault: true });
+// Registered in onMounted: nothing runs during Nuxt's
+// server rendering.
+useShortcut('ControlOrMeta+K', open, {
+  preventDefault: true,
+});
 </script>`,
       svelte: `<script>
   import { useShortcut } from '@shortcutter/svelte';
 
-  // Registered after mount: nothing runs during SvelteKit's server rendering.
-  useShortcut('ControlOrMeta+K', open, { preventDefault: true });
+  // Registered in onMount: nothing runs during SvelteKit's
+  // server rendering.
+  useShortcut('ControlOrMeta+K', open, {
+    preventDefault: true,
+  });
 </script>`,
       solid: `import { createShortcut } from '@shortcutter/solid';
 
-// Registered on mount: nothing runs during SolidStart's server rendering.
-createShortcut('ControlOrMeta+K', open, { preventDefault: true });`,
+// Registered in an effect, which SolidStart's server
+// rendering does not run.
+createShortcut('ControlOrMeta+K', open, {
+  preventDefault: true,
+});`,
     },
     api: [
       ['createShortcutter()', `${API}/functions/createshortcutter/`],
