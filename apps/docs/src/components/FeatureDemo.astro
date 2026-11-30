@@ -124,7 +124,7 @@ const largest = Math.max(...sizes.map((l) => l.gzip));
     {
       demo === 'help' && (
         <div class="help-demo">
-          <div class="ctx-list">
+          <div class="ctx-list help-toggles">
             {[
               ['editor', false],
               ['default', true],
@@ -132,11 +132,14 @@ const largest = Math.max(...sizes.map((l) => l.gzip));
               <label class="ctx">
                 <input type="checkbox" data-context-toggle={name} checked={on as boolean} />
                 <strong>{name}</strong>
-                <span class="ctx-keys">{on ? 'context active' : 'context inactive'}</span>
+                <span class="ctx-keys">context</span>
               </label>
             ))}
           </div>
-          <dl class="help-live" data-help-live />
+          <div class="help-preview">
+            <p class="help-preview-title">Keyboard shortcuts</p>
+            <dl class="help-live" data-help-live />
+          </div>
         </div>
       )
     }

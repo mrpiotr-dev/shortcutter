@@ -198,28 +198,36 @@ const help: Demo = (root) => {
     description: 'Code',
   });
 
-  // Both contexts in full, the editor's first: inactive shortcuts stay listed, dimmed, so the list
-  // keeps its height and shows what `active` says.
+  // What a help dialog built on shortcuts() shows: one group per context, the editor's first.
+  // Inactive groups stay listed, dimmed, so the dialog keeps its height and shows what `active` says.
   function render(): void {
     list.replaceChildren(
-      ...['editor', 'default']
-        .flatMap((context) => shortcutter.shortcuts({ context }))
-        .filter((info) => info.description)
-        .flatMap((info) => {
-          const dt = document.createElement('dt');
-          const dd = document.createElement('dd');
+      ...['editor', 'default'].flatMap((context) => {
+        const infos = shortcutter.shortcuts({ context }).filter((info) => info.description);
+        const active = infos[0]?.active ?? false;
+        const heading = document.createElement('h3');
 
-          dt.append(keycaps(info.keys));
-          dd.append(
-            info.description!,
-            Object.assign(document.createElement('span'), {
-              textContent: info.active ? info.context : `${info.context} · inactive`,
-            }),
-          );
-          dt.classList.toggle('is-inactive', !info.active);
-          dd.classList.toggle('is-inactive', !info.active);
-          return [dt, dd];
-        }),
+        heading.append(
+          context,
+          Object.assign(document.createElement('span'), {
+            textContent: active ? 'works now' : 'inactive',
+          }),
+        );
+        return [
+          heading,
+          ...infos.flatMap((info) => {
+            const dt = document.createElement('dt');
+            const dd = document.createElement('dd');
+
+            dt.append(keycaps(info.keys));
+            dd.textContent = info.description!;
+            return [dt, dd];
+          }),
+        ].map((el) => {
+          el.classList.toggle('is-inactive', !active);
+          return el;
+        });
+      }),
     );
   }
 
@@ -231,11 +239,6 @@ const help: Demo = (root) => {
     const on = toggles.filter((toggle) => toggle.checked).map((t) => t.dataset.contextToggle!);
 
     setBaseContexts(() => on);
-    toggles.forEach((toggle) => {
-      toggle.parentElement!.querySelector('.ctx-keys')!.textContent = toggle.checked
-        ? 'context active'
-        : 'context inactive';
-    });
   };
 
   toggles.forEach((toggle) => toggle.addEventListener('change', apply));
