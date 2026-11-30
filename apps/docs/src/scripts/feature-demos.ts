@@ -199,21 +199,26 @@ const help: Demo = (root) => {
     description: 'Code',
   });
 
+  // Both contexts in full, the editor's first: inactive shortcuts stay listed, dimmed, so the list
+  // keeps its height and shows what `active` says.
   function render(): void {
-    // In the order the contexts are active, so the editor's shortcuts show first while it is on.
-    const order = shortcutter.contexts.active();
-
     list.replaceChildren(
-      ...shortcutter
-        .shortcuts({ active: true })
+      ...['editor', 'default']
+        .flatMap((context) => shortcutter.shortcuts({ context }))
         .filter((info) => info.description)
-        .sort((a, b) => order.indexOf(a.context) - order.indexOf(b.context))
         .flatMap((info) => {
           const dt = document.createElement('dt');
           const dd = document.createElement('dd');
 
           dt.append(keycaps(info.keys));
-          dd.textContent = `${info.description} · ${info.context}`;
+          dd.append(
+            info.description!,
+            Object.assign(document.createElement('span'), {
+              textContent: info.active ? info.context : `${info.context} · inactive`,
+            }),
+          );
+          dt.classList.toggle('is-inactive', !info.active);
+          dd.classList.toggle('is-inactive', !info.active);
           return [dt, dd];
         }),
     );
