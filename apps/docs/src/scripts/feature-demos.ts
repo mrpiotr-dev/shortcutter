@@ -589,10 +589,15 @@ const stuck: Demo = (root) => {
     track((event, { phase }) => {
       pan.classList.toggle('is-on', phase === 'down');
       label.textContent = phase === 'down' ? 'Held: now switch windows' : 'Hold Space';
+      // An up from blur, visibilitychange or pagehide is the feature at work: the keyup happened
+      // in another window, and shortcutter released the key itself.
       log(
         'Space',
-        phase === 'down' ? 'down' : `up, from a ${event.type} event`,
-        phase === 'up' && event.type !== 'keyup' ? 'bad' : 'ok',
+        phase === 'down'
+          ? 'down'
+          : event.type === 'keyup'
+            ? 'up, from the keyup'
+            : `up, from ${event.type}: released for you`,
       );
     }),
     {

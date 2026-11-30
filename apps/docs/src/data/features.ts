@@ -1446,32 +1446,50 @@ createShortcut('Escape', closeSearch, { ignoreInputs: false });`,
   (_event, { phase }) => setPanning(phase === 'down'),
   { phases: ['down', 'up'] },
 );
-// Alt-tab while holding Space: 'up' fires with the blur event, panning stops.
+// Alt-tab while holding Space: 'up' still fires, with the
+// blur event as its event, and panning stops.
 
-shortcutter.subscribe((held) => player.move(held)); // [] after alt-tab`,
+// Held keys empty out too: [] after alt-tab.
+shortcutter.subscribe((held) => player.move(held));`,
       react: `import { usePressedKeys } from '@shortcutter/react';
 
 function Player() {
-  const pressed = usePressedKeys(); // [] again after alt-tab, without a keyup
+  // [] again after alt-tab, without a keyup.
+  const pressed = usePressedKeys();
   const running = pressed.includes('w');
+
+  return <p>{running ? 'Running' : 'Standing'}</p>;
 }`,
       vue: `<script setup lang="ts">
 import { usePressedKeys } from '@shortcutter/vue';
 import { computed } from 'vue';
 
+// [] again after alt-tab, without a keyup.
 const pressed = usePressedKeys();
 const running = computed(() => pressed.value.includes('w'));
-</script>`,
+</script>
+
+<template>
+  <p>{{ running ? 'Running' : 'Standing' }}</p>
+</template>`,
       svelte: `<script>
   import { usePressedKeys } from '@shortcutter/svelte';
 
+  // [] again after alt-tab, without a keyup.
   const pressed = usePressedKeys();
   const running = $derived(pressed.current.includes('w'));
-</script>`,
+</script>
+
+<p>{running ? 'Running' : 'Standing'}</p>`,
       solid: `import { createPressedKeys } from '@shortcutter/solid';
 
-const pressed = createPressedKeys();
-const running = () => pressed().includes('w');`,
+function Player() {
+  // [] again after alt-tab, without a keyup.
+  const pressed = createPressedKeys();
+  const running = () => pressed().includes('w');
+
+  return <p>{running() ? 'Running' : 'Standing'}</p>;
+}`,
     },
     api: [
       ['options.phases', option('phases')],
