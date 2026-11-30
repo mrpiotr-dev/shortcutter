@@ -662,8 +662,13 @@
   grid-template-columns: 9rem minmax(0, 1fr);
   align-items: center;
   min-height: 3.5rem;
-  padding: 0 1rem;
+  padding: 0.5rem 1rem;
   background: var(--bg);
+}
+
+/* Room for a two-line status from the start, so a longer message does not move the layout. */
+.record-out div:has([data-out='status']) {
+  min-height: 4rem;
 }
 
 .record-out dt {

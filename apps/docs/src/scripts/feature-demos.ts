@@ -259,6 +259,7 @@ function recordInto(root: HTMLElement, done: (shortcut: string | null) => void):
     button.textContent = 'Record again';
     button.disabled = false;
     button.blur();
+    if (!shortcut) live.replaceChildren(); // the Escape that cancelled is not a result
     done(shortcut);
   });
 }
@@ -277,15 +278,27 @@ const labels: Demo = (root) => {
 };
 
 const recorder: Demo = (root) => {
+  const status = q<HTMLElement>(root, '[data-out="status"]');
+
+  setKeyText(status, `waiting: try T or ${shortcutText('ControlOrMeta+K')}`);
   recordInto(root, (shortcut) => {
     q<HTMLElement>(root, '[data-out="string"]').textContent = shortcut ? `'${shortcut}'` : 'null';
     setKeyText(
       q<HTMLElement>(root, '[data-out="label"]'),
       shortcut ? formatShortcut(shortcut, { mac }) : '–',
     );
-    q<HTMLElement>(root, '[data-out="status"]').textContent = shortcut
-      ? 'recorded; the page’s shortcuts were paused meanwhile'
-      : 'cancelled with Escape';
+    if (!shortcut) {
+      status.textContent = 'cancelled with Escape';
+      return;
+    }
+    // One of the site's own keys (its default context): recording paused it, so it did not run.
+    // Not shortcuts({ active: true }): the recorder's context stays active until every key is up.
+    const keys = [...shortcutter.resolve(shortcut)].sort().join();
+    const paused = shortcutter
+      .shortcuts({ context: 'default' })
+      .find((info) => [...info.keys].sort().join() === keys && info.description);
+
+    status.textContent = paused ? `paused: “${paused.description}” did not run` : 'recorded';
   });
 };
 

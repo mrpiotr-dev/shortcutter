@@ -108,7 +108,7 @@ function label(key: string, mac: boolean, labels: Record<string, string> | undef
  * `shortcuts()` entry, or `pressed()`. An empty list gives an empty list.
  *
  * @example
- * formatKeys('ControlOrMeta+Shift+K'); // ['⌘', '⇧', 'K'] on macOS, ['Ctrl', 'Shift', 'K'] elsewhere
+ * formatKeys('ControlOrMeta+Shift+K'); // ['⇧', '⌘', 'K'] on macOS, ['Ctrl', 'Shift', 'K'] elsewhere
  */
 export function formatKeys<S extends string>(
   shortcut: ShortcutString<S> | readonly string[],

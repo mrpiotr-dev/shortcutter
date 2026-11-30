@@ -1009,46 +1009,85 @@ const shortcut = await recordShortcut(shortcutter, {
       react: `import { useRecorder } from '@shortcutter/react';
 import { formatKeys } from 'shortcutter/format';
 
-function RecordButton({ onRecord }: { onRecord: (shortcut: string) => void }) {
+type Props = { onRecord: (shortcut: string) => void };
+
+function RecordButton({ onRecord }: Props) {
   const recorder = useRecorder();
+  const held = formatKeys(recorder.keys).join(' ');
+
+  async function record() {
+    const shortcut = await recorder.start(); // null: cancelled
+
+    if (shortcut) onRecord(shortcut);
+  }
 
   return (
-    <button onClick={async () => onRecord((await recorder.start()) ?? '')}>
-      {recorder.recording ? formatKeys(recorder.keys).join(' ') || 'Press keys…' : 'Record'}
+    <button onClick={record}>
+      {recorder.recording ? held || 'Press keys…' : 'Record'}
     </button>
   );
 }`,
       vue: `<script setup lang="ts">
 import { useRecorder } from '@shortcutter/vue';
+import { formatKeys } from 'shortcutter/format';
+import { computed } from 'vue';
 
-const recorder = useRecorder();
 const emit = defineEmits<{ record: [shortcut: string] }>();
+// Refs, destructured so the template unwraps them.
+const { recording, keys, start } = useRecorder();
+const held = computed(() => formatKeys(keys.value).join(' '));
+
+async function record() {
+  const shortcut = await start(); // null: cancelled
+
+  if (shortcut) emit('record', shortcut);
+}
 </script>
 
 <template>
-  <button @click="recorder.start().then((s) => s && emit('record', s))">
-    {{ recorder.recording ? recorder.keys.join('+') || 'Press keys…' : 'Record' }}
+  <button @click="record">
+    {{ recording ? held || 'Press keys…' : 'Record' }}
   </button>
 </template>`,
       svelte: `<script>
   import { useRecorder } from '@shortcutter/svelte';
+  import { formatKeys } from 'shortcutter/format';
 
   let { onrecord } = $props();
   const recorder = useRecorder();
+  const held = $derived(formatKeys(recorder.keys).join(' '));
+
+  async function record() {
+    const shortcut = await recorder.start(); // null: cancelled
+
+    if (shortcut) onrecord(shortcut);
+  }
 </script>
 
-<button onclick={async () => onrecord((await recorder.start()) ?? '')}>
-  {recorder.recording ? recorder.keys.join('+') || 'Press keys…' : 'Record'}
+<button onclick={record}>
+  {recorder.recording ? held || 'Press keys…' : 'Record'}
 </button>`,
       solid: `import { createRecorder } from '@shortcutter/solid';
+import { formatKeys } from 'shortcutter/format';
 
-function RecordButton(props: { onRecord: (shortcut: string) => void }) {
+type Props = { onRecord: (shortcut: string) => void };
+
+function RecordButton(props: Props) {
   const recorder = createRecorder();
+  // Accessors: call them, inside JSX or a function.
+  const label = () =>
+    recorder.recording()
+      ? formatKeys(recorder.keys()).join(' ') || 'Press keys…'
+      : 'Record';
+
+  async function record() {
+    const shortcut = await recorder.start(); // null: cancelled
+
+    if (shortcut) props.onRecord(shortcut);
+  }
 
   return (
-    <button onClick={async () => props.onRecord((await recorder.start()) ?? '')}>
-      {recorder.recording ? recorder.keys.join('+') || 'Press keys…' : 'Record'}
-    </button>
+    <button onClick={record}>{label()}</button>
   );
 }`,
     },
