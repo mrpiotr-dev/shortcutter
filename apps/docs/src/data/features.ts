@@ -1353,7 +1353,7 @@ createShortcut('Control+Slash', toggleComments); // ok`,
     line: 'Quiet while people type.',
     shape: 'square',
     tone: 'ink',
-    lead: 'Shortcuts do not run while focus is in an input, a textarea, a select, a contenteditable element or an IME composition. Single-key shortcuts are safe next to a search box; the ones that should work while typing opt in.',
+    lead: 'Shortcuts stay quiet while someone types in a form field, contenteditable or an IME composition, so single keys are safe beside a search box. Those that should still work opt in.',
     when: 'A page has both single-key shortcuts and text fields: a search box, a comment field, an editor, a chat.',
     handles:
       'Form fields, rich-text editors, composing Japanese, Chinese or Korean text, and a per-shortcut opt-out for Escape in a search box or ⌘S in an editor.',
@@ -1364,32 +1364,48 @@ createShortcut('Control+Slash', toggleComments); // ok`,
 shortcutter.listen('K', nextItem);
 
 // Works in fields too:
-shortcutter.listen('Escape', closeSearch, { ignoreInputs: false });
-shortcutter.listen('ControlOrMeta+S', save, { ignoreInputs: false, preventDefault: true });
+shortcutter.listen('Escape', closeSearch, {
+  ignoreInputs: false,
+});
+shortcutter.listen('ControlOrMeta+S', save, {
+  ignoreInputs: false,
+  preventDefault: true,
+});
 
-// Or for a whole instance:
-const editor = createShortcutter({ target: editorElement, ignoreInputs: false });`,
+// Or for a whole instance, such as one inside an editor:
+const editor = createShortcutter({
+  target: editorElement,
+  ignoreInputs: false,
+});`,
       react: `import { useShortcut } from '@shortcutter/react';
 
 function Search() {
-  useShortcut('Slash', focusSearch, { preventDefault: true }); // not while typing
-  useShortcut('Escape', closeSearch, { ignoreInputs: false }); // also in the field
+  // Not while typing: in the field, / types a slash.
+  useShortcut('Slash', focusSearch, { preventDefault: true });
+  // Also in the field:
+  useShortcut('Escape', closeSearch, { ignoreInputs: false });
 }`,
       vue: `<script setup lang="ts">
 import { useShortcut } from '@shortcutter/vue';
 
+// Not while typing: in the field, / types a slash.
 useShortcut('Slash', focusSearch, { preventDefault: true });
+// Also in the field:
 useShortcut('Escape', closeSearch, { ignoreInputs: false });
 </script>`,
       svelte: `<script>
   import { useShortcut } from '@shortcutter/svelte';
 
+  // Not while typing: in the field, / types a slash.
   useShortcut('Slash', focusSearch, { preventDefault: true });
+  // Also in the field:
   useShortcut('Escape', closeSearch, { ignoreInputs: false });
 </script>`,
       solid: `import { createShortcut } from '@shortcutter/solid';
 
+// Not while typing: in the field, / types a slash.
 createShortcut('Slash', focusSearch, { preventDefault: true });
+// Also in the field:
 createShortcut('Escape', closeSearch, { ignoreInputs: false });`,
     },
     api: [

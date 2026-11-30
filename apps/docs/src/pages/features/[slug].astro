@@ -163,7 +163,7 @@ const related = f.related.map(feature);
             f.guides.map(([label, href]) => (
               <li>
                 <a class="row" href={href}>
-                  {label}
+                  <span set:html={withKeyIcons(label)} />
                   <span aria-hidden="true">→</span>
                 </a>
               </li>
