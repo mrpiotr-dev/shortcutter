@@ -104,7 +104,7 @@ shortcutter.shortcuts({ active: true });
 
 `keys` are resolved for the current platform (`meta` on macOS, `control` elsewhere for `ControlOrMeta`) with modifiers first, ready to render as keycaps.
 
-`shortcutter/format` turns them into the labels people expect on each platform. It is an optional entry (about 0.9 kB gzipped), so apps that do not use it do not ship it:
+`shortcutter/format` turns them into the labels people expect on each platform. It is an optional entry (about 0.8 kB gzipped), so apps that do not use it do not ship it:
 
 ```ts
 import { formatKeys, formatShortcut } from 'shortcutter/format';
@@ -201,7 +201,7 @@ Returns:
 
 ## Sequences (optional)
 
-Vim-style sequences such as <kbd>G</kbd> then <kbd>I</kbd> live in a separate entry, so apps that do not use them do not ship them (about 0.7 kB gzipped):
+Vim-style sequences such as <kbd>G</kbd> then <kbd>I</kbd> live in a separate entry, so apps that do not use them do not ship them (about 0.6 kB gzipped):
 
 ```ts
 import { createShortcutter } from 'shortcutter';
@@ -221,7 +221,7 @@ Steps are separated by spaces and each step is a shortcut (modifiers and wildcar
 
 ## Customizable shortcuts (optional)
 
-Two more optional entries let users change shortcuts: `shortcutter/keymap` (about 2 kB gzipped) declares commands as data, applies the user's changes, checks conflicts and returns the changes as plain JSON; `shortcutter/record` (about 1 kB) captures a combination from the keyboard.
+Two more optional entries let users change shortcuts: `shortcutter/keymap` (about 1.1 kB gzipped) declares commands as data, applies the user's changes, checks conflicts and returns the changes as plain JSON; `shortcutter/record` (about 0.5 kB) captures a combination from the keyboard.
 
 ```ts
 import { createKeymap, KeymapConflictError } from 'shortcutter/keymap';

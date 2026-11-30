@@ -679,7 +679,31 @@
 
 .keymap-demo .demo-rows li {
   display: grid;
-  grid-template-columns: 7rem minmax(0, 1fr) 5.5rem 5rem;
+  grid-template-columns: 1.25rem 6rem minmax(0, 1fr) 5.5rem 5rem;
+}
+
+.keymap-demo .demo-rows input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--cobalt);
+}
+
+.keymap-demo .demo-rows li.is-off {
+  color: var(--fg-2);
+}
+
+/* Phones: keys and name on one line, the buttons under them. */
+@media (width < 36rem) {
+  .keymap-demo .demo-rows li {
+    grid-template-columns: 1.25rem minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.75rem 1rem;
+    padding-block: 0.75rem;
+  }
+
+  .keymap-demo .demo-rows li > :nth-child(4) {
+    grid-column: 2;
+  }
 }
 
 .keymap-demo button,
@@ -712,10 +736,10 @@
 .keymap-foot code {
   display: flex;
   align-items: center;
-  padding: 0 0.75rem;
-  overflow: hidden;
+  min-height: 2.5rem;
+  padding: 0.375rem 0.75rem;
   font-size: 0.75rem;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .keymap-foot button {

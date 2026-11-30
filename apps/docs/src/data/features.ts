@@ -265,7 +265,7 @@ createShortcut('Space', (_event, { phase }) => setPanning(phase === 'down'), {
     when: 'An app has more destinations than free single keys, or users expect the go-to keys of Gmail, GitHub or Vim.',
     handles:
       'Steps within a timeout, modifier presses that do not count as steps, contexts, typing in fields, and a list for help screens.',
-    cost: ['≈ 0.7 kB', 'shortcutter/sequences'],
+    cost: ['≈ 0.6 kB', 'shortcutter/sequences'],
     demo: 'sequences',
     code: {
       ts: `import { createSequences } from 'shortcutter/sequences';
@@ -572,7 +572,7 @@ function Help() {
     when: 'Shortcuts are shown anywhere: menus, tooltips, buttons, help screens, onboarding, documentation inside the app.',
     handles:
       'ControlOrMeta per platform, Apple’s modifier order, arrows and punctuation as characters, wildcards as ranges, and your own names for keys.',
-    cost: ['≈ 0.9 kB', 'shortcutter/format'],
+    cost: ['≈ 0.8 kB', 'shortcutter/format'],
     demo: 'labels',
     code: {
       ts: `import { formatKeys, formatShortcut } from 'shortcutter/format';
@@ -667,74 +667,116 @@ function Keys(props: { shortcut: string }) {
     when: 'Power users, accessibility (WCAG 2.1.4 asks for a way to turn off or remap single-key shortcuts), apps used all day, or keys that clash with a tool people already use.',
     handles:
       'Defaults and overrides, disabling and resetting, conflicts, keys the browser keeps, and a list of commands for the settings screen.',
-    cost: ['≈ 2 kB', 'shortcutter/keymap'],
+    cost: ['≈ 1.1 kB', 'shortcutter/keymap'],
     demo: 'rebind',
     code: {
       ts: `import { createKeymap } from 'shortcutter/keymap';
 
+const saved = localStorage.getItem('shortcuts') ?? '{}';
+
 const keymap = createKeymap(
   shortcutter,
   {
-    save: { keys: 'ControlOrMeta+S', description: 'Save', run: save },
-    palette: { keys: 'ControlOrMeta+K', description: 'Command palette', run: openPalette },
+    save: {
+      keys: 'ControlOrMeta+S',
+      description: 'Save',
+      run: save,
+    },
+    palette: {
+      keys: 'ControlOrMeta+K',
+      description: 'Command palette',
+      run: openPalette,
+    },
   },
-  { overrides: JSON.parse(localStorage.getItem('shortcuts') ?? '{}') },
+  { overrides: JSON.parse(saved) },
 );
 
 keymap.remap('palette', 'ControlOrMeta+P');
-localStorage.setItem('shortcuts', JSON.stringify(keymap.overrides())); // {"palette":["ControlOrMeta+P"]}`,
+keymap.disable('save');
+
+// {"save":[],"palette":["ControlOrMeta+P"]}
+const changes = JSON.stringify(keymap.overrides());
+localStorage.setItem('shortcuts', changes);`,
       react: `import { useKeymap } from '@shortcutter/react';
 import { formatShortcut } from 'shortcutter/format';
 
-function Settings() {
-  const commands = useKeymap(keymap); // re-renders after remap(), disable(), reset()
+const label = (keys: string[]) =>
+  keys.map((k) => formatShortcut(k)).join(', ') || 'off';
 
-  return commands.map(({ id, keys, description, customized }) => (
-    <p key={id}>
-      {description}: {keys.map((k) => formatShortcut(k)).join(', ')}
-      {customized && <button onClick={() => keymap.reset(id)}>Reset</button>}
+function Settings() {
+  // Re-renders after remap(), disable() and reset().
+  const commands = useKeymap(keymap);
+
+  return commands.map((c) => (
+    <p key={c.id}>
+      {c.description}: {label(c.keys)}
+      {c.customized && (
+        <button onClick={() => keymap.reset(c.id)}>
+          Reset
+        </button>
+      )}
     </p>
   ));
 }`,
       vue: `<script setup lang="ts">
 import { useKeymap } from '@shortcutter/vue';
+import { formatShortcut } from 'shortcutter/format';
 
 const commands = useKeymap(keymap);
+const label = (keys: string[]) =>
+  keys.map((k) => formatShortcut(k)).join(', ') || 'off';
 </script>
 
 <template>
   <p v-for="c in commands" :key="c.id">
-    {{ c.description }}: {{ c.keys.join(', ') }}
-    <button v-if="c.customized" @click="keymap.reset(c.id)">Reset</button>
+    {{ c.description }}: {{ label(c.keys) }}
+    <button v-if="c.customized" @click="keymap.reset(c.id)">
+      Reset
+    </button>
   </p>
 </template>`,
       svelte: `<script>
   import { useKeymap } from '@shortcutter/svelte';
+  import { formatShortcut } from 'shortcutter/format';
 
   const commands = useKeymap(keymap);
+  const label = (keys) =>
+    keys.map((k) => formatShortcut(k)).join(', ') || 'off';
 </script>
 
 {#each commands.current as c (c.id)}
   <p>
-    {c.description}: {c.keys.join(', ')}
-    {#if c.customized}<button onclick={() => keymap.reset(c.id)}>Reset</button>{/if}
+    {c.description}: {label(c.keys)}
+    {#if c.customized}
+      <button onclick={() => keymap.reset(c.id)}>Reset</button>
+    {/if}
   </p>
 {/each}`,
       solid: `import { createKeymapCommands } from '@shortcutter/solid';
+import { formatShortcut } from 'shortcutter/format';
 import { For, Show } from 'solid-js';
 
-const commands = createKeymapCommands(keymap);
+const label = (keys: string[]) =>
+  keys.map((k) => formatShortcut(k)).join(', ') || 'off';
 
-<For each={commands()}>
-  {(c) => (
-    <p>
-      {c.description}: {c.keys.join(', ')}
-      <Show when={c.customized}>
-        <button onClick={() => keymap.reset(c.id)}>Reset</button>
-      </Show>
-    </p>
-  )}
-</For>;`,
+function Settings() {
+  const commands = createKeymapCommands(keymap);
+
+  return (
+    <For each={commands()}>
+      {(c) => (
+        <p>
+          {c.description}: {label(c.keys)}
+          <Show when={c.customized}>
+            <button onClick={() => keymap.reset(c.id)}>
+              Reset
+            </button>
+          </Show>
+        </p>
+      )}
+    </For>
+  );
+}`,
     },
     api: [
       ['createKeymap()', `${API}/keymap/functions/createkeymap/`],
@@ -766,7 +808,7 @@ const commands = createKeymapCommands(keymap);
     when: 'People pick their own keys, plugins add shortcuts, or two parts of an app are built by different teams.',
     handles:
       'Exact keys, wildcards that cover them, shortcuts registered outside the keymap, contexts you declare as overlapping, and reserved keys such as ⌘W.',
-    cost: ['≈ 2 kB', 'shortcutter/keymap'],
+    cost: ['≈ 1.1 kB', 'shortcutter/keymap'],
     demo: 'conflicts',
     code: {
       ts: `import { createKeymap, KeymapConflictError } from 'shortcutter/keymap';
@@ -891,7 +933,7 @@ async function change() {
     when: 'A settings screen, a "press the new key" field, onboarding that asks for a key, or a game’s controls menu.',
     handles:
       'ControlOrMeta for the platform’s main modifier, Escape to cancel, keys shown live while held, and shortcuts that stay paused until every key is released.',
-    cost: ['≈ 1 kB', 'shortcutter/record'],
+    cost: ['≈ 0.5 kB', 'shortcutter/record'],
     demo: 'recorder',
     code: {
       ts: `import { recordShortcut } from 'shortcutter/record';
@@ -1375,10 +1417,10 @@ createShortcut('ControlOrMeta+K', open, { preventDefault: true });`,
     demo: 'size',
     code: {
       ts: `import { createShortcutter } from 'shortcutter'; // the core
-import { createSequences } from 'shortcutter/sequences'; // + about 0.7 kB, if used
-import { formatShortcut } from 'shortcutter/format'; // + about 0.9 kB, if used
-import { recordShortcut } from 'shortcutter/record'; // + about 1 kB, if used
-import { createKeymap } from 'shortcutter/keymap'; // + about 2 kB, if used`,
+import { createSequences } from 'shortcutter/sequences'; // + about 0.6 kB, if used
+import { formatShortcut } from 'shortcutter/format'; // + about 0.8 kB, if used
+import { recordShortcut } from 'shortcutter/record'; // + about 0.5 kB, if used
+import { createKeymap } from 'shortcutter/keymap'; // + about 1.1 kB, if used`,
       react: `// Only the hooks you import are bundled: useShortcut alone adds about 0.2 kB.
 import { useShortcut } from '@shortcutter/react';`,
       vue: `// Only the composables you import are bundled.

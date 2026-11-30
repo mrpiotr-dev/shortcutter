@@ -316,18 +316,58 @@ const keymapDemo: Demo = (root) => {
     },
   );
 
+  // Keys a command had before it was turned off, so turning it back on restores them.
+  const before = new Map<string, string[]>();
+
   function render(): void {
     list.replaceChildren(
-      ...keymap.commands().map(({ id, keys, description, customized }) => {
+      ...keymap.commands().map(({ id, keys, defaults, description, customized }) => {
         const row = document.createElement('li');
+        const on = document.createElement('input');
         const change = document.createElement('button');
         const reset = document.createElement('button');
+        const name = description!.replace(' (demo)', '');
 
+        on.type = 'checkbox';
+        on.checked = keys.length > 0;
+        on.setAttribute('aria-label', `${name} on`);
         change.type = reset.type = 'button';
         change.textContent = 'Change';
         reset.textContent = 'Reset';
         reset.disabled = !customized;
-        row.append(keycaps(keys[0] ?? ''), description!.replace(' (demo)', ''), change, reset);
+        row.classList.toggle('is-off', !keys.length);
+        row.append(
+          on,
+          keys.length
+            ? keycaps(keys[0]!)
+            : Object.assign(document.createElement('span'), {
+                className: 'muted',
+                textContent: 'off',
+              }),
+          Object.assign(document.createElement('span'), { textContent: name }),
+          change,
+          reset,
+        );
+        // WCAG 2.1.4: a single-key shortcut must be possible to turn off, not only to remap.
+        on.addEventListener('change', () => {
+          if (!on.checked) {
+            before.set(id, keys);
+            keymap.disable(id);
+            setKeyText(message, `${name} is off: ${shortcutText(keys[0]!)} does nothing now.`);
+          } else {
+            const back = before.get(id) ?? defaults;
+
+            try {
+              if (back.join() === defaults.join()) keymap.reset(id);
+              else keymap.remap(id, back);
+            } catch (error) {
+              if (!(error instanceof KeymapConflictError)) throw error;
+              keymap.reset(id);
+            }
+            setKeyText(message, `${name} is on again: ${shortcutText(keymap.keys(id)[0] ?? '')}.`);
+          }
+          render();
+        });
         change.addEventListener('click', async () => {
           change.textContent = 'Press keys…';
           const shortcut = await recordShortcut(shortcutter);
@@ -343,10 +383,7 @@ const keymapDemo: Demo = (root) => {
           } else {
             try {
               keymap.remap(id, shortcut);
-              setKeyText(
-                message,
-                `${description!.replace(' (demo)', '')} is now ${shortcutText(shortcut)}.`,
-              );
+              setKeyText(message, `${name} is now ${shortcutText(shortcut)}.`);
             } catch (error) {
               if (!(error instanceof KeymapConflictError)) throw error;
               const [taken] = error.conflicts;
