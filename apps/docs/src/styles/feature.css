@@ -689,6 +689,16 @@
   accent-color: var(--cobalt);
 }
 
+.keymap-waiting {
+  color: var(--cobalt);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.keymap-demo .demo-rows li.is-recording {
+  box-shadow: inset 4px 0 0 var(--cobalt);
+}
+
 .keymap-demo .demo-rows li.is-off {
   color: var(--fg-2);
 }

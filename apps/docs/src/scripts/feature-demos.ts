@@ -318,6 +318,8 @@ const keymapDemo: Demo = (root) => {
 
   // Keys a command had before it was turned off, so turning it back on restores them.
   const before = new Map<string, string[]>();
+  // The recording in progress, if any: one row records at a time.
+  let recording: { id: string; controller: AbortController } | undefined;
 
   function render(): void {
     list.replaceChildren(
@@ -335,15 +337,25 @@ const keymapDemo: Demo = (root) => {
         change.textContent = 'Change';
         reset.textContent = 'Reset';
         reset.disabled = !customized;
-        row.classList.toggle('is-off', !keys.length);
-        row.append(
-          on,
+        const cell = document.createElement('span');
+        const waiting = () =>
+          Object.assign(document.createElement('span'), {
+            className: 'keymap-waiting',
+            textContent: 'Press keys…',
+          });
+
+        cell.append(
           keys.length
             ? keycaps(keys[0]!)
             : Object.assign(document.createElement('span'), {
                 className: 'muted',
                 textContent: 'off',
               }),
+        );
+        row.classList.toggle('is-off', !keys.length);
+        row.append(
+          on,
+          cell,
           Object.assign(document.createElement('span'), { textContent: name }),
           change,
           reset,
@@ -368,10 +380,34 @@ const keymapDemo: Demo = (root) => {
           }
           render();
         });
+        // While recording, the button cancels and the keys cell shows what is held: nothing in the
+        // row changes width.
         change.addEventListener('click', async () => {
-          change.textContent = 'Press keys…';
-          const shortcut = await recordShortcut(shortcutter);
+          const again = recording?.id === id;
 
+          recording?.controller.abort();
+          if (again) return;
+          const controller = new AbortController();
+
+          const shown = [...cell.childNodes];
+
+          recording = { id, controller };
+          change.textContent = 'Cancel';
+          row.classList.add('is-recording');
+          cell.replaceChildren(waiting());
+          const shortcut = await recordShortcut(shortcutter, {
+            signal: controller.signal,
+            onKeys: (held) => cell.replaceChildren(held.length ? keycaps(held) : waiting()),
+          });
+
+          // Another row's Change took over: put this row back and leave that recording running.
+          if (recording?.controller !== controller) {
+            change.textContent = 'Change';
+            row.classList.remove('is-recording');
+            cell.replaceChildren(...shown);
+            return;
+          }
+          recording = undefined;
           change.blur();
           if (!shortcut) {
             message.textContent = 'Cancelled: the key stays.';
