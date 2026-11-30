@@ -587,6 +587,7 @@ const stuck: Demo = (root) => {
   shortcutter.listen(
     'Space',
     track((event, { phase }) => {
+      if (phase === 'press') return; // listened to only so preventDefault covers key repeat
       pan.classList.toggle('is-on', phase === 'down');
       label.textContent = phase === 'down' ? 'Held: now switch windows' : 'Hold Space';
       // An up from blur, visibilitychange or pagehide is the feature at work: the keyup happened
@@ -602,7 +603,9 @@ const stuck: Demo = (root) => {
     }),
     {
       context: DEMO_CONTEXT,
-      phases: ['down', 'up'],
+      // preventDefault() applies when a handler runs: without 'press', the repeats of a held
+      // Space would reach the browser and scroll the page.
+      phases: ['down', 'press', 'up'],
       preventDefault: true,
       description: 'Hold (demo)',
     },
