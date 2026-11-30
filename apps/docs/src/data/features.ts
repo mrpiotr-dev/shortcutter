@@ -572,24 +572,37 @@ function Help() {
     when: 'Shortcuts are shown anywhere: menus, tooltips, buttons, help screens, onboarding, documentation inside the app.',
     handles:
       'ControlOrMeta per platform, Apple’s modifier order, arrows and punctuation as characters, wildcards as ranges, and your own names for keys.',
-    cost: ['≈ 0.7 kB', 'shortcutter/format'],
+    cost: ['≈ 0.9 kB', 'shortcutter/format'],
     demo: 'labels',
     code: {
       ts: `import { formatKeys, formatShortcut } from 'shortcutter/format';
 
-formatShortcut('ControlOrMeta+Shift+K'); // '⇧⌘K' on macOS, 'Ctrl+Shift+K' elsewhere
-formatKeys('ControlOrMeta+Shift+K'); // ['⇧', '⌘', 'K'], one per <kbd>
+// '⇧⌘K' on macOS, 'Ctrl+Shift+K' elsewhere
+formatShortcut('ControlOrMeta+Shift+K');
+
+// ['⇧', '⌘', 'K'] on macOS: one label per <kbd>
+formatKeys('ControlOrMeta+Shift+K');
+
+formatShortcut('Shift+Arrow*'); // '⇧←↑→↓'
 formatShortcut('Digit*'); // '0–9'
-formatShortcut('Meta+K', { labels: { meta: 'Win' } }); // 'Win+K' on Windows`,
+
+// Your own names: 'Win+K' outside macOS
+formatShortcut('Meta+K', { labels: { meta: 'Win' } });`,
       react: `import { formatKeys } from 'shortcutter/format';
 
 function Keys({ shortcut }: { shortcut: string }) {
-  return formatKeys(shortcut).map((label) => <kbd key={label}>{label}</kbd>);
+  return formatKeys(shortcut).map((label) => (
+    <kbd key={label}>{label}</kbd>
+  ));
 }
 
-<button>
-  Search <Keys shortcut="ControlOrMeta+K" />
-</button>;`,
+function SearchButton() {
+  return (
+    <button>
+      Search <Keys shortcut="ControlOrMeta+K" />
+    </button>
+  );
+}`,
       vue: `<script setup lang="ts">
 import { formatKeys } from 'shortcutter/format';
 
@@ -597,7 +610,9 @@ defineProps<{ shortcut: string }>();
 </script>
 
 <template>
-  <kbd v-for="label in formatKeys(shortcut)" :key="label">{{ label }}</kbd>
+  <kbd v-for="label in formatKeys(shortcut)" :key="label">
+    {{ label }}
+  </kbd>
 </template>`,
       svelte: `<script>
   import { formatKeys } from 'shortcutter/format';
@@ -612,7 +627,11 @@ defineProps<{ shortcut: string }>();
 import { For } from 'solid-js';
 
 function Keys(props: { shortcut: string }) {
-  return <For each={formatKeys(props.shortcut)}>{(label) => <kbd>{label}</kbd>}</For>;
+  return (
+    <For each={formatKeys(props.shortcut)}>
+      {(label) => <kbd>{label}</kbd>}
+    </For>
+  );
 }`,
     },
     api: [
@@ -1357,7 +1376,7 @@ createShortcut('ControlOrMeta+K', open, { preventDefault: true });`,
     code: {
       ts: `import { createShortcutter } from 'shortcutter'; // the core
 import { createSequences } from 'shortcutter/sequences'; // + about 0.7 kB, if used
-import { formatShortcut } from 'shortcutter/format'; // + about 0.7 kB, if used
+import { formatShortcut } from 'shortcutter/format'; // + about 0.9 kB, if used
 import { recordShortcut } from 'shortcutter/record'; // + about 1 kB, if used
 import { createKeymap } from 'shortcutter/keymap'; // + about 2 kB, if used`,
       react: `// Only the hooks you import are bundled: useShortcut alone adds about 0.2 kB.

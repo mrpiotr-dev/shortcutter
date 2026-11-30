@@ -6,7 +6,7 @@ import { createShortcutter } from 'shortcutter';
 import { formatKeys, formatShortcut } from 'shortcutter/format';
 import { createKeymap, KeymapConflictError } from 'shortcutter/keymap';
 import { recordShortcut } from 'shortcutter/record';
-import { keycap, keycaps, mac, shortcutText } from './keycaps';
+import { keycap, keycaps, mac, setKeyText, shortcutText } from './keycaps';
 import { sequences, setBaseContexts, shortcutter, track } from './site';
 
 type Demo = (root: HTMLElement) => void;
@@ -29,7 +29,7 @@ function logger(root: HTMLElement) {
     log.querySelector('.log-empty')?.remove();
     item.className = `is-${tone}`;
     item.innerHTML = '<span class="log-keys"></span><span></span>';
-    item.children[0]!.textContent = keys;
+    setKeyText(item.children[0]!, keys);
     item.children[1]!.textContent = what;
     log.prepend(item);
     while (log.children.length > 5) log.lastElementChild!.remove();
@@ -98,7 +98,7 @@ const sequenceDemo: Demo = (root) => {
   const reset = (text = idle) => {
     started = false;
     clearTimeout(timer);
-    wait.textContent = text;
+    setKeyText(wait, text);
   };
 
   for (const row of root.querySelectorAll<HTMLElement>('[data-sequence]')) {
@@ -266,7 +266,7 @@ function recordInto(root: HTMLElement, done: (shortcut: string | null) => void):
 const labels: Demo = (root) => {
   recordInto(root, (shortcut) => {
     if (!shortcut) return;
-    q<HTMLElement>(root, '[data-out="mac"]').textContent = formatShortcut(shortcut, { mac: true });
+    setKeyText(q<HTMLElement>(root, '[data-out="mac"]'), formatShortcut(shortcut, { mac: true }));
     q<HTMLElement>(root, '[data-out="other"]').textContent = formatShortcut(shortcut, {
       mac: false,
     });
@@ -279,9 +279,10 @@ const labels: Demo = (root) => {
 const recorder: Demo = (root) => {
   recordInto(root, (shortcut) => {
     q<HTMLElement>(root, '[data-out="string"]').textContent = shortcut ? `'${shortcut}'` : 'null';
-    q<HTMLElement>(root, '[data-out="label"]').textContent = shortcut
-      ? formatShortcut(shortcut, { mac })
-      : '–';
+    setKeyText(
+      q<HTMLElement>(root, '[data-out="label"]'),
+      shortcut ? formatShortcut(shortcut, { mac }) : '–',
+    );
     q<HTMLElement>(root, '[data-out="status"]').textContent = shortcut
       ? 'recorded; the page’s shortcuts were paused meanwhile'
       : 'cancelled with Escape';
@@ -335,16 +336,25 @@ const keymapDemo: Demo = (root) => {
           if (!shortcut) {
             message.textContent = 'Cancelled: the key stays.';
           } else if (keymap.reserved(shortcut)) {
-            message.textContent = `${shortcutText(shortcut)} is kept by the browser: ${keymap.reserved(shortcut)!.toLowerCase()}.`;
+            setKeyText(
+              message,
+              `${shortcutText(shortcut)} is kept by the browser: ${keymap.reserved(shortcut)!.toLowerCase()}.`,
+            );
           } else {
             try {
               keymap.remap(id, shortcut);
-              message.textContent = `${description!.replace(' (demo)', '')} is now ${shortcutText(shortcut)}.`;
+              setKeyText(
+                message,
+                `${description!.replace(' (demo)', '')} is now ${shortcutText(shortcut)}.`,
+              );
             } catch (error) {
               if (!(error instanceof KeymapConflictError)) throw error;
               const [taken] = error.conflicts;
 
-              message.textContent = `${shortcutText(shortcut)} is taken by “${taken?.description ?? taken?.shortcut}” in ${taken?.context}.`;
+              setKeyText(
+                message,
+                `${shortcutText(shortcut)} is taken by “${taken?.description ?? taken?.shortcut}” in ${taken?.context}.`,
+              );
               log(shortcutText(shortcut), 'conflict: not changed', 'bad');
             }
           }

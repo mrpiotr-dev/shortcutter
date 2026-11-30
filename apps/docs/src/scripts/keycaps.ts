@@ -24,6 +24,27 @@ export function keycap(label: string, className = 'keycap'): HTMLElement {
   return kbd;
 }
 
+/**
+ * Sets an element's text with ⌘ ⇧ ⌥ ⌃ ↩ ⇥ ⌫ drawn as in keycaps: as plain characters they come from
+ * a fallback font, too small or too large beside the letters. For labels and messages in running text.
+ */
+export function setKeyText(el: Element, text: string): void {
+  el.replaceChildren(
+    ...text
+      .split(/([⌘⇧⌥⌃↩⇥⌫])/)
+      .filter(Boolean)
+      .map((part) => {
+        const svg = keyIconSvg(part);
+
+        if (!svg) return part;
+        const template = document.createElement('template');
+
+        template.innerHTML = svg;
+        return template.content.firstChild!;
+      }),
+  );
+}
+
 /** Keycaps for a shortcut or a list of keys, in a `.keys` group. */
 export function keycaps(keys: string[] | string, className = 'keycap'): HTMLElement {
   const span = document.createElement('span');
