@@ -54,26 +54,95 @@ describe('createShortcutter', () => {
       expect(phases()).toEqual(['down', 'up']);
     });
 
-    it('does not fire "down" again for keys left after a release (0.2 did)', () => {
+    it('fires "down" again for a combination another key interrupted, once that key is let go', () => {
       const { sc, kb, handler, phases } = setup();
 
       sc.listen('A', handler, { phases: ['down', 'up'] });
       kb.down('KeyA');
-      kb.down('KeyS');
-      kb.up('KeyS');
+      kb.down('KeyS'); // S joins: A ends
+      kb.up('KeyS'); // A is still held: it comes back
 
-      expect(phases()).toEqual(['down', 'up']);
+      expect(phases()).toEqual(['down', 'up', 'down']);
     });
 
-    it('fires "up" once: not again when keys left after a release are let go', () => {
+    it('gives a combination that came back its own "press" and one "up"', () => {
       const { sc, kb, handler, phases } = setup();
 
       sc.listen('A', handler, { phases: ['down', 'press', 'up'] });
       kb.down('KeyA');
       kb.down('KeyS');
       kb.up('KeyS');
-      kb.down('KeyA', { repeat: true }); // A is held, but it was not pressed down again
+      kb.down('KeyA', { repeat: true });
       kb.up('KeyA');
+
+      expect(phases()).toEqual(['down', 'up', 'down', 'press', 'up']);
+    });
+
+    it('does not start keys left after a release that nothing interrupted (0.2 did)', () => {
+      const { sc, kb, handler } = setup();
+      const k = vi.fn();
+
+      sc.listen('Control+K', handler);
+      sc.listen('K', k);
+      kb.down('ControlLeft');
+      kb.down('KeyK');
+      kb.up('ControlLeft'); // Control lifted before K, as people often do
+      const repeat = kb.down('KeyK', { repeat: true });
+      kb.up('KeyK');
+
+      expect(handler).toHaveBeenCalledOnce();
+      expect(k).not.toHaveBeenCalled();
+      expect(repeat.defaultPrevented).toBe(false);
+    });
+
+    it('does not bring back a combination of modifiers only', () => {
+      const { sc, kb, handler, phases } = setup();
+
+      sc.listen('Meta', handler, { phases: ['down', 'up'] });
+      kb.down('MetaLeft');
+      kb.down('KeyK'); // ⌘K: Meta alone ends
+      kb.up('KeyK'); // still holding ⌘: no second "down" for a hold-⌘ listener to flash
+      kb.up('MetaLeft');
+
+      expect(phases()).toEqual(['down', 'up']);
+    });
+
+    it('brings Space back each time Shift is pressed and let go while Space is held', () => {
+      const { sc, kb } = setup();
+      const seen: string[] = [];
+      const pan =
+        (name: string) =>
+        (_event: Event, { phase }: { phase: string }) =>
+          seen.push(`${name} ${phase}`);
+
+      sc.listen('Space', pan('down'), { phases: ['down', 'up'], preventDefault: true });
+      sc.listen('Shift+Space', pan('up'), { phases: ['down', 'up'], preventDefault: true });
+      kb.down('Space');
+      for (let i = 0; i < 3; i++) {
+        kb.down('ShiftLeft');
+        expect(kb.down('Space', { repeat: true }).defaultPrevented).toBe(true);
+        kb.up('ShiftLeft');
+        expect(kb.down('Space', { repeat: true }).defaultPrevented).toBe(true);
+      }
+      kb.up('Space');
+
+      expect(seen).toEqual([
+        'down down',
+        ...Array.from({ length: 3 }, () => ['down up', 'up down', 'up up', 'down down']).flat(),
+        'down up',
+      ]);
+    });
+
+    it('forgets interrupted combinations when every key is released', () => {
+      const { sc, kb, handler, phases } = setup();
+
+      sc.listen('A', handler, { phases: ['down', 'up'] });
+      kb.down('KeyA');
+      kb.down('KeyS');
+      kb.blur(); // everything released
+      kb.down('KeyS');
+      kb.down('KeyA'); // a new combination: S+A, not A
+      kb.up('KeyS'); // A was never interrupted on its own this time
 
       expect(phases()).toEqual(['down', 'up']);
     });
@@ -103,7 +172,8 @@ describe('createShortcutter', () => {
       kb.up('KeyJ');
       kb.up('KeyF');
 
-      expect(seen).toEqual(['down f', 'up f', 'down f+j', 'up f+j']);
+      // F is still held after J is let go: it comes back, and ends with its own up.
+      expect(seen).toEqual(['down f', 'up f', 'down f+j', 'up f+j', 'down f', 'up f']);
     });
 
     it('rejects unknown and empty phases', () => {
@@ -269,7 +339,11 @@ describe('createShortcutter', () => {
       kb.down('ShiftLeft');
       kb.down('KeyA'); // not an arrow: no match
 
-      expect(handler.mock.calls.map(([, detail]) => detail.shortcut)).toEqual(['arrowup+shift']);
+      // The second match is Shift+ArrowUp coming back once ArrowLeft is let go.
+      expect(handler.mock.calls.map(([, detail]) => detail.shortcut)).toEqual([
+        'arrowup+shift',
+        'arrowup+shift',
+      ]);
     });
 
     it('never lets a wildcard stand for a modifier', () => {
@@ -814,6 +888,35 @@ describe('createShortcutter', () => {
       local.sc.listen('A', () => {}, { preventDefault: true });
 
       expect(local.kb.down('KeyA').defaultPrevented).toBe(true);
+    });
+
+    it('blocks the key repeats of a combination whose "down" it blocked, without a "press" handler', () => {
+      const { sc, kb } = setup();
+
+      sc.listen('Space', () => {}, { phases: ['down', 'up'], preventDefault: true });
+      kb.down('Space');
+
+      expect(kb.down('Space', { repeat: true }).defaultPrevented).toBe(true);
+      expect(kb.down('Space', { repeat: true }).defaultPrevented).toBe(true);
+    });
+
+    it('leaves key repeats alone when the "down" was not blocked', () => {
+      const { sc, kb } = setup();
+
+      sc.listen('Space', () => {}, { phases: ['down', 'up'] });
+      kb.down('Space');
+
+      expect(kb.down('Space', { repeat: true }).defaultPrevented).toBe(false);
+    });
+
+    it('stops blocking repeats once the combination ends', () => {
+      const { sc, kb } = setup();
+
+      sc.listen('Space', () => {}, { preventDefault: true });
+      kb.down('Space');
+      kb.down('KeyQ'); // Q joins: Space ends, Space+Q has no shortcut
+
+      expect(kb.down('KeyQ', { repeat: true }).defaultPrevented).toBe(false);
     });
 
     it('leaves unmatched keys alone', () => {
