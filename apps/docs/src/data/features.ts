@@ -1285,33 +1285,46 @@ function Root() {
     cost: ['0 B', 'types only'],
     demo: 'types',
     code: {
-      ts: `shortcutter.listen('Ctlr+K', save); // error: Unknown key "Ctlr" in shortcut "Ctlr+K". …
-shortcutter.listen('Control+/', help); // error: Unknown key "/" … (it is "Slash")
-shortcutter.listen('Mod+K', open); // error: Unknown key "Mod" … (it is "ControlOrMeta")
+      ts: `import type { ShortcutString } from 'shortcutter';
 
-import type { ShortcutString } from 'shortcutter';
+// Unknown key "Ctlr" in shortcut "Ctlr+K". Use KeyboardEvent
+// .code names such as "KeyK", "Digit1", "Slash" or "ArrowUp".
+shortcutter.listen('Ctlr+K', save);
 
-// Your own functions check their callers' shortcuts the same way.
-function bind<S extends string>(shortcut: ShortcutString<S>, run: () => void) {
+// Unknown key "/" … (the key is called Slash)
+shortcutter.listen('Control+/', help);
+
+// Unknown key "Mod" … (write ControlOrMeta)
+shortcutter.listen('Mod+K', open);
+
+// Your own functions check their callers' shortcuts too.
+function bind<S extends string>(
+  shortcut: ShortcutString<S>,
+  run: () => void,
+) {
   shortcutter.listen(shortcut, run);
 }`,
       react: `import { useShortcut } from '@shortcutter/react';
 
-useShortcut('Ctlr+K', save); // error: Unknown key "Ctlr" in shortcut "Ctlr+K"
+// error: Unknown key "Ctlr" in shortcut "Ctlr+K". …
+useShortcut('Ctlr+K', save);
 useShortcut('Control+Slash', toggleComments); // ok`,
       vue: `import { useShortcut } from '@shortcutter/vue';
 
-useShortcut('Ctlr+K', save); // error: Unknown key "Ctlr" in shortcut "Ctlr+K"
+// error: Unknown key "Ctlr" in shortcut "Ctlr+K". …
+useShortcut('Ctlr+K', save);
 useShortcut('Control+Slash', toggleComments); // ok`,
       svelte: `<script lang="ts">
   import { useShortcut } from '@shortcutter/svelte';
 
-  useShortcut('Ctlr+K', save); // error: Unknown key "Ctlr" in shortcut "Ctlr+K"
+  // error: Unknown key "Ctlr" in shortcut "Ctlr+K". …
+  useShortcut('Ctlr+K', save);
   useShortcut('Control+Slash', toggleComments); // ok
 </script>`,
       solid: `import { createShortcut } from '@shortcutter/solid';
 
-createShortcut('Ctlr+K', save); // error: Unknown key "Ctlr" in shortcut "Ctlr+K"
+// error: Unknown key "Ctlr" in shortcut "Ctlr+K". …
+createShortcut('Ctlr+K', save);
 createShortcut('Control+Slash', toggleComments); // ok`,
     },
     api: [
