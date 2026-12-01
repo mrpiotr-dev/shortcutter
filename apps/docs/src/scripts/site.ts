@@ -224,8 +224,7 @@ shortcutter.listen(
 const input = $<HTMLInputElement>('[data-palette-input]');
 const commandList = $<HTMLUListElement>('[data-palette-commands]');
 const commandsHead = $<HTMLElement>('[data-palette-commands-head]');
-const pageList = $<HTMLUListElement>('[data-palette-pages]');
-const pagesHead = $<HTMLElement>('[data-palette-pages-head]');
+const pageGroups = $<HTMLElement>('[data-palette-pages]');
 const status = $<HTMLElement>('[data-palette-status]');
 const options = () => [...palette.querySelectorAll<HTMLLIElement>('[role="option"]')];
 let selected = 0;
@@ -301,15 +300,26 @@ function excerptNodes(html: string): Node[] {
   });
 }
 
-/** The changelog's "all versions since X" pages repeat its entries: search shows the versions themselves. */
+/**
+ * The changelog's full page and its "all versions since X" pages repeat the entries of each version's
+ * page: search shows the versions themselves.
+ */
 const searchable = (result: PagefindResult) =>
-  !/\/changelog\/version\/[^/]*\.\.\./.test(result.url);
+  !/\/changelog\/(version\/[^/]*\.\.\.[^/]*\/)?$/.test(new URL(result.url, location.href).pathname);
+
+/** "Changelog 0.5.0" for a version's page, which is titled just "Changelog". */
+function pageTitle(result: PagefindResult): string {
+  const title = (result.meta.title ?? result.url).replace(/ \| shortcutter$/, '');
+  const version = /\/changelog\/version\/(\d+)-(\d+)-(\d+)\//.exec(result.url);
+
+  return version ? `${title} ${version.slice(1).join('.')}` : title;
+}
 
 function pageOption(result: PagefindResult): HTMLLIElement {
-  const page = (result.meta.title ?? result.url).replace(/ \| shortcutter$/, '');
+  const page = pageTitle(result);
   // The best-matching section below the page's title; a match in the title opens the page itself.
   const section = result.sub_results.find(
-    (sub) => sub.url.includes('#') && !sub.url.endsWith('#_top') && sub.title !== page,
+    (sub) => sub.url.includes('#') && !sub.url.endsWith('#_top') && sub.title !== result.meta.title,
   );
   const item = document.createElement('li');
   const title = document.createElement('span');
@@ -326,6 +336,47 @@ function pageOption(result: PagefindResult): HTMLLIElement {
   return item;
 }
 
+/** Sections of the site; results are grouped by them. */
+const SECTIONS: [name: string, test: RegExp][] = [
+  ['API reference', /^\/docs\/(api|frameworks\/[^/]+\/api)\//],
+  ['Features', /^\/features\//],
+  ['Guides', /^\/docs\/guides\//],
+  ['Frameworks', /^\/docs\/frameworks\//],
+  ['Migrate', /^\/docs\/migrate\//],
+  ['Changelog', /^\/docs\/changelog\//],
+  ['Docs', /./],
+];
+const PER_SECTION = 4;
+
+const sectionOf = (url: string) =>
+  SECTIONS.find(([, test]) => test.test(new URL(url, location.href).pathname))![0];
+
+/** Groups results by section, sections ordered by their best result, a few results each. */
+function renderPages(results: PagefindResult[]): void {
+  const groups = new Map<string, PagefindResult[]>();
+
+  for (const result of results) {
+    const name = sectionOf(result.url);
+    const list = groups.get(name) ?? [];
+
+    if (list.length < PER_SECTION) groups.set(name, [...list, result]);
+  }
+  pageGroups.replaceChildren(
+    ...[...groups].flatMap(([name, list], index) => {
+      const head = document.createElement('p');
+      const ul = document.createElement('ul');
+
+      head.className = 'palette-group';
+      head.id = `palette-pages-${index}`;
+      head.textContent = name;
+      ul.setAttribute('role', 'group');
+      ul.setAttribute('aria-labelledby', head.id);
+      ul.append(...list.map(pageOption));
+      return [head, ul];
+    }),
+  );
+}
+
 function showStatus(text: string): void {
   status.textContent = text;
   status.hidden = !text;
@@ -337,8 +388,7 @@ async function searchPages(query: string): Promise<void> {
   const id = ++searchId;
 
   if (!query) {
-    pageList.replaceChildren();
-    pagesHead.hidden = true;
+    pageGroups.replaceChildren();
     showStatus('');
     return;
   }
@@ -347,8 +397,9 @@ async function searchPages(query: string): Promise<void> {
 
   if (id !== searchId) return;
   if (!module) {
-    pagesHead.hidden = true;
-    showStatus('Page search works in the built site (pnpm run build).');
+    pageGroups.replaceChildren();
+    // `astro dev` serves the index of the last build (src/pagefind-dev.mjs); there is none yet.
+    showStatus('Pages show up here after one build: pnpm run build.');
     return;
   }
 
@@ -356,13 +407,13 @@ async function searchPages(query: string): Promise<void> {
 
   if (!search || id !== searchId) return; // A newer query replaced this one.
 
-  const results = (await Promise.all(search.results.slice(0, 16).map((result) => result.data())))
-    .filter(searchable)
-    .slice(0, 8);
+  // Enough results for every section to fill its few rows.
+  const results = (
+    await Promise.all(search.results.slice(0, 40).map((result) => result.data()))
+  ).filter(searchable);
 
   if (id !== searchId) return;
-  pageList.replaceChildren(...results.map(pageOption));
-  pagesHead.hidden = results.length === 0;
+  renderPages(results);
   showStatus(results.length || !commandsHead.hidden ? '' : `Nothing found for “${query}”.`);
 
   // Keep the selection on a command if one is selected; otherwise start at the top.

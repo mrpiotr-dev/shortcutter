@@ -271,7 +271,8 @@ html:has(dialog[open]) {
   text-transform: uppercase;
 }
 
-.palette ul + .palette-group {
+.palette ul + .palette-group,
+.palette ul:not([hidden]) + [data-palette-pages] > .palette-group:first-child {
   margin-top: 0.5rem;
 }
 

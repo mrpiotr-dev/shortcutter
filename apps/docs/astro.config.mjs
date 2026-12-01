@@ -5,6 +5,7 @@ import starlight from '@astrojs/starlight';
 import svelte from '@astrojs/svelte';
 import vue from '@astrojs/vue';
 import { defineConfig } from 'astro/config';
+import { pagefindInDev } from './src/pagefind-dev.mjs';
 import starlightChangelogs, { makeChangelogsSidebarLinks } from 'starlight-changelogs';
 import starlightLlmsTxt from 'starlight-llms-txt';
 import starlightTypeDoc, {
@@ -65,6 +66,8 @@ export default defineConfig({
     ],
   },
   integrations: [
+    // Site search (⌘K) in `astro dev`, from the index of the last build.
+    pagefindInDev(),
     starlight({
       title: 'shortcutter',
       description:
