@@ -212,7 +212,7 @@ export function createAscent(
     ...stay,
     context: 'playing',
     phases: ['down', 'press'],
-    description: 'Jump: the faster the run, the higher',
+    description: 'Jump, the faster the run the higher; hold to jump on every landing',
   });
 
   // Jumping while running: listen() matches whole combinations, and → + Space is not Space. So the
@@ -501,6 +501,8 @@ export function createAscent(
       if (input.jump) jumpQueued = BUFFER;
     } else {
       dir = stick();
+      // Space held: jump again the moment the feet touch a floor.
+      if (jumpHeld && me.ground) jumpQueued = BUFFER;
     }
 
     // Just off a wall, the key still held toward it does not eat the speed bounced back with.
