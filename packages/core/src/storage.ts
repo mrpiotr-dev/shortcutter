@@ -1,0 +1,346 @@
+/**
+ * shortcutter/storage: keeps a keymap's changes between visits, and across tabs.
+ *
+ * A keymap (shortcutter/keymap) reports the user's changes as plain JSON (`overrides()`).
+ * `persistKeymap` loads them from a storage when the app starts, saves them after every change,
+ * and applies changes made in another tab. Storages for localStorage, IndexedDB and a URL of your
+ * own server are included; anything with `load` and `save` works.
+ *
+ * @example
+ * const keymap = createKeymap(shortcutter, commands);
+ * persistKeymap(keymap, fromLocalStorage('my-app:shortcuts'));
+ */
+import type { Keymap, KeymapOverrides } from './keymap';
+
+/** Where overrides are kept. `load` and `save` may return promises. */
+export type KeymapStorage = {
+  /** The overrides saved earlier, or `undefined` for none. */
+  load(): KeymapOverrides | undefined | Promise<KeymapOverrides | undefined>;
+  /** Saves the overrides; `{}` means nothing is customized. */
+  save(overrides: KeymapOverrides): void | Promise<void>;
+  /**
+   * Calls `listener` when the saved overrides change elsewhere (another tab). Returns a function
+   * that stops watching.
+   */
+  watch?(listener: (overrides: KeymapOverrides | undefined) => void): () => void;
+  /** Saving takes a while (IndexedDB, the network): changes are then saved together, debounced. */
+  slow?: boolean;
+};
+
+export type PersistOptions = {
+  /**
+   * Milliseconds to wait after a change before saving, so a burst of changes is saved once.
+   * Defaults to 0 (at once) for a fast storage, 400 for a slow one.
+   */
+  debounce?: number;
+  /**
+   * Called when loading or saving fails, or when a saved shortcut cannot be applied any more
+   * (`id` is then the command's). The other overrides still apply. Defaults to `console.warn`.
+   */
+  onError?: (error: unknown, id?: string) => void;
+};
+
+export type Persistence = {
+  /** Resolves once the saved overrides were loaded and applied. Never rejects. */
+  ready: Promise<void>;
+  /** Saves a pending change now. */
+  flush(): Promise<void>;
+  /** Stops saving and watching. The keymap keeps its shortcuts. */
+  stop(): void;
+};
+
+const isPromise = <T>(value: T | Promise<T>): value is Promise<T> =>
+  typeof (value as Promise<T> | undefined)?.then === 'function';
+
+/** Saved data is checked before use: an object of arrays of strings. */
+function isOverrides(value: unknown): value is KeymapOverrides {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.values(value).every(
+      (keys) => Array.isArray(keys) && keys.every((key) => typeof key === 'string'),
+    )
+  );
+}
+
+/** JSON from storage, or `undefined` if there is none or it is not overrides. */
+function parse(raw: string | null | undefined): KeymapOverrides | undefined {
+  if (!raw) return undefined;
+  try {
+    const value: unknown = JSON.parse(raw);
+
+    return isOverrides(value) ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Loads the overrides saved in `storage` into `keymap`, then saves every change the user makes.
+ * Saved shortcuts that no longer apply (an unknown key, a command that is gone) are skipped and
+ * reported to `onError`. A change made before loading finished wins over the loaded overrides.
+ */
+export function persistKeymap(
+  keymap: Keymap,
+  storage: KeymapStorage,
+  options: PersistOptions = {},
+): Persistence {
+  const debounce = options.debounce ?? (storage.slow ? 400 : 0);
+  const onError =
+    options.onError ?? ((error: unknown) => console.warn('shortcutter/storage:', error));
+  let applying = false;
+  let changed = false;
+  let stopped = false;
+  let saved = JSON.stringify(keymap.overrides());
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let pending: Promise<void> = Promise.resolve();
+
+  /** Puts the keymap in the state the overrides describe: defaults, then each change. */
+  function apply(overrides: KeymapOverrides): void {
+    applying = true;
+    try {
+      keymap.reset();
+      for (const { id } of keymap.commands()) {
+        const keys = overrides[id];
+
+        if (!keys) continue;
+        try {
+          // `force`: the overrides were consistent when saved; a swap of two commands' keys
+          // applies in any order.
+          if (keys.length) keymap.remap(id, keys, { force: true });
+          else keymap.disable(id);
+        } catch (error) {
+          onError(error, id);
+        }
+      }
+    } finally {
+      applying = false;
+    }
+    saved = JSON.stringify(keymap.overrides());
+  }
+
+  function save(): Promise<void> {
+    clearTimeout(timer);
+    timer = undefined;
+
+    const json = JSON.stringify(keymap.overrides());
+
+    if (json === saved) return pending;
+    saved = json;
+    // Straight away: a fast storage (localStorage) has it before this returns; a slow one's
+    // promise is kept, so flush() can wait for it.
+    try {
+      const result = storage.save(JSON.parse(json) as KeymapOverrides);
+
+      if (isPromise(result))
+        pending = pending.then(() => result).catch((error: unknown) => onError(error));
+    } catch (error) {
+      onError(error);
+    }
+    return pending;
+  }
+
+  const unsubscribe = keymap.subscribe(() => {
+    if (applying || stopped) return;
+    changed = true;
+    if (debounce > 0) {
+      clearTimeout(timer);
+      timer = setTimeout(() => void save(), debounce);
+    } else {
+      void save();
+    }
+  });
+
+  const unwatch = storage.watch?.((overrides) => {
+    if (!stopped) apply(overrides ?? {});
+  });
+
+  function loaded(overrides: KeymapOverrides | undefined): void {
+    if (stopped) return;
+    // The user already changed something: that wins, and is saved.
+    if (changed) return void save();
+    if (overrides && isOverrides(overrides)) apply(overrides);
+  }
+
+  // A synchronous storage (localStorage) applies right here, before the first key press; an
+  // asynchronous one when its promise resolves.
+  let ready: Promise<void>;
+
+  try {
+    const result = storage.load();
+
+    if (isPromise(result)) {
+      ready = result.then(loaded, (error: unknown) => onError(error));
+    } else {
+      loaded(result);
+      ready = Promise.resolve();
+    }
+  } catch (error) {
+    onError(error);
+    ready = Promise.resolve();
+  }
+
+  return {
+    ready,
+    flush: save,
+    stop() {
+      stopped = true;
+      clearTimeout(timer);
+      unsubscribe();
+      unwatch?.();
+    },
+  };
+}
+
+/**
+ * Overrides in `localStorage` under `key`, as JSON. Synchronous, so the saved shortcuts apply
+ * before the first key press. Other tabs follow changes through the `storage` event. Without
+ * `localStorage` (server rendering, a blocked storage) nothing is loaded or saved.
+ */
+export function fromLocalStorage(key = 'shortcutter:keymap'): KeymapStorage {
+  const store = (): Storage | undefined => {
+    try {
+      return globalThis.localStorage;
+    } catch {
+      return undefined; // Access denied, e.g. third-party cookies blocked in an iframe.
+    }
+  };
+
+  return {
+    load: () => parse(store()?.getItem(key)),
+    save(overrides) {
+      const s = store();
+
+      if (!s) return;
+      // Nothing customized: nothing stored.
+      if (Object.keys(overrides).length === 0) s.removeItem(key);
+      else s.setItem(key, JSON.stringify(overrides));
+    },
+    watch(listener) {
+      if (typeof window === 'undefined') return () => {};
+      const onStorage = (event: StorageEvent) => {
+        if (event.key === key || event.key === null) listener(parse(event.newValue));
+      };
+
+      window.addEventListener('storage', onStorage);
+      return () => window.removeEventListener('storage', onStorage);
+    },
+  };
+}
+
+export type IndexedDBOptions = {
+  /** Database name. Defaults to `'shortcutter'`. */
+  database?: string;
+  /** Key of the record. Defaults to `'keymap'`, one per keymap you persist. */
+  key?: string;
+};
+
+/**
+ * Overrides in IndexedDB (object store `keymaps` of `database`, under `key`). Other tabs follow
+ * changes through a BroadcastChannel. Without IndexedDB nothing is loaded or saved.
+ */
+export function fromIndexedDB({
+  database = 'shortcutter',
+  key = 'keymap',
+}: IndexedDBOptions = {}): KeymapStorage {
+  const STORE = 'keymaps';
+  let db: Promise<IDBDatabase | undefined> | undefined;
+  const channelName = `shortcutter:${database}:${key}`;
+  const channel =
+    typeof BroadcastChannel === 'undefined' ? undefined : new BroadcastChannel(channelName);
+
+  function open(): Promise<IDBDatabase | undefined> {
+    db ??= new Promise((resolve) => {
+      if (typeof indexedDB === 'undefined') return resolve(undefined);
+      const request = indexedDB.open(database, 1);
+
+      request.onupgradeneeded = () => request.result.createObjectStore(STORE);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => resolve(undefined);
+    });
+    return db;
+  }
+
+  /** One request on the object store; `undefined` without IndexedDB. */
+  function run(mode: IDBTransactionMode, use: (store: IDBObjectStore) => IDBRequest) {
+    return open().then(
+      (database) =>
+        new Promise<unknown>((resolve, reject) => {
+          if (!database) return resolve(undefined);
+          const request = use(database.transaction(STORE, mode).objectStore(STORE));
+
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        }),
+    );
+  }
+
+  return {
+    slow: true,
+    load: () =>
+      run('readonly', (store) => store.get(key)).then((value) =>
+        isOverrides(value) ? value : undefined,
+      ),
+    async save(overrides) {
+      const empty = Object.keys(overrides).length === 0;
+
+      await run('readwrite', (store) => (empty ? store.delete(key) : store.put(overrides, key)));
+      channel?.postMessage(overrides);
+    },
+    watch(listener) {
+      if (!channel) return () => {};
+      const onMessage = (event: MessageEvent) =>
+        listener(isOverrides(event.data) ? event.data : undefined);
+
+      channel.addEventListener('message', onMessage);
+      return () => channel.removeEventListener('message', onMessage);
+    },
+  };
+}
+
+export type URLOptions = {
+  /** Extra request options for both requests: headers (an auth token), credentials, … */
+  init?: RequestInit;
+  /** The fetch to use. Defaults to the global `fetch`. */
+  fetch?: typeof fetch;
+};
+
+/**
+ * Overrides on your own server: `GET url` loads them (404 or an empty body: none saved), `PUT url`
+ * with a JSON body saves them. For settings that follow the user to every device.
+ */
+export function fromURL(
+  url: string,
+  { init = {}, fetch: request = globalThis.fetch }: URLOptions = {},
+): KeymapStorage {
+  const headers = (extra: Record<string, string>) => ({
+    ...extra,
+    ...(init.headers as Record<string, string> | undefined),
+  });
+
+  return {
+    slow: true,
+    async load() {
+      const response = await request(url, {
+        ...init,
+        method: 'GET',
+        headers: headers({ accept: 'application/json' }),
+      });
+
+      if (response.status === 404) return undefined;
+      if (!response.ok) throw new Error(`GET ${url}: ${response.status}`);
+      return parse(await response.text());
+    },
+    async save(overrides) {
+      const response = await request(url, {
+        ...init,
+        method: 'PUT',
+        headers: headers({ 'content-type': 'application/json' }),
+        body: JSON.stringify(overrides),
+      });
+
+      if (!response.ok) throw new Error(`PUT ${url}: ${response.status}`);
+    },
+  };
+}
