@@ -11,6 +11,7 @@
 
 import { createShortcutter, type Shortcutter } from 'shortcutter';
 import { mac } from '../keycaps';
+import type { AscentSound } from './ascent-sound';
 
 /* ---------- The tower, in metres-ish units; y goes up ---------- */
 
@@ -89,6 +90,10 @@ export type AscentOptions = {
   onPlay: () => void;
   /** Escape: the page closes the dialog, then calls toDemo(). */
   onQuit: () => void;
+  /** Sound effects; the demo stays silent, only a game being played makes sound. */
+  sound?: AscentSound;
+  /** M: the page turns the sound on or off and shows it. */
+  onToggleSound?: () => void;
 };
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -167,6 +172,11 @@ export function createAscent(
     wallGrace = 0;
   }
 
+  /** Sound effects, only while a game is played (or just ended): the demo is silent. */
+  const sfx = (play: (sound: AscentSound) => void) => {
+    if (options.sound && (mode === 'playing' || mode === 'game-over')) play(options.sound);
+  };
+
   /* ---------- Keys: one instance on the game, a context per state ---------- */
 
   const keys: Shortcutter = createShortcutter({ target: stage, mac });
@@ -183,6 +193,9 @@ export function createAscent(
   keys.listen('Escape', quit, { ...stay, context: 'paused', description: 'Quit' });
   keys.listen('Space', () => start(), { ...stay, context: 'game-over', description: 'Play again' });
   keys.listen('Escape', quit, { ...stay, context: 'game-over', description: 'Quit' });
+  for (const context of ['playing', 'paused', 'game-over']) {
+    keys.listen('M', () => options.onToggleSound?.(), { context, description: 'Sound on or off' });
+  }
 
   // Running is read every frame from the keys held right now (stick(), below). These listeners
   // keep the arrows and Space from scrolling the page and list the controls in the help screen.
@@ -235,6 +248,7 @@ export function createAscent(
   function start(): void {
     reset();
     setMode('playing');
+    sfx((sound) => sound.start());
   }
 
   function toDemo(): void {
@@ -269,6 +283,7 @@ export function createAscent(
       // The key still pushing at the wall waits a little, so the kick carries out over the floors.
       wallGrace = 0.3;
       dust(pushing > 0 ? W : 0, me.y + SIZE / 2, 14, 9);
+      sfx((sound) => sound.bounce());
     }
     // Twice the run's speed, upward: the faster the run, the higher, by the square.
     me.vy = Math.max(JUMP, JUMP_PER_SPEED * Math.abs(me.vx));
@@ -279,9 +294,12 @@ export function createAscent(
     // Big jumps and jumps inside a combo spin, in the direction of the run.
     spinning = me.vy >= SPIN_JUMP || combo.jumps > 0;
     dust(me.x + SIZE / 2, me.y, 6, 4);
+    sfx((sound) => sound.jump((me.vy - JUMP) / (JUMP_PER_SPEED * MAX_RUN - JUMP)));
   }
 
   function land(floor: Floor): void {
+    const fall = -me.vy;
+
     me.y = floor.y;
     me.vy = 0;
     me.ground = floor;
@@ -295,15 +313,18 @@ export function createAscent(
       popup(`+${climbed} floors`, me.x + SIZE / 2, me.y + SIZE + 1, false);
       dust(me.x + SIZE / 2, me.y, 14 + combo.jumps * 4, 10);
       if (climbed >= 3) shake = 0.15;
+      sfx((sound) => sound.comboStep(combo.jumps));
     } else if (climbed !== 0) {
       endCombo();
     }
+    sfx((sound) => sound.land(fall / 90));
     if (floor.n > best) {
       best = floor.n;
       // A milestone floor: a burst across it.
       if (floor.n % 50 === 0 && floor.n > 0) {
         for (let x = 2; x < W; x += 4) dust(x, floor.y, 3, 8);
         popup(`Floor ${floor.n}`, W / 2, floor.y + 3, true);
+        sfx((sound) => sound.milestone());
       }
     }
     spinning = false;
@@ -364,7 +385,11 @@ export function createAscent(
       const points = combo.floors * combo.floors;
 
       bonus += points;
-      const word = PRAISE.find(([floors]) => combo.floors >= floors)?.[1] ?? 'Combo';
+      const found = PRAISE.findIndex(([floors]) => combo.floors >= floors);
+      const word = found >= 0 ? PRAISE[found]![1] : 'Combo';
+
+      // Bigger combos, longer fanfares: tier 0 for "Combo", up to one per word in PRAISE.
+      sfx((sound) => sound.praise(found >= 0 ? PRAISE.length - found : 0));
 
       popup(`${word}! ×${combo.jumps} · +${points}`, W / 2, me.y + SIZE + 4, true);
       dust(me.x + SIZE / 2, me.y + SIZE, 24 + combo.floors, 14);
@@ -505,6 +530,7 @@ export function createAscent(
       wallGrace = WALL_GRACE;
       runDir = Math.sign(me.vx) || runDir;
       if (Math.abs(me.vx) > 20) dust(me.x < W / 2 ? 0 : W, me.y + SIZE / 2, 6, 6);
+      if (Math.abs(me.vx) > 12) sfx((sound) => sound.bounce());
     }
 
     // Off the edge of a floor: falling.
@@ -554,7 +580,10 @@ export function createAscent(
       );
       camera += scroll * dt;
       // Every speed-up after the first gets a word: the screen is coming.
-      if (before && scroll > before) popup('Faster!', W / 2, camera + VIEW - 4, true);
+      if (before && scroll > before) {
+        popup('Faster!', W / 2, camera + VIEW - 4, true);
+        sfx((sound) => sound.faster());
+      }
     }
     floorAt(Math.ceil((camera + VIEW) / GAP) + 1);
 
@@ -567,6 +596,7 @@ export function createAscent(
       }
       over = 0;
       setMode('game-over');
+      sfx((sound) => sound.gameOver());
     }
   }
 

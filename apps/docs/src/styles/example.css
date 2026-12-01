@@ -19,7 +19,7 @@
 
 .climb-bar {
   display: grid;
-  grid-template-columns: 1fr auto 1fr auto;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   height: 3rem;
   border-bottom: var(--border) solid var(--line);
@@ -63,28 +63,34 @@
   text-transform: uppercase;
 }
 
-/* Quit: only in the dialog, a cell of the bar like Key Rush's. */
-.climb-quit {
+/* Sound and quit: only in the dialog, two equal buttons at the top of the keys column. */
+.climb-actions {
   display: none;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.climb-dialog .climb-actions {
+  display: grid;
+}
+
+.climb-action {
+  display: inline-flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.5rem;
-  height: 100%;
+  height: 3rem;
   padding: 0 1rem;
-  border: 0;
-  border-left: var(--border) solid var(--line);
+  border: var(--border) solid var(--line);
   background: transparent;
   color: var(--fg);
   font: 500 0.9375rem var(--font);
   cursor: pointer;
 }
 
-.climb-quit:hover {
+.climb-action:hover {
   background: var(--fg);
   color: var(--bg);
-}
-
-.climb-dialog .climb-quit {
-  display: inline-flex;
 }
 
 /* ---------- The dialog ---------- */

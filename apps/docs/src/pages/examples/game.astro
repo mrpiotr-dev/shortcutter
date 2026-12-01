@@ -95,7 +95,6 @@ keys.subscribe((pressed) => {
             <span class="climb-stat">Floor <strong data-floor>0</strong></span>
             <span class="climb-status" data-status>Demo</span>
             <span class="climb-stat is-score"><strong data-score>0</strong> Score</span>
-            <button type="button" class="climb-quit" data-quit>Quit <Keys keys={['Esc']} size="chip" /></button>
           </div>
           <div
             class="climb-stage"
@@ -114,6 +113,13 @@ keys.subscribe((pressed) => {
         </div>
 
         <aside class="climb-side" aria-label="Keys">
+          <!-- In the dialog only: sound and quit, two equal buttons above the keys. -->
+          <div class="climb-actions">
+            <button type="button" class="climb-action" data-sound aria-pressed="true">
+              <span data-sound-label>Sound on</span> <Keys keys={['M']} size="chip" />
+            </button>
+            <button type="button" class="climb-action" data-quit>Quit <Keys keys={['Esc']} size="chip" /></button>
+          </div>
           <div class="climb-panel">
             <p class="eyebrow">Held now</p>
             <div class="climb-held" data-held><span class="muted">Nothing held</span></div>

@@ -5,6 +5,7 @@ import type { ShortcutInfo } from 'shortcutter';
 import { keycaps } from '../keycaps';
 import { addHelpGroup, setBaseContexts } from '../site';
 import { createAscent, type HudState } from './ascent';
+import { createAscentSound } from './ascent-sound';
 
 const $ = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
 
@@ -12,10 +13,29 @@ const stage = $<HTMLElement>('[data-stage]');
 const dialog = $<HTMLDialogElement>('[data-dialog]');
 const slot = $<HTMLElement>('[data-slot]');
 const block = $<HTMLElement>('[data-block]');
+// Sound effects: on by default, M or the button turns them off for this visit (nothing is stored).
+const sound = createAscentSound();
+const soundButton = $<HTMLButtonElement>('[data-sound]');
+
+function toggleSound(): void {
+  sound.muted = !sound.muted;
+  soundButton.setAttribute('aria-pressed', String(!sound.muted));
+  soundButton.querySelector('[data-sound-label]')!.textContent = sound.muted
+    ? 'Sound off'
+    : 'Sound on';
+  stage.focus({ preventScroll: true });
+}
+
 const game = createAscent(stage, $<HTMLCanvasElement>('[data-canvas]'), {
   onPlay: openGame,
   onQuit: closeGame,
+  sound,
+  onToggleSound: toggleSound,
 });
+
+soundButton.addEventListener('click', toggleSound);
+// Pressing it keeps the focus on the game, so a click on Sound does not pause a run.
+soundButton.addEventListener('mousedown', (event) => event.preventDefault());
 const strip = $<HTMLElement>('[data-strip]');
 const stripTitle = $<HTMLElement>('[data-strip-title]');
 const stripText = $<HTMLElement>('[data-strip-text]');
