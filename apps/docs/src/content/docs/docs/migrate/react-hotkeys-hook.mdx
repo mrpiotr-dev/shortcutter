@@ -5,6 +5,7 @@ sidebar:
   label: react-hotkeys-hook
 ---
 
+import Install from '../../../../components/Install.astro';
 import MigrateSummary from '../../../../components/MigrateSummary.astro';
 
 `useHotkeys` becomes `useShortcut` from `@shortcutter/react`. The hook keeps the shape you know: a shortcut, a handler and options, registered while the component is mounted. There is no dependency array, because the latest handler is always called.
@@ -13,10 +14,14 @@ import MigrateSummary from '../../../../components/MigrateSummary.astro';
 
 ## Install
 
+<Install>
+
 ```sh
 pnpm remove react-hotkeys-hook
 pnpm add shortcutter @shortcutter/react
 ```
+
+</Install>
 
 ## Before and after
 

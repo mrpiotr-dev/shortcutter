@@ -5,6 +5,7 @@ sidebar:
   label: keymaster
 ---
 
+import Install from '../../../../components/Install.astro';
 import MigrateSummary from '../../../../components/MigrateSummary.astro';
 
 keymaster's `key()` becomes `shortcutter.listen()`, and its scopes become contexts. The modifier and key queries keep their meaning, as `isPressed()`.
@@ -13,10 +14,14 @@ keymaster's `key()` becomes `shortcutter.listen()`, and its scopes become contex
 
 ## Install
 
+<Install>
+
 ```sh
 pnpm remove keymaster
 pnpm add shortcutter
 ```
+
+</Install>
 
 Without a bundler, the script build exposes `window.Shortcutter`, like keymaster's global `key`:
 

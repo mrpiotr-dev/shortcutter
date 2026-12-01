@@ -5,6 +5,7 @@ sidebar:
   label: '@tanstack/hotkeys'
 ---
 
+import Install from '../../../../components/Install.astro';
 import MigrateSummary from '../../../../components/MigrateSummary.astro';
 
 TanStack Hotkeys and shortcutter cover the same ground: typed shortcut strings, a cross-platform modifier, scopes, sequences, held keys, a recorder, conflict checks and user overrides. shortcutter does it in a fifth of the size, with optional entries for the parts an app may not need. Most of the work is the defaults: TanStack prevents the browser's action and stops propagation unless told otherwise, and shortcutter does neither.
@@ -15,10 +16,14 @@ TanStack Hotkeys and shortcutter cover the same ground: typed shortcut strings, 
 
 Replace the adapter you use, for example in React:
 
+<Install>
+
 ```sh
 pnpm remove @tanstack/react-hotkeys
 pnpm add shortcutter @shortcutter/react
 ```
+
+</Install>
 
 ## Before and after
 

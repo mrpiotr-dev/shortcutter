@@ -1,6 +1,7 @@
 // The home page: the event log under the hero, the install tabs, Key Rush and the contexts demo.
 // The palette, help, hints and go-to sequences come from site.ts, on the same shortcutter.
 import { createShortcutter } from 'shortcutter';
+import { PACKAGE_MANAGER_KEY, PACKAGE_MANAGERS } from '../data/home';
 import { mountContextsDemo } from './contexts-demo';
 import { createGame } from './game';
 import { mac, shortcutText } from './keycaps';
@@ -72,14 +73,39 @@ function selectInstall(tab: HTMLButtonElement, focus = false): void {
   if (focus) tab.focus();
 }
 
-installTabs.forEach((tab) => tab.addEventListener('click', () => selectInstall(tab)));
+const isPackageManager = (id: string | null | undefined) =>
+  PACKAGE_MANAGERS.some((pm) => pm.id === id);
+
+/** Picks a tab and remembers the package manager, the same setting as the docs' install tabs. */
+function pickInstall(tab: HTMLButtonElement, focus = false): void {
+  selectInstall(tab, focus);
+  if (isPackageManager(tab.dataset.installTab)) {
+    try {
+      localStorage.setItem(PACKAGE_MANAGER_KEY, tab.dataset.installTab!);
+    } catch {
+      // Storage blocked: the pick lasts for this page only.
+    }
+  }
+}
+
+// Opens on the package manager picked before, here or in the docs.
+try {
+  const saved = localStorage.getItem(PACKAGE_MANAGER_KEY);
+  const tab = installTabs.find((t) => t.dataset.installTab === saved);
+
+  if (isPackageManager(saved) && tab) selectInstall(tab);
+} catch {
+  // Storage blocked: pnpm stays first.
+}
+
+installTabs.forEach((tab) => tab.addEventListener('click', () => pickInstall(tab)));
 
 // A second instance on the tab list: arrow keys move between tabs only while it has focus.
 const installKeys = createShortcutter({ target: $('.install-tabs'), mac, preventDefault: true });
 const moveInstall = (step: number) => () => {
   const index = installTabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
 
-  selectInstall(installTabs[(index + step + installTabs.length) % installTabs.length]!, true);
+  pickInstall(installTabs[(index + step + installTabs.length) % installTabs.length]!, true);
 };
 
 installKeys.listen('ArrowRight', moveInstall(1), { description: 'Next package manager' });

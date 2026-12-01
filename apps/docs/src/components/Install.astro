@@ -1,0 +1,55 @@
+---
+/**
+ * Install commands in every package manager, as Starlight tabs synced across pages: the pick is remembered
+ * (see PACKAGE_MANAGER_KEY) and shared with the home page's install picker.
+ *
+ * The commands are written once, for pnpm, as a code block inside the component. That block is what the page
+ * source shows, and /llms*.txt is built from page sources (rawContent), so AI assistants still read a command:
+ *
+ * <Install>
+ * ```sh
+ * pnpm remove react-hotkeys-hook
+ * pnpm add shortcutter @shortcutter/react
+ * ```
+ * </Install>
+ */
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import { PACKAGE_MANAGERS } from '../data/home';
+
+const html = (await Astro.slots.render('default')) ?? '';
+
+// One expressive-code line per command; tags stripped, entities decoded.
+const lines = html
+  .split(/<div class="ec-line/)
+  .slice(1)
+  .map((line) =>
+    line
+      .replace(/^[^>]*>/, '')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16)))
+      .replace(/&amp;/g, '&')
+      .trim(),
+  )
+  .filter(Boolean);
+
+const commands = lines.map((line) => {
+  const match = /^pnpm (add|remove) (.+)$/.exec(line);
+
+  if (!match) {
+    throw new Error(`<Install> takes "pnpm add …" and "pnpm remove …" lines, got "${line}" on ${Astro.url.pathname}`);
+  }
+  return { verb: match[1] as 'add' | 'remove', packages: match[2]! };
+});
+
+if (commands.length === 0) throw new Error(`<Install> without a pnpm code block on ${Astro.url.pathname}`);
+---
+
+<Tabs syncKey="pkg">
+  {
+    PACKAGE_MANAGERS.map((pm) => (
+      <TabItem label={pm.id}>
+        <Code lang="sh" code={commands.map((c) => `${pm[c.verb]} ${c.packages}`).join('\n')} />
+      </TabItem>
+    ))
+  }
+</Tabs>

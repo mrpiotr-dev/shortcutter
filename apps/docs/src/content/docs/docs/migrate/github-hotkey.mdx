@@ -5,6 +5,7 @@ sidebar:
   label: '@github/hotkey'
 ---
 
+import Install from '../../../../components/Install.astro';
 import MigrateSummary from '../../../../components/MigrateSummary.astro';
 
 @github/hotkey reads shortcuts from `data-hotkey` attributes and clicks or focuses the element. shortcutter registers shortcuts in code, so the migration keeps your attributes and adds a short installer that reads them. In return you get contexts, descriptions for a help screen, held keys and phases.
@@ -13,10 +14,14 @@ import MigrateSummary from '../../../../components/MigrateSummary.astro';
 
 ## Install
 
+<Install>
+
 ```sh
 pnpm remove @github/hotkey
 pnpm add shortcutter
 ```
+
+</Install>
 
 ## Keep the attributes
 

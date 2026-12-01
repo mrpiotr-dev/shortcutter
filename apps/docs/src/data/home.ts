@@ -49,9 +49,20 @@ export const EXAMPLES: { name: string; uses: string; keys: string[]; tone: Tone;
     },
   ];
 
+/** The package managers the install snippets offer, here and in the docs (see Install.astro). */
+export const PACKAGE_MANAGERS = [
+  { id: 'pnpm', add: 'pnpm add', remove: 'pnpm remove' },
+  { id: 'npm', add: 'npm install', remove: 'npm uninstall' },
+  { id: 'yarn', add: 'yarn add', remove: 'yarn remove' },
+] as const;
+
+/**
+ * Where the picked package manager is remembered: the key Starlight's `<Tabs syncKey="pkg">` uses, so a pick on
+ * the home page and one in the docs are the same setting. Listed on the privacy page.
+ */
+export const PACKAGE_MANAGER_KEY = 'starlight-synced-tabs__pkg';
+
 export const INSTALL = [
-  { id: 'pnpm', label: 'pnpm', command: 'pnpm add shortcutter' },
-  { id: 'npm', label: 'npm', command: 'npm install shortcutter' },
-  { id: 'yarn', label: 'yarn', command: 'yarn add shortcutter' },
+  ...PACKAGE_MANAGERS.map((pm) => ({ id: pm.id, label: pm.id, command: `${pm.add} shortcutter` })),
   { id: 'ai', label: 'AI', command: 'npx skills add mrpiotr-dev/shortcutter' },
 ] as const;

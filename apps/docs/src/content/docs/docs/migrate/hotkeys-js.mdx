@@ -5,6 +5,7 @@ sidebar:
   label: hotkeys-js
 ---
 
+import Install from '../../../../components/Install.astro';
 import MigrateSummary from '../../../../components/MigrateSummary.astro';
 
 hotkeys-js and shortcutter share most ideas: a shortcut string, a handler, scopes (contexts here) and a query for held keys. The work is moving options from the call into an object, and one `listen()` per shortcut instead of comma lists.
@@ -13,10 +14,14 @@ hotkeys-js and shortcutter share most ideas: a shortcut string, a handler, scope
 
 ## Install
 
+<Install>
+
 ```sh
 pnpm remove hotkeys-js
 pnpm add shortcutter
 ```
+
+</Install>
 
 ## Before and after
 

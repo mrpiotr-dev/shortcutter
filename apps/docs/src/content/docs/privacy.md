@@ -1,20 +1,21 @@
 ---
 title: Privacy
-description: 'What www.shortcutter.dev collects: cookieless Cloudflare Web Analytics, and two settings kept in your own browser.'
+description: 'What www.shortcutter.dev collects: cookieless Cloudflare Web Analytics, and three settings kept in your own browser.'
 template: splash
 editUrl: false
 ---
 
-This site uses no cookies. It keeps two settings in your browser's local storage, described below, and never sends them anywhere. There are no ads, no trackers and no third-party scripts, fonts or embeds, except the analytics below.
+This site uses no cookies. It keeps three settings in your browser's local storage, described below, and never sends them anywhere. There are no ads, no trackers and no third-party scripts, fonts or embeds, except the analytics below.
 
 ## Stored in your browser
 
-Two entries in local storage, written only when you change the setting, and read only by this site in your browser:
+Three entries in local storage, written only when you change the setting, and read only by this site in your browser:
 
 - `starlight-theme`: the colour theme you picked (`light` or `dark`), so the next page opens in it.
+- `starlight-synced-tabs__pkg`: the package manager you picked for install commands (`pnpm`, `npm` or `yarn`), on the home page or in the docs, so every install command shows it.
 - `shortcutter:key-rush`: the Key Rush game on the home page. The lane keys you chose, such as `{"lane1":["A"]}`, the piece you picked, and whether the sound is off.
 
-Reset in the game, with the sound on and the first piece picked, removes `shortcutter:key-rush`. To remove both, clear this site's data in your browser's settings.
+Reset in the game, with the sound on and the first piece picked, removes `shortcutter:key-rush`. To remove them all, clear this site's data in your browser's settings.
 
 ## Analytics
 
