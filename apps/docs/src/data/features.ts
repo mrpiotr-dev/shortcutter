@@ -168,7 +168,7 @@ onMount(() => {
       ['Contexts in Getting started', '/docs/#contexts'],
     ],
     comingFrom: { kind: 'support', feature: 'contexts' },
-    examples: ['Design tool', 'Inbox', 'Settings'],
+    examples: ['Design tool', 'Inbox', 'Game', 'Settings'],
     related: ['conflict-checks', 'help-screens', 'input-guard', 'key-phases'],
   },
   {
@@ -252,7 +252,7 @@ createShortcut('Space', (_event, { phase }) => setPanning(phase === 'down'), {
       ['No stuck keys', '/docs/guides/games/#no-stuck-keys'],
     ],
     comingFrom: { kind: 'support', feature: 'keyup' },
-    examples: ['Design tool', 'Game'],
+    examples: ['Design tool', 'Inbox'],
     related: ['no-stuck-keys', 'pressed-keys', 'contexts', 'wildcards'],
   },
   {
@@ -559,7 +559,7 @@ function Help() {
       ],
     ],
     comingFrom: { kind: 'support', feature: 'descriptions' },
-    examples: ['Inbox', 'Settings', 'Design tool'],
+    examples: ['Inbox', 'Design tool', 'Game', 'Settings'],
     related: ['key-labels', 'contexts', 'sequences', 'rebindable-keys'],
   },
   {
@@ -654,7 +654,7 @@ function Keys(props: { shortcut: string }) {
       ['Keyboard layouts', '/docs/guides/keyboard-layouts/'],
     ],
     comingFrom: { kind: 'support', feature: 'keyLabels' },
-    examples: ['Settings', 'Inbox'],
+    examples: ['Design tool', 'Settings'],
     related: ['help-screens', 'keyboard-layouts', 'wildcards', 'shortcut-recorder'],
   },
   {
@@ -795,7 +795,7 @@ function Settings() {
       ['WCAG 2.1.4: turn off and remap', '/docs/guides/accessibility/#turn-off-and-remap-a-keymap'],
     ],
     comingFrom: { kind: 'support', feature: 'overrides' },
-    examples: ['Settings', 'Game'],
+    examples: ['Settings'],
     related: ['conflict-checks', 'shortcut-recorder', 'help-screens', 'key-labels'],
   },
   {
@@ -1108,7 +1108,7 @@ function RecordButton(props: Props) {
       ['A settings screen in Solid', '/docs/frameworks/solid/#a-settings-screen'],
     ],
     comingFrom: { kind: 'support', feature: 'recorder' },
-    examples: ['Settings', 'Game'],
+    examples: ['Settings'],
     related: ['rebindable-keys', 'conflict-checks', 'key-labels', 'pressed-keys'],
   },
   {
@@ -1185,7 +1185,7 @@ function HeldKeys() {
       ['No stuck keys', '/docs/guides/games/#no-stuck-keys'],
     ],
     comingFrom: { kind: 'support', feature: 'heldKeys' },
-    examples: ['Game'],
+    examples: ['Game', 'Design tool'],
     related: ['no-stuck-keys', 'key-phases', 'keyboard-layouts', 'wildcards'],
   },
   {
@@ -1269,7 +1269,7 @@ function Root() {
       ['Every keyboard layout in games', '/docs/guides/games/#every-keyboard-layout'],
     ],
     comingFrom: { kind: 'layouts' },
-    examples: ['Game', 'Design tool'],
+    examples: ['Game', 'Design tool', 'Inbox', 'Settings'],
     related: ['key-labels', 'pressed-keys', 'type-safe-strings', 'shortcut-recorder'],
   },
   {
@@ -1425,7 +1425,7 @@ createShortcut('Escape', closeSearch, { ignoreInputs: false });`,
       ['Tools in an editor', '/docs/guides/apps/#tools'],
     ],
     comingFrom: { kind: 'all' },
-    examples: ['Inbox', 'Design tool'],
+    examples: ['Inbox', 'Design tool', 'Settings'],
     related: ['contexts', 'sequences', 'help-screens', 'type-safe-strings'],
   },
   {
@@ -1585,7 +1585,7 @@ createShortcut('ControlOrMeta+K', open, {
       ['Server rendering in Solid', '/docs/frameworks/solid/#server-rendering'],
     ],
     comingFrom: { kind: 'all' },
-    examples: ['Inbox', 'Settings'],
+    examples: [],
     related: ['tiny', 'key-labels', 'contexts', 'no-stuck-keys'],
   },
   {

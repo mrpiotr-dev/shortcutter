@@ -7,7 +7,7 @@ import { GITHUB, NPM } from '../../data/links';
 const path = Astro.url.pathname;
 const nav = [
   { label: 'Features', href: '/features/', current: path.startsWith('/features/') },
-  { label: 'Examples', href: '/#examples', current: false },
+  { label: 'Examples', href: '/examples/', current: path.startsWith('/examples/') },
   { label: 'Migrate', href: '/docs/migrate/', current: path.startsWith('/docs/migrate/') },
   { label: 'Docs', href: '/docs/', current: path.startsWith('/docs/') && !path.startsWith('/docs/migrate/') },
 ];

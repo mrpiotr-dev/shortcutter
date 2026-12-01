@@ -1,0 +1,75 @@
+---
+import ExamplesBanner from '../../components/ExamplesBanner.astro';
+import Shortcut from '../../components/Shortcut.astro';
+import { SHAPES } from '../../data/features';
+import { EXAMPLES } from '../../data/home';
+import Landing from '../../layouts/Landing.astro';
+import '../../styles/feature.css';
+---
+
+<Landing
+  title="Examples: shortcutter"
+  description="Four apps built on shortcutter, each playable on its page: a design tool, a mail client, a game and a keyboard settings screen."
+>
+  <main class="feature" data-pagefind-body>
+    <section class="sec feature-title" aria-labelledby="examples-page-title">
+      <svg class="shape feature-icon tone-yellow" viewBox="0 0 36 36" aria-hidden="true" set:html={SHAPES.bar} />
+      <div>
+        <p class="eyebrow">Examples</p>
+        <h1 id="examples-page-title">Four apps, run by the keyboard</h1>
+        <p class="lead">
+          Each one plays on its page: watch the autopilot, then open it and take over. Under each app, the
+          code that does it, and the features it uses.
+        </p>
+      </div>
+    </section>
+
+    <section class="sec" aria-label="The examples">
+      <div class="grid4 examples">
+        {
+          EXAMPLES.map((e) => (
+            <a class="example example-page" href={e.href}>
+              <span class={`example-art tone-${e.tone}`}>
+                {e.keys.map((shortcut) => (
+                  <Shortcut shortcut={shortcut} />
+                ))}
+              </span>
+              <span class="eyebrow">{e.name}</span>
+              <strong>{e.app}</strong>
+              <span>{e.lead}</span>
+              <span class="example-open">Open {e.app} →</span>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+
+    <ExamplesBanner />
+  </main>
+</Landing>
+
+<style>
+  /* The examples' cards: the same tiles as on the home page, with a line about each app. */
+  .example-page {
+    gap: 0.75rem;
+  }
+
+  .example-page strong {
+    font-size: 1.5rem;
+  }
+
+  .example-page > .eyebrow,
+  .example-page > span:not(.example-art) {
+    padding-inline: 1.5rem;
+  }
+
+  .example-page > span:not(.example-art, .eyebrow, .example-open) {
+    color: var(--fg-2);
+  }
+
+  .example-open {
+    margin-top: auto;
+    color: var(--cobalt);
+    font-weight: 500;
+  }
+</style>

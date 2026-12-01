@@ -17,37 +17,53 @@ export const FRAMEWORKS = [
 
 /** Until the example pages exist, each card opens the guide its example will be built from. */
 /** `keys`: shortcuts, each drawn as keycaps for the visitor's platform. */
-export const EXAMPLES: { name: string; uses: string; keys: string[]; tone: Tone; href: string }[] =
-  [
-    {
-      name: 'Design tool',
-      uses: 'Contexts, phases, wildcards',
-      keys: ['V', 'Space'],
-      tone: 'cobalt',
-      href: '/docs/guides/apps/',
-    },
-    {
-      name: 'Inbox',
-      uses: 'Sequences, help screen, input guard',
-      keys: ['G', 'I'],
-      tone: 'yellow',
-      href: '/docs/guides/websites/',
-    },
-    {
-      name: 'Game',
-      uses: 'Held keys, key phases, contexts',
-      keys: ['Space'],
-      tone: 'red',
-      href: '/examples/game/',
-    },
-    {
-      name: 'Settings',
-      uses: 'Keymap, recorder, conflict checks',
-      keys: ['ControlOrMeta+Comma'],
-      tone: 'ink',
-      href: '/docs/guides/customizable-shortcuts/',
-    },
-  ];
+/** The examples (/examples/*): by kind, with the app each one builds. */
+export const EXAMPLES: {
+  name: string;
+  app: string;
+  lead: string;
+  uses: string;
+  keys: string[];
+  tone: Tone;
+  href: string;
+}[] = [
+  {
+    name: 'Design tool',
+    app: 'Board',
+    lead: 'A shape editor: tools on letters, colours on digits, hold Space to pan.',
+    uses: 'Contexts, phases, wildcards',
+    keys: ['V', 'Space'],
+    tone: 'cobalt',
+    href: '/examples/design-tool/',
+  },
+  {
+    name: 'Inbox',
+    app: 'Postbox',
+    lead: 'A mail client: J and K, G then I, search where letters type.',
+    uses: 'Sequences, help screen, input guard',
+    keys: ['G', 'I'],
+    tone: 'yellow',
+    href: '/examples/inbox/',
+  },
+  {
+    name: 'Game',
+    app: 'Ascent',
+    lead: 'A tower climber: held keys every frame, jumps while running.',
+    uses: 'Held keys, layouts, no stuck keys',
+    keys: ['Space'],
+    tone: 'red',
+    href: '/examples/game/',
+  },
+  {
+    name: 'Settings',
+    app: 'Notes',
+    lead: 'Keyboard settings: record a shortcut, catch clashes, keep it after a reload.',
+    uses: 'Keymap, recorder, storage',
+    keys: ['ControlOrMeta+K'],
+    tone: 'ink',
+    href: '/examples/settings/',
+  },
+];
 
 /** The package managers the install snippets offer, here and in the docs (see Install.astro). */
 export const PACKAGE_MANAGERS = [
