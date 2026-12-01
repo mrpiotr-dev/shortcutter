@@ -52,6 +52,7 @@ function render(state: HudState): void {
       break;
     case 'playing':
       stripTitle.textContent = 'Keys';
+      // Esc is on the Quit button above, so the hint fits one line.
       say(stripText, [
         ['ArrowLeft'],
         ' ',
@@ -60,9 +61,7 @@ function render(state: HudState): void {
         ['Space'],
         ' jump · ',
         ['P'],
-        ' pause · ',
-        ['Escape'],
-        ' quit',
+        ' pause',
       ]);
       break;
     case 'paused':

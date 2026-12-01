@@ -89,22 +89,26 @@
 /* ---------- The dialog ---------- */
 
 .climb-dialog {
-  width: min(84rem, 100% - 2rem);
+  /* As wide as the game and the keys column, no wider: no gap between them. */
+  width: fit-content;
+  max-width: calc(100% - 2rem);
   max-height: calc(100% - 2rem);
   overflow: hidden;
   box-shadow: 12px 12px 0 var(--red);
 }
 
 .climb-dialog .climb {
+  grid-template-columns: auto 18rem;
   padding: 1.5rem;
 }
 
 /* The tower is 4:3: as wide as fits the height left after the padding, the bar and the strip. */
 .climb-dialog .climb-main {
-  justify-self: center;
-  width: 100%;
-  /* Room for the padding, the score bar and the strip under the game. */
-  max-width: calc((100dvh - 2rem - 3rem - 3rem - 3.5rem - 6 * var(--border)) * 4 / 3);
+  /* Room for the padding, the score bar and the strip under the game; and for the keys column. */
+  width: min(
+    calc((100dvh - 2rem - 3rem - 3rem - 3.5rem - 6 * var(--border)) * 4 / 3),
+    calc(100vw - 2rem - 3rem - 2rem - 18rem)
+  );
 }
 
 .climb-dialog .climb-stage {
@@ -112,6 +116,11 @@
 }
 
 /* ---------- Game and strip ---------- */
+
+/* `hidden` wins over the button styles (Play is hidden while playing). */
+.climb-strip [hidden] {
+  display: none;
+}
 
 .climb-stage {
   position: relative;
