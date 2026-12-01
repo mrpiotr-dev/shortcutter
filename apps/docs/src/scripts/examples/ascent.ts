@@ -32,6 +32,22 @@ const BUFFER = 0.12; // a jump pressed this long before landing still jumps
 const COYOTE = 0.08; // and one pressed this long after running off an edge
 const SCROLL_FROM = 5; // the screen starts rising once this floor is reached
 const COMBO_TIME = 2.5; // seconds on the ground before a combo ends
+const SPIN_SPEED = 18; // a jump this fast (or any combo jump) spins
+const SPIN_RATE = 2.2 * Math.PI; // radians per second while spinning
+
+/** Stardust: small squares in the site's colours, fading as they fall. */
+type Particle = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  max: number;
+  color: number;
+  size: number;
+};
+/** Text rising from where something happened: "+3 floors", "Combo ×4". */
+type Popup = { text: string; x: number; y: number; life: number; big: boolean };
 
 type Floor = { n: number; y: number; x0: number; x1: number };
 
@@ -79,6 +95,15 @@ export function createAscent(
   let over = 0; // seconds since the game ended
   let time = 0;
 
+  // Effects: they never change the game, only how it looks.
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let particles: Particle[] = [];
+  let popups: Popup[] = [];
+  let spin = 0; // the climber's angle
+  let spinning = false;
+  let squash = 0; // seconds left of the landing squash
+  let shake = 0; // seconds left of the screen shake
+
   /* ---------- Floors: generated as the camera climbs ---------- */
 
   function floorAt(n: number): Floor {
@@ -106,6 +131,10 @@ export function createAscent(
     jumpQueued = -1;
     rising = false;
     over = 0;
+    particles = [];
+    popups = [];
+    spin = 0;
+    spinning = false;
   }
 
   /* ---------- Keys: one instance on the game, a context per state ---------- */
@@ -207,6 +236,9 @@ export function createAscent(
     sinceGround = COYOTE; // no second jump from coyote time
     jumpQueued = -1;
     rising = true;
+    // Fast jumps and jumps inside a combo spin, in the direction of the run.
+    spinning = Math.abs(me.vx) > SPIN_SPEED || combo.jumps > 0;
+    dust(me.x + SIZE / 2, me.y, 6, 4);
   }
 
   function cutJump(): void {
@@ -226,15 +258,81 @@ export function createAscent(
     if (climbed >= 2) {
       combo = { jumps: combo.jumps + 1, floors: combo.floors + climbed };
       comboLeft = COMBO_TIME;
+      popup(`+${climbed} floors`, me.x + SIZE / 2, me.y + SIZE + 1, false);
+      dust(me.x + SIZE / 2, me.y, 14 + combo.jumps * 4, 10);
+      if (climbed >= 3) shake = 0.15;
     } else if (climbed !== 0) {
       endCombo();
     }
-    if (floor.n > best) best = floor.n;
+    if (floor.n > best) {
+      best = floor.n;
+      // A milestone floor: a burst across it.
+      if (floor.n % 25 === 0 && floor.n > 0) {
+        for (let x = 2; x < W; x += 4) dust(x, floor.y, 3, 8);
+        popup(`Floor ${floor.n}`, W / 2, floor.y + 3, true);
+      }
+    }
+    spinning = false;
+    spin = 0;
+    squash = 0.12;
+  }
+
+  /** Sends up `count` specks of stardust from (x, y). */
+  function dust(x: number, y: number, count: number, speed: number): void {
+    for (let i = 0; i < (calm ? Math.ceil(count / 4) : count); i++) {
+      const angle = rand(0.15, Math.PI - 0.15);
+      const v = rand(0.3, 1) * speed;
+      const life = rand(0.4, 0.9);
+
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * v,
+        vy: Math.sin(angle) * v,
+        life,
+        max: life,
+        color: i % 3,
+        size: rand(0.25, 0.55),
+      });
+    }
+  }
+
+  function popup(text: string, x: number, y: number, big: boolean): void {
+    popups.push({ text, x: clamp(x, 4, W - 4), y, life: big ? 1.6 : 1, big });
+  }
+
+  /** Effects move on whether the game runs or ended, never while paused. */
+  function updateEffects(dt: number): void {
+    for (const p of particles) {
+      p.vy -= 18 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+    }
+    particles = particles.filter((p) => p.life > 0);
+    for (const p of popups) {
+      p.y += 3 * dt;
+      p.life -= dt;
+    }
+    popups = popups.filter((p) => p.life > 0);
+    if (spinning) {
+      spin += SPIN_RATE * dt * (me.vx < 0 ? 1 : -1);
+      // A trail of stardust behind a spinning jump.
+      if (!calm && Math.random() < 0.7) dust(me.x + SIZE / 2, me.y + SIZE / 2, 1, 2);
+    }
+    squash = Math.max(0, squash - dt);
+    shake = Math.max(0, shake - dt);
   }
 
   /** A combo of two jumps or more banks its floors, squared. */
   function endCombo(): void {
-    if (combo.jumps >= 2) bonus += combo.floors * combo.floors;
+    if (combo.jumps >= 2) {
+      const points = combo.floors * combo.floors;
+
+      bonus += points;
+      popup(`Combo ×${combo.jumps} · +${points}`, me.x + SIZE / 2, me.y + SIZE + 3, true);
+      dust(me.x + SIZE / 2, me.y + SIZE, 24, 12);
+    }
     combo = { jumps: 0, floors: 0 };
     comboLeft = 0;
   }
@@ -285,6 +383,7 @@ export function createAscent(
     time += dt;
 
     if (mode === 'paused') return;
+    updateEffects(dt);
     if (mode === 'game-over') {
       over += dt;
       return;
@@ -413,7 +512,16 @@ export function createAscent(
     const ratio = devicePixelRatio || 1;
 
     // World to screen: y up, the camera at the bottom edge.
-    ctx.setTransform(ratio * scale, 0, 0, -ratio * scale, 0, (VIEW + camera) * scale * ratio);
+    const jolt = shake && !calm ? rand(-0.25, 0.25) : 0;
+
+    ctx.setTransform(
+      ratio * scale,
+      0,
+      0,
+      -ratio * scale,
+      jolt * scale * ratio,
+      (VIEW + camera + jolt) * scale * ratio,
+    );
     ctx.fillStyle = c.bg;
     ctx.fillRect(0, camera, W, VIEW);
 
@@ -447,13 +555,58 @@ export function createAscent(
       }
     }
 
-    // The climber: a red square, a yellow eye looking where it runs.
-    ctx.fillStyle = c.red;
-    ctx.fillRect(me.x, me.y, SIZE, SIZE);
-    ctx.fillStyle = c.yellow;
-    const look = me.vx > 1 ? 0.9 : me.vx < -1 ? 0.3 : 0.6;
+    // Stardust behind the climber.
+    const dustColors = [c.yellow, c.red, c.cobalt];
 
-    ctx.fillRect(me.x + look, me.y + 0.9, 0.4, 0.4);
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.max);
+      ctx.fillStyle = dustColors[p.color]!;
+      ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+    }
+    ctx.globalAlpha = 1;
+
+    // The climber: a red square with a yellow eye looking where it runs; it spins on big jumps and
+    // squashes a little on landing.
+    const squashed = squash > 0 ? 1 - (squash / 0.12) * 0.25 : 1;
+
+    ctx.save();
+    ctx.translate(me.x + SIZE / 2, me.y + (SIZE * squashed) / 2);
+    ctx.rotate(spin);
+    ctx.scale(2 - squashed, squashed);
+    ctx.fillStyle = c.red;
+    ctx.fillRect(-SIZE / 2, -SIZE / 2, SIZE, SIZE);
+    ctx.fillStyle = c.yellow;
+    const look = me.vx > 1 ? 0.1 : me.vx < -1 ? -0.5 : -0.2;
+
+    ctx.fillRect(look, 0.1, 0.4, 0.4);
+    ctx.restore();
+
+    // Text rising from where it happened, drawn upright.
+    ctx.save();
+    ctx.scale(1, -1);
+    ctx.textAlign = 'center';
+    for (const p of popups) {
+      ctx.globalAlpha = Math.min(1, p.life * 2);
+      ctx.font = `700 ${p.big ? 2 : 1.3}px ui-sans-serif, system-ui, sans-serif`;
+      ctx.lineWidth = 0.35;
+      ctx.strokeStyle = c.bg;
+      ctx.strokeText(p.text, p.x, -p.y);
+      ctx.fillStyle = p.big ? c.red : c.ink;
+      ctx.fillText(p.text, p.x, -p.y);
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+
+    // The combo meter: time left to keep the combo going, top left.
+    if (combo.jumps > 0) {
+      const top = camera + VIEW - 1.2;
+      const width = 10 * (comboLeft / COMBO_TIME);
+
+      ctx.fillStyle = c.ink;
+      ctx.fillRect(1, top - 0.8, 10.2, 0.8);
+      ctx.fillStyle = c.yellow;
+      ctx.fillRect(1.1, top - 0.7, Math.max(0, width), 0.6);
+    }
   }
 
   /* ---------- Loop: a fixed step, drawn every frame, only while on screen ---------- */
