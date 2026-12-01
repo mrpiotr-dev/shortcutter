@@ -14,7 +14,7 @@ import Landing from '../layouts/Landing.astro';
 
 const GITHUB = 'https://github.com/mrpiotr-dev/shortcutter';
 const NPM = 'https://www.npmjs.com/package/shortcutter';
-const size = coreSize() ?? '~3 kB';
+const size = coreSize();
 
 const facts = [
   { label: 'Version', value: `v${VERSION}`, href: CHANGELOG_URL, external: false },

@@ -1597,8 +1597,8 @@ createShortcut('ControlOrMeta+K', open, {
     lead: 'No dependencies, and a core of {size} gzipped. Sequences, labels, the recorder and the keymap are separate entries, so an app that only needs listen() ships only listen().',
     when: 'Every byte on the critical path counts: marketing pages, embeds, widgets, mobile, or a design system that should not weigh down every app using it.',
     handles:
-      'Tree-shaking in every bundler, optional entries that cost nothing until imported, a <script> build for pages without a bundler, and adapters that only add their hooks.',
-    cost: ['{size}', 'the core, gzipped'],
+      'Tree-shaking in every bundler, optional entries that cost nothing until imported, a <script> build for pages without a bundler ({script} gzipped), and adapters that only add their hooks.',
+    cost: ['{size}', 'the core, bundled and gzipped'],
     demo: 'size',
     code: {
       ts: `// The core: listen(), contexts, wildcards, held keys.

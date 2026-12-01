@@ -5,7 +5,7 @@ import FeatureDemo from '../../components/FeatureDemo.astro';
 import { FEATURES, feature, type Feature, type Framework, SHAPES } from '../../data/features';
 import { EXAMPLES } from '../../data/home';
 import { FEATURES as LIBRARY_FEATURES, LIBRARIES } from '../../data/libraries';
-import { coreSize } from '../../data/size';
+import { coreSize, scriptSize } from '../../data/size';
 import { withKeyIcons } from '../../data/key-icons';
 import FeatureTile from '../../components/FeatureTile.astro';
 import Landing from '../../layouts/Landing.astro';
@@ -16,8 +16,9 @@ export function getStaticPaths() {
 }
 
 const f: Feature = feature(Astro.params.slug!);
-const size = coreSize() ?? '~3 kB';
-const fill = (text: string) => text.replaceAll('{size}', size);
+const size = coreSize();
+const script = scriptSize() ?? 'about 3 kB';
+const fill = (text: string) => text.replaceAll('{size}', size).replaceAll('{script}', script);
 const index = FEATURES.indexOf(f);
 const previous = FEATURES[(index - 1 + FEATURES.length) % FEATURES.length]!;
 const next = FEATURES[(index + 1) % FEATURES.length]!;
@@ -140,7 +141,7 @@ const related = f.related.map(feature);
         </div>
         <div class="panel">
           <p class="eyebrow">What it handles</p>
-          <p set:html={withKeyIcons(f.handles)} />
+          <p set:html={withKeyIcons(fill(f.handles))} />
         </div>
         <div class="panel">
           <p class="eyebrow">Cost</p>
