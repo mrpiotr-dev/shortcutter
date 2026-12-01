@@ -1601,12 +1601,20 @@ createShortcut('ControlOrMeta+K', open, {
     cost: ['{size}', 'the core, gzipped'],
     demo: 'size',
     code: {
-      ts: `import { createShortcutter } from 'shortcutter'; // the core
-import { createSequences } from 'shortcutter/sequences'; // + about 0.6 kB, if used
-import { formatShortcut } from 'shortcutter/format'; // + about 0.8 kB, if used
-import { recordShortcut } from 'shortcutter/record'; // + about 0.5 kB, if used
-import { createKeymap } from 'shortcutter/keymap'; // + about 1.1 kB, if used`,
-      react: `// Only the hooks you import are bundled: useShortcut alone adds about 0.2 kB.
+      ts: `// The core: listen(), contexts, wildcards, held keys.
+import { createShortcutter } from 'shortcutter';
+
+// Optional entries, bundled only if imported (gzipped):
+// + about 0.6 kB
+import { createSequences } from 'shortcutter/sequences';
+// + about 0.8 kB
+import { formatShortcut } from 'shortcutter/format';
+// + about 0.5 kB
+import { recordShortcut } from 'shortcutter/record';
+// + about 1.1 kB
+import { createKeymap } from 'shortcutter/keymap';`,
+      react: `// Only the hooks you import are bundled:
+// useShortcut alone adds about 0.2 kB to the core.
 import { useShortcut } from '@shortcutter/react';`,
       vue: `// Only the composables you import are bundled.
 import { useShortcut } from '@shortcutter/vue';`,
