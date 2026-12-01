@@ -1,0 +1,137 @@
+---
+/**
+ * An example page (/examples/*): the title, the live example and the keys it takes, how it is built
+ * and the features it uses. The example plays on the page as a preview; its primary button (or a
+ * click) moves the whole block into a dialog, where it has the keyboard to itself until Esc
+ * (src/scripts/examples/example-shell.ts).
+ *
+ * Slots: `bar` (the bar above the example), default (inside the focusable stage), `actions` (extra
+ * buttons before Quit, in the dialog only), `side` (extra panels under the keys).
+ */
+import { Code } from 'astro-expressive-code/components';
+import FeatureTile from '../components/FeatureTile.astro';
+import Keys from '../components/Keys.astro';
+import { feature, SHAPES, type Shape, type Tone } from '../data/features';
+import { coreSize } from '../data/size';
+import Landing from './Landing.astro';
+import '../styles/feature.css';
+import '../styles/example.css';
+
+export type Part = { title: string; text: string; code: string };
+
+interface Props {
+  /** The example's name, the page's h1: "Ascent". */
+  name: string;
+  /** What kind of example, after "Examples /": "Game". */
+  kind: string;
+  description: string;
+  lead: string;
+  shape: Shape;
+  tone: Tone;
+  /** Width over height of the stage: the dialog sizes the example to fit the screen by it. */
+  aspect: number;
+  /** For the stage and the dialog: "Ascent demo: press Space or click to play". */
+  stageLabel: string;
+  /** The primary button's first label and the strip's first lines. */
+  primary: string;
+  stripTitle: string;
+  stripText: string;
+  /** Under the keys column. */
+  note: string;
+  partsTitle: string;
+  parts: Part[];
+  guide: [label: string, href: string];
+  uses: string[];
+}
+
+const p = Astro.props;
+const size = coreSize();
+const uses = p.uses.map(feature);
+---
+
+<Landing title={`${p.name}, the ${p.kind.toLowerCase()} example: shortcutter`} description={p.description}>
+  <main class="feature example" data-pagefind-body>
+    <section class="sec feature-title" aria-labelledby="example-title">
+      <svg class={`shape feature-icon tone-${p.tone}`} viewBox="0 0 36 36" aria-hidden="true" set:html={SHAPES[p.shape]} />
+      <div>
+        <p class="eyebrow" data-pagefind-ignore><a href="/examples/">Examples</a> / {p.kind}</p>
+        <h1 id="example-title">{p.name}</h1>
+        <p class="lead">{p.lead}</p>
+      </div>
+    </section>
+
+    <!-- The preview plays here; the primary button moves the whole block into the dialog below. -->
+    <section class="sec ex-slot" aria-label={`The ${p.kind.toLowerCase()}`} data-slot data-pagefind-ignore>
+      <div class="ex" data-block style={`--ex-aspect: ${p.aspect}`}>
+        <div class="ex-main">
+          <div class="ex-bar" aria-live="polite"><slot name="bar" /></div>
+          <div class="ex-stage" tabindex="0" role="application" aria-label={p.stageLabel} data-stage>
+            <slot />
+          </div>
+          <div class="ex-strip" data-strip>
+            <p class="ex-strip-title" data-strip-title>{p.stripTitle}</p>
+            <p class="ex-strip-text" data-strip-text>{p.stripText}</p>
+            <button type="button" class="btn btn-primary" data-primary>{p.primary}</button>
+          </div>
+        </div>
+
+        <aside class="ex-side" aria-label="Keys">
+          <!-- In the dialog only: the example's switches and Quit, equal buttons above the keys. -->
+          <div class="ex-actions">
+            <slot name="actions" />
+            <button type="button" class="ex-action" data-quit>Quit <Keys keys={['Esc']} size="chip" /></button>
+          </div>
+          <div class="ex-panel">
+            <p class="eyebrow">Held now</p>
+            <div class="ex-held" data-held><span class="muted">Nothing held</span></div>
+          </div>
+          <div class="ex-panel">
+            <p class="eyebrow">Keys in <span data-context>…</span></p>
+            <dl class="ex-controls" data-controls></dl>
+          </div>
+          <slot name="side" />
+          <p class="ex-note">
+            Generated from <code>keys.shortcuts(&#123; active: true &#125;)</code>. {p.note}
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <dialog class="ex-dialog" data-dialog aria-label={p.name}></dialog>
+
+    <section class="sec" aria-labelledby="built-title">
+      <div class="head head-s">
+        <div>
+          <p class="eyebrow">How it is built</p>
+          <h2 id="built-title">{p.partsTitle}</h2>
+        </div>
+        <a class="more" href={p.guide[1]}>{p.guide[0]} →</a>
+      </div>
+      <div class="g2 ex-parts">
+        {
+          p.parts.map((part) => (
+            <div class="panel">
+              <h3>{part.title}</h3>
+              <p>{part.text}</p>
+              <Code code={part.code} lang="ts" />
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="sec" aria-labelledby="uses-title" data-pagefind-ignore>
+      <div class="head head-s">
+        <div>
+          <p class="eyebrow">Features</p>
+          <h2 id="uses-title">What it uses</h2>
+        </div>
+        <a class="more" href="/features/">All features →</a>
+      </div>
+      <div class="grid4">
+        {uses.map((f) => <FeatureTile feature={f} size={size} />)}
+      </div>
+    </section>
+  </main>
+
+</Landing>
