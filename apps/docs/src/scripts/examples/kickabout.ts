@@ -36,9 +36,9 @@ const DIVE = 2.6; // further than this, the keeper cannot reach it
 const CONTROL = 1.6; // how close a player must be to take the ball
 const TAP = 0.18; // shorter than this, Space passes; longer, it shoots
 const CHARGE = 0.7; // seconds from no power to full power
-const TURN = (200 * Math.PI) / 180; // how fast the player you control turns, per second
+const TURN = (140 * Math.PI) / 180; // how fast the player you control turns, per second
 const AIM = (40 * Math.PI) / 180; // how far a kick can be aimed either side of the run
-const AIM_RATE = (160 * Math.PI) / 180; // how fast the aim moves while J or K is held
+const AIM_RATE = (50 * Math.PI) / 180; // how fast the aim moves while J or K is held
 const SLIDE = 0.35; // seconds of a slide tackle
 const LONG_PASS = 0.6; // seconds of holding J for the longest, lofted pass
 
@@ -765,7 +765,7 @@ export function createKickabout(
 
         if (
           len(p.x - ball.x, p.y - ball.y) < reach &&
-          Math.random() < (p.role === 'gk' ? 1 : 0.18)
+          Math.random() < (p.role === 'gk' ? 1 : 0.07)
         ) {
           own.wait = 0.6;
           take(p);
