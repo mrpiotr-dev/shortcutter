@@ -1,0 +1,161 @@
+---
+import { Code } from 'astro-expressive-code/components';
+import FeatureTile from '../../components/FeatureTile.astro';
+import Keys from '../../components/Keys.astro';
+import { feature, SHAPES } from '../../data/features';
+import { coreSize } from '../../data/size';
+import Landing from '../../layouts/Landing.astro';
+import '../../styles/feature.css';
+import '../../styles/example.css';
+
+const size = coreSize();
+const uses = ['pressed-keys', 'key-phases', 'contexts', 'no-stuck-keys'].map(feature);
+
+/** How the game reads the keyboard, one technique per panel. Lines fit the column (≤ 58 characters). */
+const parts: { title: string; text: string; code: string }[] = [
+  {
+    title: 'Running: held keys, every frame',
+    text: 'Movement is not a shortcut. The game loop asks which keys are held right now. Letters are physical keys, so WASD stays in place on AZERTY and QWERTZ.',
+    code: `const keys = createShortcutter({ target: pitch });
+
+function frame() {
+  const right = keys.isPressed('ArrowRight')
+    || keys.isPressed('D');
+  const left = keys.isPressed('ArrowLeft')
+    || keys.isPressed('A');
+
+  player.vx = (Number(right) - Number(left)) * RUN;
+  requestAnimationFrame(frame);
+}`,
+  },
+  {
+    title: 'Kicking: down, then up',
+    text: 'One listener for two moments of the same key: Space going down starts the charge, Space coming up kicks. A tap passes, a long press shoots harder.',
+    code: `keys.listen('Space', (event, { phase }) => {
+  if (phase === 'down') chargeFrom = now();
+  if (phase === 'up') kick(now() - chargeFrom);
+}, {
+  context: 'match',
+  phases: ['down', 'press', 'up'],
+  preventDefault: true,
+  description: 'Pass (tap) or shoot (hold)',
+});`,
+  },
+  {
+    title: 'Demo, match, paused: contexts',
+    text: 'Each state of the game has its own keys. Space plays in the demo, kicks in a match and resumes when paused, and only one of them is ever active.',
+    code: `keys.listen('Space', play, { context: 'demo' });
+keys.listen('P', pause, { context: 'match' });
+keys.listen('P', resume, { context: 'paused' });
+
+function pause() {
+  keys.contexts.activate('paused');
+}`,
+  },
+  {
+    title: 'Leaving the pitch: no stuck keys',
+    text: 'Alt-tab away mid-run and the keyup never arrives. shortcutter lets go of every key when the pitch loses focus, so the player stops and the match pauses.',
+    code: `// Keys held when the pitch lost focus are
+// released: isPressed() is false again.
+pitch.addEventListener('blur', pause);
+
+keys.subscribe((pressed) => {
+  heldKeys.textContent = pressed.join(' + ');
+});`,
+  },
+];
+---
+
+<Landing
+  title="Kickabout, the game example: shortcutter"
+  description="A five-a-side football game on the keyboard: held keys every frame, a kick on key down and up, contexts for each state of the game, and no stuck keys."
+>
+  <main class="feature example" data-pagefind-body>
+    <section class="sec feature-title" aria-labelledby="example-title">
+      <svg class="shape feature-icon tone-red" viewBox="0 0 36 36" aria-hidden="true" set:html={SHAPES.circle} />
+      <div>
+        <p class="eyebrow" data-pagefind-ignore><a href="/#examples">Examples</a> / Game</p>
+        <h1 id="example-title">Kickabout</h1>
+        <p class="lead">
+          Five-a-side on the keyboard. A demo match plays until you take the red team; then it is you
+          against the computer, two minutes, first to score the most.
+        </p>
+      </div>
+    </section>
+
+    <section class="sec kick" aria-label="The game" data-pagefind-ignore>
+      <div class="kick-main">
+        <div class="kick-bar" aria-live="polite">
+          <span class="kick-team is-red">Red <strong data-score="0">0</strong></span>
+          <span class="kick-clock" data-clock>Demo</span>
+          <span class="kick-team is-blue"><strong data-score="1">0</strong> Blue</span>
+        </div>
+        <div
+          class="kick-stage"
+          tabindex="0"
+          role="application"
+          aria-label="Kickabout pitch: press Space to play, arrows to run, Space to kick"
+          data-stage
+        >
+          <canvas data-pitch></canvas>
+          <div class="kick-overlay" data-overlay>
+            <p class="kick-overlay-title" data-overlay-title>Demo match</p>
+            <p class="kick-overlay-text" data-overlay-text>Click the pitch and press <Keys keys={['Space']} /> to play</p>
+            <button type="button" class="btn btn-primary" data-play>Play</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="kick-side" aria-label="Keys">
+        <div class="kick-panel">
+          <p class="eyebrow">Held now</p>
+          <div class="kick-held" data-held><span class="muted">Nothing held</span></div>
+        </div>
+        <div class="kick-panel">
+          <p class="eyebrow">Keys in <span data-context>demo</span></p>
+          <dl class="kick-controls" data-controls></dl>
+        </div>
+        <p class="kick-note">
+          Generated from <code>keys.shortcuts(&#123; active: true &#125;)</code>. Click outside the pitch
+          while running: the player stops.
+        </p>
+      </aside>
+    </section>
+
+    <section class="sec" aria-labelledby="built-title">
+      <div class="head head-s">
+        <div>
+          <p class="eyebrow">How it is built</p>
+          <h2 id="built-title">Four things the keyboard does</h2>
+        </div>
+        <a class="more" href="/docs/guides/games/">Games guide →</a>
+      </div>
+      <div class="g2 kick-parts">
+        {
+          parts.map((part) => (
+            <div class="panel">
+              <h3>{part.title}</h3>
+              <p>{part.text}</p>
+              <Code code={part.code} lang="ts" />
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="sec" aria-labelledby="uses-title" data-pagefind-ignore>
+      <div class="head head-s">
+        <div>
+          <p class="eyebrow">Features</p>
+          <h2 id="uses-title">What it uses</h2>
+        </div>
+        <a class="more" href="/features/">All features →</a>
+      </div>
+      <div class="grid4">
+        {uses.map((f) => <FeatureTile feature={f} size={size} />)}
+      </div>
+    </section>
+  </main>
+
+  <script src="../../scripts/examples/game-page.ts"></script>
+</Landing>

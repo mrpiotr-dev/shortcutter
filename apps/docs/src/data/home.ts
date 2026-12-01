@@ -35,10 +35,10 @@ export const EXAMPLES: { name: string; uses: string; keys: string[]; tone: Tone;
     },
     {
       name: 'Game',
-      uses: 'Pressed keys, no stuck keys, layouts',
-      keys: ['Shift+W'],
+      uses: 'Held keys, key phases, contexts',
+      keys: ['Space'],
       tone: 'red',
-      href: '/docs/guides/games/',
+      href: '/examples/game/',
     },
     {
       name: 'Settings',
