@@ -29,7 +29,10 @@ const IDLE_SECONDS = 30;
 const RUN = 19;
 const DRIBBLE = 16.5;
 const CPU_PACE = 0.93;
-const KEEPER_RUN = 19;
+const KEEPER_RUN = 14;
+const KEEPER_REACTION = 0.15; // seconds before a keeper moves for a shot
+const BODY = 1.3; // a shot this close to the keeper is always stopped
+const DIVE = 2.6; // further than this, the keeper cannot reach it
 const CONTROL = 1.6; // how close a player must be to take the ball
 const TAP = 0.18; // shorter than this, Space passes; longer, it shoots
 const CHARGE = 0.7; // seconds from no power to full power
@@ -70,6 +73,10 @@ type Ball = {
   vz: number;
   owner: Player | undefined;
   last: Player | undefined;
+  /** Seconds since the last kick. */
+  since: number;
+  /** Rolled once per kick: a dive stops the ball if this is above its chance to get past. */
+  roll: number;
 };
 
 export type Mode = 'demo' | 'kickoff' | 'match' | 'paused' | 'goal' | 'full-time';
@@ -121,6 +128,8 @@ export function createKickabout(
     vz: 0,
     owner: undefined,
     last: undefined,
+    since: 0,
+    roll: 0,
   };
   const hudListeners = new Set<(state: HudState) => void>();
 
@@ -323,6 +332,8 @@ export function createKickabout(
   /* ---------- Kicking ---------- */
 
   function release(p: Player, dir: Vec, speed: number, lift: number): void {
+    ball.since = 0;
+    ball.roll = Math.random();
     ball.owner = undefined;
     ball.last = p;
     ball.x = p.x + dir.x * 1.4;
@@ -460,10 +471,11 @@ export function createKickabout(
       ) {
         // Aim for the corner further from the keeper.
         const keeper = players.find((q) => q.team !== p.team && q.role === 'gk')!;
-        const y = keeper.y < 30 ? rand(32, 36) : rand(24, 28);
+        // Not every shot finds the corner.
+        const y = (keeper.y < 30 ? rand(32, 36) : rand(24, 28)) + rand(-3, 3);
         const d = len(goal.x - p.x, y - p.y);
 
-        shoot(p, { x: (goal.x - p.x) / d, y: (y - p.y) / d }, rand(0.55, 0.95));
+        shoot(p, { x: (goal.x - p.x) / d, y: (y - p.y) / d }, rand(0.4, 0.85));
         return;
       }
       if (ahead && Math.random() < 0.7) {
@@ -554,6 +566,9 @@ export function createKickabout(
 
     // Kickoff: the clock waits. The computer kicks off by itself after a moment; for the red team,
     // play starts with the player's first move (here) or key (act()).
+    // Before the kickoff check: J or K at kickoff needs a player to act with.
+    chooseControlled();
+
     if (mode === 'kickoff') {
       const move = stick();
 
@@ -584,7 +599,6 @@ export function createKickabout(
       }
     }
 
-    chooseControlled();
     const s = mode === 'match' ? stick() : { x: 0, y: 0 };
 
     if (s.x || s.y) idle = 0;
@@ -667,7 +681,9 @@ export function createKickabout(
     const line = p.team === 0 ? 2.5 : W - 2.5;
     const towards = p.team === 0 ? ball.x < 30 : ball.x > 70;
     // A loose ball heading for goal: go where it will cross the line. Otherwise, mirror the ball.
-    const incoming = !ball.owner && (p.team === 0 ? ball.vx < -8 : ball.vx > 8);
+    // The keeper needs a moment to read a shot before moving for it.
+    const incoming =
+      !ball.owner && ball.since > KEEPER_REACTION && (p.team === 0 ? ball.vx < -8 : ball.vx > 8);
     const aim = incoming ? ball.y + ball.vy * ((line - ball.x) / ball.vx) : ball.y + ball.vy * 0.15;
     let y = clamp(aim, GOAL_TOP + 1, GOAL_BOTTOM - 1);
     let x = towards
@@ -759,6 +775,7 @@ export function createKickabout(
       return;
     }
 
+    ball.since += dt;
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
     ball.z += ball.vz * dt;
@@ -794,12 +811,19 @@ export function createKickabout(
     // Whoever reaches a ball at their feet takes it; a keeper also catches it in the air.
     for (const p of players) {
       if (p.wait > 0) continue;
-      const reach = p.role === 'gk' ? 2.8 : CONTROL;
-      const high = p.role === 'gk' ? CROSSBAR + 0.3 : 1.4;
+      const d = len(p.x - ball.x, p.y - ball.y);
 
-      if (ball.z < high && len(p.x - ball.x, p.y - ball.y) < reach) {
-        // A hard shot can beat the keeper.
-        if (p.role === 'gk' && len(ball.vx, ball.vy) > 58 && Math.random() < 0.3) continue;
+      if (p.role === 'gk') {
+        // Straight at the keeper: stopped. Within a dive: the further from the body and the harder
+        // the shot, the likelier it gets past, decided once per kick (ball.roll).
+        const stretch = (d - BODY) / (DIVE - BODY); // 0 at the body, 1 at full stretch
+        const past = clamp(0.1 + 0.65 * stretch + (len(ball.vx, ball.vy) - 40) / 120, 0.05, 0.9);
+
+        if (ball.z < CROSSBAR + 0.3 && (d < BODY || (d < DIVE && ball.roll > past))) {
+          take(p);
+          break;
+        }
+      } else if (ball.z < 1.4 && d < CONTROL) {
         take(p);
         break;
       }

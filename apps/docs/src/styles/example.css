@@ -106,7 +106,8 @@
 .kick-dialog .kick-main {
   justify-self: center;
   width: 100%;
-  max-width: calc((100dvh - 2rem - 3rem - 3rem - 4 * var(--border)) * 110 / 64);
+  /* Room for the padding, the score bar and the strip under the pitch. */
+  max-width: calc((100dvh - 2rem - 3rem - 3rem - 3.5rem - 6 * var(--border)) * 110 / 64);
 }
 
 .kick-dialog .kick-stage {
@@ -130,10 +131,8 @@
   width: 100%;
 }
 
-/* A strip along the bottom: the demo keeps playing above it. */
+/* A strip under the pitch, never over it: what is going on and which keys to press. */
 .kick-overlay {
-  position: absolute;
-  inset: auto 0 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

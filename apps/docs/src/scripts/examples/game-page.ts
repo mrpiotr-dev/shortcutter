@@ -43,8 +43,7 @@ function render(state: HudState): void {
         : clockText(state.clock);
 
   overlay.dataset.mode = state.mode;
-  overlay.hidden = state.mode === 'match';
-  playButton.hidden = state.mode === 'goal' || state.mode === 'kickoff';
+  playButton.hidden = state.mode === 'goal' || state.mode === 'kickoff' || state.mode === 'match';
 
   switch (state.mode) {
     case 'demo':
@@ -56,6 +55,19 @@ function render(state: HudState): void {
       overlayTitle.textContent = 'Paused';
       say(overlayText, [['Space'], ' or ', ['P'], ' to play on, ', ['Escape'], ' to quit']);
       playButton.textContent = 'Play on';
+      break;
+    case 'match':
+      overlayTitle.textContent = 'Keys';
+      say(overlayText, [
+        ['J'],
+        ' pass · ',
+        ['K'],
+        ' shoot · ',
+        ['P'],
+        ' pause · ',
+        ['Escape'],
+        ' quit',
+      ]);
       break;
     case 'kickoff':
       overlayTitle.textContent = 'Kick off';
