@@ -33,6 +33,7 @@ const KEEPER_RUN = 19;
 const CONTROL = 1.6; // how close a player must be to take the ball
 const TAP = 0.18; // shorter than this, Space passes; longer, it shoots
 const CHARGE = 0.7; // seconds from no power to full power
+const TURN = (200 * Math.PI) / 180; // how fast the player you control turns, per second
 
 type Vec = { x: number; y: number };
 type Team = 0 | 1;
@@ -344,8 +345,7 @@ export function createKickabout(
     const p = controlled;
 
     if (!p || ball.owner !== p) return;
-    const s = stick();
-    const dir = s.x || s.y ? s : p.face;
+    const dir = p.face;
 
     // Straight where the player runs (or faces): a tap passes along the ground, a hold shoots.
     if (heldFor < TAP) release(p, dir, 32, 0);
@@ -515,7 +515,18 @@ export function createKickabout(
         continue;
       }
       if (p === controlled) {
-        dir = s;
+        // Turning takes time, so any angle can be aimed: start the turn, let go when it points
+        // where the kick should go. The player runs and kicks the way they face.
+        if (s.x || s.y) {
+          const angle = Math.atan2(p.face.y, p.face.x);
+          const turn = Math.atan2(s.y, s.x) - angle;
+          const shortest = Math.atan2(Math.sin(turn), Math.cos(turn));
+          const next = angle + clamp(shortest, -TURN * dt, TURN * dt);
+
+          dir = { x: Math.cos(next), y: Math.sin(next) };
+        } else {
+          dir = { x: 0, y: 0 };
+        }
       } else {
         p.think -= dt;
         if (p.think <= 0) {
@@ -834,6 +845,18 @@ export function createKickabout(
       ctx.stroke();
 
       const charge = chargeLevel();
+
+      // While Space is down: where the kick will go.
+      if (chargeFrom !== undefined && ball.owner === p) {
+        ctx.strokeStyle = c.yellow;
+        ctx.lineWidth = 0.35;
+        ctx.setLineDash([0.8, 0.6]);
+        ctx.beginPath();
+        ctx.moveTo(ball.x + p.face.x, ball.y + p.face.y);
+        ctx.lineTo(ball.x + p.face.x * (6 + 8 * charge), ball.y + p.face.y * (6 + 8 * charge));
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
 
       if (charge > 0) {
         ctx.fillStyle = c.ink;
