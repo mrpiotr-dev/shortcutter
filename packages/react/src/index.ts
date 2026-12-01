@@ -61,7 +61,15 @@ export function useShortcut<S extends string>(
 ): void {
   const shortcutter = useShortcutter();
   const latest = useRef(handler);
-  const { enabled = true, description, context, phases, ignoreInputs, preventDefault } = options;
+  const {
+    enabled = true,
+    description,
+    context,
+    phases,
+    ignoreInputs,
+    preventDefault,
+    exact,
+  } = options;
   const phaseKey = typeof phases === 'string' ? phases : phases?.join('|');
 
   useEffect(() => {
@@ -80,6 +88,7 @@ export function useShortcut<S extends string>(
         phases,
         ignoreInputs,
         preventDefault,
+        exact,
       },
     );
     // `phases` is tracked through `phaseKey`, so a new array with the same phases is not a change.
@@ -92,6 +101,7 @@ export function useShortcut<S extends string>(
     phaseKey,
     ignoreInputs,
     preventDefault,
+    exact,
   ]);
 }
 
