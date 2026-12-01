@@ -3,20 +3,20 @@
  * width, a side column of 18rem lists the keys. 48px bars, 2px lines.
  */
 
-.kick {
+.climb {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 18rem;
   gap: 2rem;
   align-items: start;
 }
 
-.kick-main {
+.climb-main {
   border: var(--border) solid var(--line);
 }
 
 /* ---------- Score bar ---------- */
 
-.kick-bar {
+.climb-bar {
   display: grid;
   grid-template-columns: 1fr auto 1fr auto;
   align-items: center;
@@ -25,7 +25,7 @@
   font-weight: 600;
 }
 
-.kick-team {
+.climb-stat {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -33,30 +33,27 @@
   padding: 0 1rem;
 }
 
-.kick-team strong {
+.climb-stat strong {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 2.5rem;
+  min-width: 3rem;
   height: 100%;
+  background: var(--red);
+  color: var(--on-red);
   font: 600 1.25rem var(--mono);
 }
 
-.kick-team.is-red strong {
-  background: var(--red);
-  color: var(--on-red);
-}
-
-.kick-team.is-blue {
+.climb-stat.is-score {
   justify-content: end;
 }
 
-.kick-team.is-blue strong {
+.climb-stat.is-score strong {
   background: var(--cobalt);
   color: var(--on-cobalt);
 }
 
-.kick-clock {
+.climb-status {
   min-width: 7rem;
   color: var(--fg-2);
   font: 500 0.875rem var(--mono);
@@ -66,7 +63,7 @@
 }
 
 /* Quit: only in the dialog, a cell of the bar like Key Rush's. */
-.kick-quit {
+.climb-quit {
   display: none;
   align-items: center;
   gap: 0.5rem;
@@ -80,59 +77,59 @@
   cursor: pointer;
 }
 
-.kick-quit:hover {
+.climb-quit:hover {
   background: var(--fg);
   color: var(--bg);
 }
 
-.kick-dialog .kick-quit {
+.climb-dialog .climb-quit {
   display: inline-flex;
 }
 
 /* ---------- The dialog ---------- */
 
-.kick-dialog {
+.climb-dialog {
   width: min(84rem, 100% - 2rem);
   max-height: calc(100% - 2rem);
   overflow: hidden;
   box-shadow: 12px 12px 0 var(--red);
 }
 
-.kick-dialog .kick {
+.climb-dialog .climb {
   padding: 1.5rem;
 }
 
-/* The pitch is 110 × 64: as wide as fits the height left after the padding and the bar. */
-.kick-dialog .kick-main {
+/* The tower is 4:3: as wide as fits the height left after the padding, the bar and the strip. */
+.climb-dialog .climb-main {
   justify-self: center;
   width: 100%;
-  /* Room for the padding, the score bar and the strip under the pitch. */
-  max-width: calc((100dvh - 2rem - 3rem - 3rem - 3.5rem - 6 * var(--border)) * 110 / 64);
+  /* Room for the padding, the score bar and the strip under the game. */
+  max-width: calc((100dvh - 2rem - 3rem - 3rem - 3.5rem - 6 * var(--border)) * 4 / 3);
 }
 
-.kick-dialog .kick-stage {
+.climb-dialog .climb-stage {
   cursor: default;
 }
 
-/* ---------- Pitch and overlay ---------- */
+/* ---------- Game and strip ---------- */
 
-.kick-stage {
+.climb-stage {
   position: relative;
   outline-offset: -3px;
   cursor: pointer;
 }
 
-.kick-stage:focus {
+.climb-stage:focus {
   cursor: default;
 }
 
-.kick-stage canvas {
+.climb-stage canvas {
   display: block;
   width: 100%;
 }
 
-/* A strip under the pitch, never over it: what is going on and which keys to press. */
-.kick-overlay {
+/* A strip under the game, never over it: what is going on and which keys to press. */
+.climb-strip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -143,50 +140,50 @@
   background: var(--bg);
 }
 
-.kick-overlay-title {
+.climb-strip-title {
   margin: 0;
   font-weight: 600;
 }
 
-.kick-overlay[data-mode='goal'] .kick-overlay-title {
+.climb-strip[data-mode='game-over'] .climb-strip-title {
   color: var(--red);
 }
 
-.kick-overlay-text {
+.climb-strip-text {
   flex: 1;
   margin: 0;
   color: var(--fg-2);
 }
 
-.kick-overlay .btn {
+.climb-strip .btn {
   height: 2.5rem;
 }
 
 /* ---------- Side column ---------- */
 
-.kick-side {
+.climb-side {
   display: grid;
   gap: 1rem;
 }
 
-.kick-panel {
+.climb-panel {
   display: grid;
   gap: 0.75rem;
   padding: 1rem;
   border: var(--border) solid var(--line);
 }
 
-.kick-held {
+.climb-held {
   display: flex;
   align-items: center;
   min-height: 2.5rem;
 }
 
-.kick-held .muted {
+.climb-held .muted {
   color: var(--fg-2);
 }
 
-.kick-controls {
+.climb-controls {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 0.5rem 0.75rem;
@@ -195,17 +192,17 @@
   font-size: 0.9375rem;
 }
 
-.kick-controls dt {
+.climb-controls dt {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
 }
 
-.kick-controls dd {
+.climb-controls dd {
   margin: 0;
 }
 
-.kick-note {
+.climb-note {
   margin: 0;
   color: var(--fg-2);
   font-size: 0.875rem;
@@ -213,20 +210,20 @@
 
 /* ---------- How it is built ---------- */
 
-.kick-parts .panel h3 {
+.climb-parts .panel h3 {
   font-size: 1.25rem;
 }
 
-.kick-parts .panel p {
+.climb-parts .panel p {
   color: var(--fg-2);
 }
 
 @media (width < 60rem) {
-  .kick {
+  .climb {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .kick-parts {
+  .climb-parts {
     grid-template-columns: minmax(0, 1fr);
   }
 }

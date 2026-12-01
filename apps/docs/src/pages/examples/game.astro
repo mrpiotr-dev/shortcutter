@@ -15,42 +15,40 @@ const uses = ['pressed-keys', 'key-phases', 'contexts', 'no-stuck-keys'].map(fea
 const parts: { title: string; text: string; code: string }[] = [
   {
     title: 'Running: held keys, every frame',
-    text: 'Movement is not a shortcut. The game loop asks which keys are held right now. Letters are physical keys, so WASD stays in place on AZERTY and QWERTZ.',
-    code: `const keys = createShortcutter({ target: pitch });
+    text: 'Running is not a shortcut. Each frame asks which keys are held right now and speeds the climber up toward them. Letters are physical keys, so A and D stay in place on AZERTY.',
+    code: `const keys = createShortcutter({ target: game });
 
-function frame() {
+function frame(dt) {
   const right = keys.isPressed('ArrowRight')
     || keys.isPressed('D');
   const left = keys.isPressed('ArrowLeft')
     || keys.isPressed('A');
+  const dir = Number(right) - Number(left);
 
-  player.vx = (Number(right) - Number(left)) * RUN;
+  climber.vx += dir * RUN_ACCEL * dt;
   requestAnimationFrame(frame);
 }`,
   },
   {
-    title: 'Acting while running: two keys, down then up',
-    text: 'J passes and K shoots, as in old football games; without the ball they switch player and tackle. The player runs with W or an arrow held at the same time, so subscribe() watches the keys: down starts aiming, up kicks.',
-    code: `const actions = { pass: 'j', shoot: 'k' };
-const down = { pass: false, shoot: false };
+    title: 'Jumping while running: down, then up',
+    text: 'The climber jumps with → held, so Space is part of → + Space. subscribe() reports every change of the held keys, whatever else is down: Space going down jumps, coming up early cuts the jump short.',
+    code: `let jumping = false;
 
-keys.subscribe((held, event) => {
-  for (const [action, key] of Object.entries(actions)) {
-    const now = held.includes(key);
+keys.subscribe((held) => {
+  const down = held.includes('space');
 
-    if (now === down[action]) continue;
-    down[action] = now;
-    if (now) startAiming(action);
-    // Let go because the pitch lost focus: no kick.
-    else if (event.type === 'keyup') kick(action);
-  }
+  if (down === jumping) return;
+  jumping = down;
+  if (down) jump();
+  // Let go early: a lower jump.
+  else if (climber.vy > 0) climber.vy *= 0.45;
 });`,
   },
   {
-    title: 'Demo, match, paused: contexts',
-    text: 'Each state of the game has its own keys. Space plays in the demo, kicks in a match and resumes when paused, and only one of them is ever active.',
+    title: 'Demo, playing, paused: contexts',
+    text: 'Each state of the game has its own keys. Space plays in the demo, jumps while playing and resumes when paused, and only one of them is ever active.',
     code: `keys.listen('Space', play, { context: 'demo' });
-keys.listen('P', pause, { context: 'match' });
+keys.listen('P', pause, { context: 'playing' });
 keys.listen('P', resume, { context: 'paused' });
 
 function pause() {
@@ -58,11 +56,11 @@ function pause() {
 }`,
   },
   {
-    title: 'Leaving the pitch: no stuck keys',
-    text: 'Alt-tab away mid-run and the keyup never arrives. shortcutter lets go of every key when the pitch loses focus, so the player stops and the match pauses.',
-    code: `// Keys held when the pitch lost focus are
+    title: 'Leaving the game: no stuck keys',
+    text: 'Alt-tab away mid-run and the keyup never arrives. shortcutter lets go of every key when the game loses focus, so the climber stops and the game pauses.',
+    code: `// Keys held when the game lost focus are
 // released: isPressed() is false again.
-pitch.addEventListener('blur', pause);
+game.addEventListener('blur', pause);
 
 keys.subscribe((pressed) => {
   heldKeys.textContent = pressed.join(' + ');
@@ -72,67 +70,67 @@ keys.subscribe((pressed) => {
 ---
 
 <Landing
-  title="Kickabout, the game example: shortcutter"
-  description="A five-a-side football game on the keyboard: held keys every frame, a kick on key down and up, contexts for each state of the game, and no stuck keys."
+  title="Ascent, the game example: shortcutter"
+  description="A platform climber on the keyboard: running on held keys every frame, jumping while running, contexts for each state of the game, and no stuck keys."
 >
   <main class="feature example" data-pagefind-body>
     <section class="sec feature-title" aria-labelledby="example-title">
-      <svg class="shape feature-icon tone-red" viewBox="0 0 36 36" aria-hidden="true" set:html={SHAPES.circle} />
+      <svg class="shape feature-icon tone-red" viewBox="0 0 36 36" aria-hidden="true" set:html={SHAPES.square} />
       <div>
         <p class="eyebrow" data-pagefind-ignore><a href="/#examples">Examples</a> / Game</p>
-        <h1 id="example-title">Kickabout</h1>
+        <h1 id="example-title">Ascent</h1>
         <p class="lead">
-          Five-a-side on the keyboard. A demo match plays until you take the red team; then it is you
-          against the computer, two minutes, first to score the most.
+          Climb a tower floor by floor. Run to build speed, since faster runs jump higher, bounce off the
+          walls, and stay ahead of the screen once it starts to rise.
         </p>
       </div>
     </section>
 
     <!-- The demo plays here; Play moves the whole block into the dialog below, so the game has
          the keyboard to itself and the page cannot scroll. -->
-    <section class="sec kick-slot" aria-label="The game" data-slot data-pagefind-ignore>
-      <div class="kick" data-kick>
-      <div class="kick-main">
-        <div class="kick-bar" aria-live="polite">
-          <span class="kick-team is-red">Red <strong data-score="0">0</strong></span>
-          <span class="kick-clock" data-clock>Demo</span>
-          <span class="kick-team is-blue"><strong data-score="1">0</strong> Blue</span>
-          <button type="button" class="kick-quit" data-quit>Quit <Keys keys={['Esc']} size="chip" /></button>
+    <section class="sec climb-slot" aria-label="The game" data-slot data-pagefind-ignore>
+      <div class="climb" data-block>
+        <div class="climb-main">
+          <div class="climb-bar" aria-live="polite">
+            <span class="climb-stat">Floor <strong data-floor>0</strong></span>
+            <span class="climb-status" data-status>Demo</span>
+            <span class="climb-stat is-score"><strong data-score>0</strong> Score</span>
+            <button type="button" class="climb-quit" data-quit>Quit <Keys keys={['Esc']} size="chip" /></button>
+          </div>
+          <div
+            class="climb-stage"
+            tabindex="0"
+            role="application"
+            aria-label="Ascent demo: press Space or click to play"
+            data-stage
+          >
+            <canvas data-canvas></canvas>
+          </div>
+          <div class="climb-strip" data-strip>
+            <p class="climb-strip-title" data-strip-title>Demo</p>
+            <p class="climb-strip-text" data-strip-text>Watch, or climb yourself</p>
+            <button type="button" class="btn btn-primary" data-play>Play</button>
+          </div>
         </div>
-        <div
-          class="kick-stage"
-          tabindex="0"
-          role="application"
-          aria-label="Kickabout demo match: press Space or click to play"
-          data-stage
-        >
-          <canvas data-pitch></canvas>
-        </div>
-        <div class="kick-overlay" data-overlay>
-          <p class="kick-overlay-title" data-overlay-title>Demo match</p>
-          <p class="kick-overlay-text" data-overlay-text>Watch, or play the computer</p>
-          <button type="button" class="btn btn-primary" data-play>Play</button>
-        </div>
-      </div>
 
-      <aside class="kick-side" aria-label="Keys">
-        <div class="kick-panel">
-          <p class="eyebrow">Held now</p>
-          <div class="kick-held" data-held><span class="muted">Nothing held</span></div>
-        </div>
-        <div class="kick-panel">
-          <p class="eyebrow">Keys in <span data-context>demo</span></p>
-          <dl class="kick-controls" data-controls></dl>
-        </div>
-        <p class="kick-note">
-          Generated from <code>keys.shortcuts(&#123; active: true &#125;)</code>. Click outside the pitch
-          while running: the player stops.
-        </p>
-      </aside>
+        <aside class="climb-side" aria-label="Keys">
+          <div class="climb-panel">
+            <p class="eyebrow">Held now</p>
+            <div class="climb-held" data-held><span class="muted">Nothing held</span></div>
+          </div>
+          <div class="climb-panel">
+            <p class="eyebrow">Keys in <span data-context>demo</span></p>
+            <dl class="climb-controls" data-controls></dl>
+          </div>
+          <p class="climb-note">
+            Generated from <code>keys.shortcuts(&#123; active: true &#125;)</code>. Click outside the game
+            while running: the climber stops.
+          </p>
+        </aside>
       </div>
     </section>
 
-    <dialog class="kick-dialog" data-kick-dialog aria-label="Kickabout"></dialog>
+    <dialog class="climb-dialog" data-dialog aria-label="Ascent"></dialog>
 
     <section class="sec" aria-labelledby="built-title">
       <div class="head head-s">
@@ -142,7 +140,7 @@ keys.subscribe((pressed) => {
         </div>
         <a class="more" href="/docs/guides/games/">Games guide →</a>
       </div>
-      <div class="g2 kick-parts">
+      <div class="g2 climb-parts">
         {
           parts.map((part) => (
             <div class="panel">

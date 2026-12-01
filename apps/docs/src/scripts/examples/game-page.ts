@@ -1,87 +1,79 @@
-// The Game example page: a demo match plays on the page; Play moves the game into a modal dialog,
+// The Game example page: a demo climbs on the page; Play moves the game into a modal dialog,
 // where it has the keyboard to itself (the page cannot scroll, the site's keys wait) until Quit.
-// Around Kickabout (kickabout.ts): the score bar, the overlay, the held keys and the controls.
+// Around Ascent (ascent.ts): the score bar, the strip under the game, the held keys and the controls.
 import type { ShortcutInfo } from 'shortcutter';
 import { keycaps } from '../keycaps';
 import { addHelpGroup, setBaseContexts } from '../site';
-import { createKickabout, type HudState } from './kickabout';
+import { createAscent, type HudState } from './ascent';
 
 const $ = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
 
 const stage = $<HTMLElement>('[data-stage]');
-const dialog = $<HTMLDialogElement>('[data-kick-dialog]');
+const dialog = $<HTMLDialogElement>('[data-dialog]');
 const slot = $<HTMLElement>('[data-slot]');
-const block = $<HTMLElement>('[data-kick]');
-const game = createKickabout(stage, $<HTMLCanvasElement>('[data-pitch]'), {
+const block = $<HTMLElement>('[data-block]');
+const game = createAscent(stage, $<HTMLCanvasElement>('[data-canvas]'), {
   onPlay: openGame,
   onQuit: closeGame,
 });
-const overlay = $<HTMLElement>('[data-overlay]');
-const overlayTitle = $<HTMLElement>('[data-overlay-title]');
-const overlayText = $<HTMLElement>('[data-overlay-text]');
+const strip = $<HTMLElement>('[data-strip]');
+const stripTitle = $<HTMLElement>('[data-strip-title]');
+const stripText = $<HTMLElement>('[data-strip-text]');
 const playButton = $<HTMLButtonElement>('[data-play]');
-
-const TEAMS = ['Red', 'Blue'] as const;
-const clockText = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 /** A line of text with keycaps in it: `['Press ', ['Space'], ' to play']`. */
 function say(el: HTMLElement, parts: (string | string[])[]): void {
   el.replaceChildren(...parts.map((part) => (typeof part === 'string' ? part : keycaps(part))));
 }
 
+const STATUS: Record<HudState['mode'], string> = {
+  demo: 'Demo',
+  playing: '',
+  paused: 'Paused',
+  'game-over': 'Game over',
+};
+
 function render(state: HudState): void {
-  const [red, blue] = state.score;
+  $('[data-floor]').textContent = String(state.floor);
+  $('[data-score]').textContent = String(state.score);
+  $('[data-status]').textContent =
+    state.mode === 'playing' && state.combo.jumps >= 2
+      ? `Combo ×${state.combo.jumps}`
+      : STATUS[state.mode];
 
-  $('[data-score="0"]').textContent = String(red);
-  $('[data-score="1"]').textContent = String(blue);
-  $('[data-clock]').textContent =
-    state.mode === 'demo'
-      ? 'Demo'
-      : state.mode === 'full-time'
-        ? 'Full time'
-        : clockText(state.clock);
-
-  overlay.dataset.mode = state.mode;
-  playButton.hidden = state.mode === 'goal' || state.mode === 'kickoff' || state.mode === 'match';
+  strip.dataset.mode = state.mode;
+  playButton.hidden = state.mode === 'playing';
 
   switch (state.mode) {
     case 'demo':
-      overlayTitle.textContent = 'Demo match';
-      overlayText.textContent = 'Watch, or play the computer';
+      stripTitle.textContent = 'Demo';
+      stripText.textContent = 'Watch, or climb yourself';
       playButton.textContent = 'Play';
       break;
-    case 'paused':
-      overlayTitle.textContent = 'Paused';
-      say(overlayText, [['Space'], ' or ', ['P'], ' to play on, ', ['Escape'], ' to quit']);
-      playButton.textContent = 'Play on';
-      break;
-    case 'match':
-      overlayTitle.textContent = 'Keys';
-      say(overlayText, [
-        ['J'],
-        ' pass · ',
-        ['K'],
-        ' shoot · ',
+    case 'playing':
+      stripTitle.textContent = 'Keys';
+      say(stripText, [
+        ['ArrowLeft'],
+        ' ',
+        ['ArrowRight'],
+        ' run · ',
+        ['Space'],
+        ' jump · ',
         ['P'],
         ' pause · ',
         ['Escape'],
         ' quit',
       ]);
       break;
-    case 'kickoff':
-      overlayTitle.textContent = 'Kick off';
-      say(overlayText, ['Run or pass (', ['J'], ') to start; ', ['K'], ' shoots']);
+    case 'paused':
+      stripTitle.textContent = 'Paused';
+      say(stripText, [['Space'], ' or ', ['P'], ' to play on, ', ['Escape'], ' to quit']);
+      playButton.textContent = 'Play on';
       break;
-    case 'goal':
-      overlayTitle.textContent = `Goal: ${TEAMS[state.scorer ?? 0]}`;
-      overlayText.textContent = `${red} : ${blue}`;
-      break;
-    case 'full-time':
-      overlayTitle.textContent =
-        red > blue ? 'You win' : red < blue ? 'The computer wins' : 'A draw';
-      say(overlayText, [`${red} : ${blue}. Press `, ['Space'], ' to play again']);
-      playButton.textContent = 'Play again';
+    case 'game-over':
+      stripTitle.textContent = `Floor ${state.floor}`;
+      say(stripText, [`Score ${state.score}. Press `, ['Space'], ' to climb again']);
+      playButton.textContent = 'Climb again';
       break;
   }
 }
@@ -106,7 +98,7 @@ function closeGame(): void {
   if (dialog.open) dialog.close();
 }
 
-// Escape, Quit or the browser closing it: the block goes back to the page and the demo plays on.
+// Escape, Quit or the browser closing it: the block goes back to the page and the demo climbs on.
 dialog.addEventListener('close', () => {
   slot.append(block);
   slot.style.minHeight = '';
@@ -119,11 +111,11 @@ $('[data-quit]').addEventListener('click', closeGame);
 playButton.addEventListener('click', () => {
   if (!dialog.open) return openGame();
   stage.focus({ preventScroll: true });
-  if (overlay.dataset.mode === 'paused') game.resume();
+  if (strip.dataset.mode === 'paused') game.resume();
   else game.start();
 });
 
-// The demo on the page: a click anywhere on the pitch plays.
+// The demo on the page: a click anywhere on the game plays.
 stage.addEventListener('click', () => {
   if (!dialog.open) openGame();
 });
@@ -137,7 +129,7 @@ game.keys.subscribe((pressed) => {
   else held.innerHTML = '<span class="muted">Nothing held</span>';
 });
 
-/** One row per description: Play is Space, Enter or an arrow. */
+/** One row per description: Play is Space or Enter. */
 function rows(list: ShortcutInfo[]): [string[][], string][] {
   const byDescription = new Map<string, string[][]>();
 
@@ -173,4 +165,4 @@ function renderControls(): void {
 game.keys.watch(renderControls);
 renderControls();
 
-addHelpGroup('Kickabout (on the pitch)', () => game.keys.shortcuts({ active: true }));
+addHelpGroup('Ascent (in the game)', () => game.keys.shortcuts({ active: true }));
