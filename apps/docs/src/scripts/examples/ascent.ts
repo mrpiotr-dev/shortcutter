@@ -22,7 +22,6 @@ const STEP = 1 / 60;
 const GRAVITY = 70;
 const RUN_ACCEL = 70;
 const AIR_ACCEL = 45;
-const AIR_BRAKE = 22; // turning back in the air is gentler: a jump keeps its momentum
 const FRICTION = 55;
 const MAX_RUN = 26;
 const MAX_SPEED = 32; // wall kicks carry past running speed, up to this
@@ -427,11 +426,10 @@ export function createAscent(
     wallGrace = Math.max(0, wallGrace - dt);
     if (wallGrace > 0 && dir && Math.sign(me.vx) === -dir) dir = 0;
 
-    // Running: accelerate toward the held direction, up to running speed; braking in the air is
-    // gentler. Speed above running speed (from wall kicks) fades slowly on the ground.
+    // Running: accelerate toward the held direction, up to running speed. Speed above running
+    // speed (from wall kicks) fades slowly on the ground.
     const speed = Math.abs(me.vx);
-    const braking = dir !== 0 && Math.sign(me.vx) === -dir;
-    const accel = me.ground ? RUN_ACCEL : braking ? AIR_BRAKE : AIR_ACCEL;
+    const accel = me.ground ? RUN_ACCEL : AIR_ACCEL;
 
     if (dir) {
       const limit = Math.max(MAX_RUN, speed);
