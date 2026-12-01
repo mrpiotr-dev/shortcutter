@@ -33,7 +33,6 @@ const KEEPER_RUN = 19;
 const CONTROL = 1.6; // how close a player must be to take the ball
 const TAP = 0.18; // shorter than this, Space passes; longer, it shoots
 const CHARGE = 0.7; // seconds from no power to full power
-const AFTERTOUCH = 0.35; // seconds after a kick when the arrows still bend or lift the ball
 
 type Vec = { x: number; y: number };
 type Team = 0 | 1;
@@ -62,8 +61,6 @@ type Ball = {
   vx: number;
   vy: number;
   vz: number;
-  /** Sideways pull, from aftertouch: positive bends left of the direction of travel. */
-  spin: number;
   owner: Player | undefined;
   last: Player | undefined;
 };
@@ -115,7 +112,6 @@ export function createKickabout(
     vx: 0,
     vy: 0,
     vz: 0,
-    spin: 0,
     owner: undefined,
     last: undefined,
   };
@@ -130,8 +126,6 @@ export function createKickabout(
   let idle = 0;
   let controlled: Player | undefined;
   let chargeFrom: number | undefined; // time Space went down, for a shot's power
-  let aftertouch = 0;
-  let kickDir: Vec = { x: 1, y: 0 };
   let time = 0;
 
   for (const team of [0, 1] as Team[]) {
@@ -169,7 +163,9 @@ export function createKickabout(
     if (down === spaceDown) return;
     spaceDown = down;
     if (!keys.contexts.isActive('match')) return;
-    if (down) chargeFrom = time;
+    // Without the ball, Space switches to another player; with it, it charges a kick.
+    if (down && controlled && ball.owner !== controlled) switchPlayer();
+    else if (down) chargeFrom = time;
     // A real keyup kicks; keys let go because the pitch lost focus only cancel the charge.
     else if (event.type === 'keyup' && chargeFrom !== undefined) humanKick(time - chargeFrom);
     else chargeFrom = undefined;
@@ -180,7 +176,7 @@ export function createKickabout(
     context: 'match',
     phases: ['down', 'press'],
     preventDefault: true,
-    description: 'Pass (tap) or shoot (hold)',
+    description: 'Pass (tap) or shoot (hold); without the ball, switch player',
   });
 
   // Play and quit belong to the page: it opens the game's dialog first and closes it after.
@@ -210,7 +206,7 @@ export function createKickabout(
     context: 'match',
     phases: ['down', 'press'],
     preventDefault: true,
-    description: 'Run; just after a kick, bend or lift the ball',
+    description: 'Run',
   });
   keys.listen('W', moving, { context: 'match', description: 'Run up (also A, S, D)' });
 
@@ -246,7 +242,7 @@ export function createKickabout(
       p.wait = 0;
       p.face = { x: p.team === 0 ? 1 : -1, y: 0 };
     }
-    Object.assign(ball, { x: 50, y: 30, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, owner: undefined });
+    Object.assign(ball, { x: 50, y: 30, z: 0, vx: 0, vy: 0, vz: 0, owner: undefined });
     // The team kicking off starts with a forward on the ball.
     const taker = players.find((p) => p.team === team && p.role === 'fw')!;
 
@@ -299,7 +295,6 @@ export function createKickabout(
     ball.vx = dir.x * speed;
     ball.vy = dir.y * speed;
     ball.vz = lift;
-    ball.spin = 0;
     p.wait = 0.3;
   }
 
@@ -352,16 +347,19 @@ export function createKickabout(
     const s = stick();
     const dir = s.x || s.y ? s : p.face;
 
-    if (heldFor < TAP) {
-      const to = receiver(p, dir);
+    // Straight where the player runs (or faces): a tap passes along the ground, a hold shoots.
+    if (heldFor < TAP) release(p, dir, 32, 0);
+    else shoot(p, dir, clamp((heldFor - TAP) / CHARGE, 0, 1));
+    idle = 0;
+  }
 
-      if (to) pass(p, to);
-      else release(p, dir, 22, 0);
-    } else {
-      shoot(p, dir, clamp((heldFor - TAP) / CHARGE, 0, 1));
-    }
-    kickDir = { x: ball.vx, y: ball.vy };
-    aftertouch = AFTERTOUCH;
+  /** Space without the ball: the red player nearest the ball, or the next nearest if that is us. */
+  function switchPlayer(): void {
+    const outfield = players
+      .filter((q) => q.team === 0 && q.role !== 'gk')
+      .sort((a, b) => len(a.x - ball.x, a.y - ball.y) - len(b.x - ball.x, b.y - ball.y));
+
+    controlled = outfield.find((q) => q !== controlled) ?? controlled;
     idle = 0;
   }
 
@@ -456,24 +454,14 @@ export function createKickabout(
     return best;
   }
 
-  /** The red player the keys move: whoever has the ball, else the nearest, with a little hysteresis. */
+  /**
+   * The red player the keys move. A teammate who wins the ball takes over; otherwise the player
+   * stays the same until Space switches (switchPlayer), so control never jumps on its own.
+   */
   function chooseControlled(): void {
-    if (mode === 'demo') {
-      controlled = undefined;
-      return;
-    }
-    if (ball.owner?.team === 0 && ball.owner.role !== 'gk') {
-      controlled = ball.owner;
-      return;
-    }
-    const next = nearest(0);
-
-    if (
-      !controlled ||
-      len(next.x - ball.x, next.y - ball.y) + 3 < len(controlled.x - ball.x, controlled.y - ball.y)
-    ) {
-      controlled = next;
-    }
+    if (mode === 'demo') controlled = undefined;
+    else if (ball.owner?.team === 0 && ball.owner.role !== 'gk') controlled = ball.owner;
+    else controlled ??= nearest(0);
   }
 
   /* ---------- One step of the simulation ---------- */
@@ -515,19 +503,6 @@ export function createKickabout(
     const s = mode === 'match' ? stick() : { x: 0, y: 0 };
 
     if (s.x || s.y) idle = 0;
-
-    // Aftertouch: arrows across the kick bend it, along it keeps it low, against it lifts it.
-    if (aftertouch > 0) {
-      aftertouch -= dt;
-      const k = len(kickDir.x, kickDir.y) || 1;
-      const fx = kickDir.x / k;
-      const fy = kickDir.y / k;
-      const across = fx * s.y - fy * s.x;
-      const along = fx * s.x + fy * s.y;
-
-      ball.spin += across * 55 * dt;
-      if (ball.z > 0 || ball.vz > 0) ball.vz += (along < -0.5 ? 14 : along > 0.5 ? -10 : 0) * dt;
-    }
 
     for (const p of players) {
       p.wait = Math.max(0, p.wait - dt);
@@ -665,17 +640,6 @@ export function createKickabout(
       return;
     }
 
-    // Bend: a pull across the direction of travel, fading out.
-    const speed = len(ball.vx, ball.vy);
-
-    if (speed > 1 && ball.spin) {
-      const { vx, vy } = ball;
-
-      ball.vx += -vy * ball.spin * 0.04;
-      ball.vy += vx * ball.spin * 0.04;
-      ball.spin *= 1 - dt * 1.5;
-    }
-
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
     ball.z += ball.vz * dt;
@@ -694,7 +658,6 @@ export function createKickabout(
     if (ball.y < 0.5 || ball.y > H - 0.5) {
       ball.y = clamp(ball.y, 0.5, H - 0.5);
       ball.vy *= -0.6;
-      ball.spin = 0;
     }
     // End lines: a goal between the posts and under the bar, the boards elsewhere.
     for (const side of [0, 1] as const) {
@@ -707,7 +670,6 @@ export function createKickabout(
       }
       ball.x = side === 0 ? 0 : W;
       ball.vx *= -0.6;
-      ball.spin = 0;
     }
 
     // Whoever reaches a ball at their feet takes it; a keeper also catches it in the air.
@@ -730,8 +692,6 @@ export function createKickabout(
     ball.last = p;
     ball.vz = 0;
     ball.z = 0;
-    ball.spin = 0;
-    aftertouch = 0;
     if (p.role === 'gk') p.think = 0.8;
   }
 
