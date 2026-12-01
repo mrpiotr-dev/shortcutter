@@ -19,7 +19,32 @@ export type AscentSound = {
   milestone: () => void;
   faster: () => void;
   gameOver: () => void;
+  /** The music: off by default; `on` is the player's choice, play() and stop() follow the game. */
+  music: {
+    on: boolean;
+    play: () => void;
+    stop: () => void;
+    /** 0 at the start, 1 when the screen rises at full speed: the tempo follows. */
+    pace: (pace: number) => void;
+  };
 };
+
+/*
+ * The music, an original loop written for Ascent: four bars over A minor, F, C and G, sixteen
+ * steps a bar. Bass on the beat, an arpeggio climbing each chord, kick and hats. Numbers are
+ * semitones from A3 (220 Hz); null is a rest.
+ */
+const CHORDS = [
+  [0, 3, 7], // A minor
+  [-4, 0, 3], // F
+  [3, 7, 10], // C
+  [-2, 2, 5], // G
+];
+/** Which chord note (0–2, +3 an octave up) the arpeggio plays on each of the 16 steps. */
+const ARPEGGIO = [0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 4, 3, 2, 1, 2, 3];
+const KICK = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0];
+const HAT = [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0];
+const semitone = (n: number) => 220 * 2 ** (n / 12);
 
 export function createAscentSound(): AscentSound {
   let context: AudioContext | undefined;
@@ -95,8 +120,128 @@ export function createAscentSound(): AscentSound {
 
   const note = (step: number) => SCALE[Math.min(SCALE.length - 1, Math.max(0, step))]!;
 
+  /* The music: a small step sequencer, scheduling a little ahead on the audio clock. */
+  let musicGain: GainNode | undefined;
+  let timer: ReturnType<typeof setInterval> | undefined;
+  let nextAt = 0;
+  let stepIndex = 0;
+  let bpm = 132;
+
+  /** A note of the music, through its own (quieter) volume. */
+  function musicTone(
+    frequency: number,
+    at: number,
+    length: number,
+    type: OscillatorType,
+    peak: number,
+  ) {
+    const ctx = context!;
+    const oscillator = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    oscillator.type = type;
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(peak, at + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+    oscillator.connect(gain).connect(musicGain!);
+    oscillator.start(at);
+    oscillator.stop(at + length + 0.02);
+  }
+
+  function musicStep(at: number, index: number): void {
+    const ctx = context!;
+    const bar = Math.floor(index / 16) % CHORDS.length;
+    const step = index % 16;
+    const chord = CHORDS[bar]!;
+    const beat = 60 / bpm / 4; // a sixteenth
+
+    if (step % 4 === 0) musicTone(semitone(chord[0]! - 12), at, beat * 3.5, 'triangle', 0.22);
+    const pick = ARPEGGIO[step]!;
+    const pitch = chord[pick % 3]! + (pick >= 3 ? 12 : 0) + 12;
+
+    musicTone(semitone(pitch), at, beat * 0.9, 'square', 0.045);
+    if (KICK[step]) {
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      oscillator.frequency.setValueAtTime(140, at);
+      oscillator.frequency.exponentialRampToValueAtTime(45, at + 0.12);
+      gain.gain.setValueAtTime(0.3, at);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.14);
+      oscillator.connect(gain).connect(musicGain!);
+      oscillator.start(at);
+      oscillator.stop(at + 0.15);
+    }
+    if (HAT[step]) {
+      const length = 0.03;
+      const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      const source = ctx.createBufferSource();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      source.buffer = buffer;
+      filter.type = 'highpass';
+      filter.frequency.value = 7000;
+      gain.gain.setValueAtTime(0.06, at);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+      source.connect(filter).connect(gain).connect(musicGain!);
+      source.start(at);
+    }
+  }
+
+  /** Schedules the steps due in the next 0.12 s; runs every 25 ms while the music plays. */
+  function schedule(): void {
+    const ctx = context;
+
+    if (!ctx) return;
+    while (nextAt < ctx.currentTime + 0.12) {
+      musicStep(nextAt, stepIndex);
+      nextAt += 60 / bpm / 4;
+      stepIndex++;
+    }
+  }
+
   const sound: AscentSound = {
     muted: false,
+    music: {
+      on: false,
+      play() {
+        if (!sound.music.on || timer) return;
+        // The music has its own switch: it plays even with the effects muted.
+        const muted = sound.muted;
+
+        sound.muted = false;
+        const ctx = audio();
+
+        sound.muted = muted;
+        if (!ctx) return;
+        musicGain ??= ctx.createGain();
+        musicGain.gain.cancelScheduledValues(ctx.currentTime);
+        musicGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+        musicGain.gain.exponentialRampToValueAtTime(0.5, ctx.currentTime + 0.3);
+        musicGain.connect(output!);
+        nextAt = ctx.currentTime + 0.05;
+        timer = setInterval(schedule, 25);
+      },
+      stop() {
+        if (!timer) return;
+        clearInterval(timer);
+        timer = undefined;
+        const ctx = context!;
+
+        // A short fade, so the loop never cuts off mid-note.
+        musicGain!.gain.cancelScheduledValues(ctx.currentTime);
+        musicGain!.gain.setValueAtTime(musicGain!.gain.value, ctx.currentTime);
+        musicGain!.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.25);
+      },
+      pace(pace) {
+        bpm = 132 + 36 * Math.min(1, Math.max(0, pace));
+      },
+    },
     start() {
       tone(392, 784, 0.12, 'triangle', 0.18);
       tone(784, 1568, 0.16, 'triangle', 0.12, 0.09);

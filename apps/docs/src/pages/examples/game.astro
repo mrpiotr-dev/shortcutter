@@ -113,10 +113,13 @@ keys.subscribe((pressed) => {
         </div>
 
         <aside class="climb-side" aria-label="Keys">
-          <!-- In the dialog only: sound and quit, two equal buttons above the keys. -->
+          <!-- In the dialog only: sound, music and quit, three equal buttons above the keys. -->
           <div class="climb-actions">
             <button type="button" class="climb-action" data-sound aria-pressed="true">
-              <span data-sound-label>Sound on</span> <Keys keys={['M']} size="chip" />
+              Sound <Keys keys={['M']} size="chip" />
+            </button>
+            <button type="button" class="climb-action" data-music aria-pressed="false">
+              Music <Keys keys={['N']} size="chip" />
             </button>
             <button type="button" class="climb-action" data-quit>Quit <Keys keys={['Esc']} size="chip" /></button>
           </div>

@@ -49,6 +49,29 @@ const MARGIN = 2; // how far below the screen's edge the climber may drop before
 const COMBO_TIME = 2; // seconds to land the next combo jump
 const SPIN_JUMP = 60; // a jump at least this fast (about 3 floors and up) spins
 const SPIN_RATE = 2.4 * Math.PI; // radians per second while spinning
+/** Every ZONE floors the tower changes look; the zones repeat after the last. */
+const ZONE = 50;
+type Tone = 'ink' | 'cobalt' | 'red' | 'yellow';
+type Zone = {
+  name: string;
+  /** The floors' colour and texture. */
+  bar: Tone;
+  texture: 'solid' | 'stripes' | 'dots' | 'checker' | 'blocks' | 'outline';
+  /** The pattern behind them, and its colour. */
+  pattern: 'plain' | 'diagonals' | 'dots' | 'grid' | 'circles' | 'triangles';
+  tint: Tone;
+};
+const ZONES: Zone[] = [
+  { name: 'Ink', bar: 'ink', texture: 'solid', pattern: 'plain', tint: 'ink' },
+  { name: 'Cobalt', bar: 'cobalt', texture: 'stripes', pattern: 'diagonals', tint: 'cobalt' },
+  { name: 'Red', bar: 'red', texture: 'dots', pattern: 'dots', tint: 'red' },
+  { name: 'Yellow', bar: 'yellow', texture: 'checker', pattern: 'grid', tint: 'yellow' },
+  { name: 'Bauhaus', bar: 'red', texture: 'blocks', pattern: 'circles', tint: 'cobalt' },
+  { name: 'Night', bar: 'ink', texture: 'outline', pattern: 'triangles', tint: 'yellow' },
+];
+const zoneOf = (floor: number) => ZONES[Math.floor(floor / ZONE) % ZONES.length]!;
+const BAR = 1; // a floor's drawn thickness, enough to show its texture
+
 /** Words for a finished combo, by the floors it covered. */
 const PRAISE: [number, string][] = [
   [80, 'Out of this world'],
@@ -83,6 +106,10 @@ export type HudState = {
   score: number;
   /** Jumps in the current combo (each over two floors or more) and the floors they covered. */
   combo: { jumps: number; floors: number };
+  /** The zone of the highest floor reached. */
+  zone: string;
+  /** How fast the screen rises: 0 before it starts, 1 at its top speed (in tenths). */
+  pace: number;
 };
 
 export type AscentOptions = {
@@ -94,6 +121,8 @@ export type AscentOptions = {
   sound?: AscentSound;
   /** M: the page turns the sound on or off and shows it. */
   onToggleSound?: () => void;
+  /** N: the page turns the music on or off and shows it. */
+  onToggleMusic?: () => void;
 };
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -143,7 +172,7 @@ export function createAscent(
       // floors, to learn on, then from 6–15 m down to 2–4 m.
       const most = k < 50 ? 20 : clamp(15 - k / 60, 4, 15);
       const least = k < 50 ? 10 : clamp(6 - k / 150, 2, 6);
-      const width = k % 50 === 0 ? W : rand(least, most);
+      const width = k % ZONE === 0 ? W : rand(least, most);
       const x0 = width === W ? 0 : rand(0, W - width);
 
       floors.push({ n: k, y: k * GAP, x0, x1: x0 + width });
@@ -195,6 +224,7 @@ export function createAscent(
   keys.listen('Escape', quit, { ...stay, context: 'game-over', description: 'Quit' });
   for (const context of ['playing', 'paused', 'game-over']) {
     keys.listen('M', () => options.onToggleSound?.(), { context, description: 'Sound on or off' });
+    keys.listen('N', () => options.onToggleMusic?.(), { context, description: 'Music on or off' });
   }
 
   // Running is read every frame from the keys held right now (stick(), below). These listeners
@@ -319,11 +349,13 @@ export function createAscent(
     }
     sfx((sound) => sound.land(fall / 90));
     if (floor.n > best) {
+      // Into a new zone, even by jumping over its first floor: its name and a shower of stardust.
+      const entered = Math.floor(floor.n / ZONE) > Math.floor(best / ZONE);
+
       best = floor.n;
-      // A milestone floor: a burst across it.
-      if (floor.n % 50 === 0 && floor.n > 0) {
+      if (entered) {
         for (let x = 2; x < W; x += 4) dust(x, floor.y, 3, 8);
-        popup(`Floor ${floor.n}`, W / 2, floor.y + 3, true);
+        popup(`Floor ${floor.n} · ${zoneOf(floor.n).name}`, W / 2, floor.y + 3, true);
         sfx((sound) => sound.milestone());
       }
     }
@@ -638,6 +670,141 @@ export function createAscent(
 
   new ResizeObserver(resize).observe(canvas);
 
+  /**
+   * Each zone's pattern behind its floors, drawn a little slower than the floors (parallax), faint,
+   * in the zone's colour. A screen can show two zones at once, each in its own band.
+   */
+  function background(bottom: number, top: number): void {
+    const c = colors;
+
+    // Below floor 0 (the camera starts a little under it) there is no zone: plain background.
+    for (let z = Math.max(0, Math.floor(bottom / (ZONE * GAP))); z * ZONE * GAP < top; z++) {
+      const zone = ZONES[z % ZONES.length]!;
+      const from = Math.max(bottom, z * ZONE * GAP);
+      const to = Math.min(top, (z + 1) * ZONE * GAP);
+
+      if (zone.pattern === 'plain') {
+        // A faint line every floor's height, so climbing is felt even between floors.
+        ctx.strokeStyle = c.line;
+        ctx.lineWidth = 0.08;
+        for (let y = Math.floor(from / GAP) * GAP; y < to; y += GAP) {
+          ctx.beginPath();
+          ctx.moveTo(0, y + GAP / 2);
+          ctx.lineTo(W, y + GAP / 2);
+          ctx.stroke();
+        }
+        continue;
+      }
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, from, W, to - from);
+      ctx.clip();
+      ctx.globalAlpha = 0.14;
+      ctx.strokeStyle = c[zone.tint];
+      ctx.fillStyle = c[zone.tint];
+      ctx.lineWidth = 0.25;
+
+      // The pattern moves at 60% of the floors' speed.
+      const drift = camera * 0.4;
+      const cell = zone.pattern === 'circles' || zone.pattern === 'triangles' ? 10 : 3;
+      const start = Math.floor((from - drift) / cell) * cell + drift - cell;
+
+      for (let y = start; y < to + cell; y += cell) {
+        for (let x = -cell; x < W + cell; x += cell) {
+          const odd = Math.round((y - drift) / cell) % 2 !== 0;
+
+          switch (zone.pattern) {
+            case 'diagonals':
+              ctx.beginPath();
+              ctx.moveTo(x, y);
+              ctx.lineTo(x + cell, y + cell);
+              ctx.stroke();
+              break;
+            case 'dots':
+              ctx.beginPath();
+              ctx.arc(x + (odd ? cell / 2 : 0), y, 0.35, 0, Math.PI * 2);
+              ctx.fill();
+              break;
+            case 'grid':
+              ctx.strokeRect(x, y, cell, cell);
+              break;
+            case 'circles':
+              ctx.beginPath();
+              ctx.arc(x + (odd ? cell / 2 : 0), y, cell * 0.35, 0, Math.PI * 2);
+              ctx.stroke();
+              break;
+            case 'triangles':
+              ctx.beginPath();
+              ctx.moveTo(x + (odd ? cell / 2 : 0), y);
+              ctx.lineTo(x + (odd ? cell / 2 : 0) + cell * 0.4, y + cell * 0.6);
+              ctx.lineTo(x + (odd ? cell / 2 : 0) - cell * 0.4, y + cell * 0.6);
+              ctx.closePath();
+              ctx.stroke();
+              break;
+          }
+        }
+      }
+      ctx.restore();
+    }
+  }
+
+  /** A floor in its zone's colour and texture; the bar's top is the floor's height. */
+  function floorBar(f: Floor, zone: Zone): void {
+    const c = colors;
+    const width = f.x1 - f.x0;
+    const y = f.y - BAR;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(f.x0, y, width, BAR);
+    ctx.clip();
+    ctx.fillStyle = c[zone.bar];
+    ctx.fillRect(f.x0, y, width, BAR);
+    ctx.fillStyle = c.bg;
+    ctx.strokeStyle = c.bg;
+    ctx.lineWidth = 0.22;
+
+    switch (zone.texture) {
+      case 'stripes':
+        for (let x = f.x0 - BAR; x < f.x1; x += 0.8) {
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + BAR, y + BAR);
+          ctx.stroke();
+        }
+        break;
+      case 'dots':
+        for (let x = f.x0 + 0.5; x < f.x1; x += 1) {
+          ctx.beginPath();
+          ctx.arc(x, y + BAR / 2, 0.18, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        break;
+      case 'checker':
+        ctx.fillStyle = c.ink;
+        for (let x = f.x0, i = 0; x < f.x1; x += BAR / 2, i++) {
+          ctx.fillRect(x, y + (i % 2 ? 0 : BAR / 2), BAR / 2, BAR / 2);
+        }
+        break;
+      case 'blocks': {
+        // Red, cobalt and yellow segments, the Bauhaus three.
+        const tones: Tone[] = ['red', 'cobalt', 'yellow'];
+
+        for (let x = f.x0, i = 0; x < f.x1; x += 2, i++) {
+          ctx.fillStyle = c[tones[i % 3]!];
+          ctx.fillRect(x, y, 2, BAR);
+        }
+        break;
+      }
+      case 'outline':
+        ctx.fillStyle = c.bg;
+        ctx.fillRect(f.x0 + 0.25, y + 0.25, width - 0.5, BAR - 0.5);
+        break;
+    }
+    ctx.restore();
+  }
+
   function draw(): void {
     const c = colors;
     const ratio = devicePixelRatio || 1;
@@ -655,31 +822,22 @@ export function createAscent(
     );
     ctx.fillStyle = c.bg;
     ctx.fillRect(0, camera, W, VIEW);
-
-    // A faint line every floor's height, so climbing is felt even between floors.
-    ctx.strokeStyle = c.line;
-    ctx.lineWidth = 0.08;
-    for (let y = Math.floor(camera / GAP) * GAP; y < camera + VIEW; y += GAP) {
-      ctx.beginPath();
-      ctx.moveTo(0, y + GAP / 2);
-      ctx.lineTo(W, y + GAP / 2);
-      ctx.stroke();
-    }
+    background(camera, camera + VIEW);
 
     const first = Math.max(0, Math.floor(camera / GAP));
     const last = Math.ceil((camera + VIEW) / GAP);
 
     for (let n = first; n <= last; n++) {
       const f = floorAt(n);
-      const milestone = n % 25 === 0;
+      const zone = zoneOf(n);
+      const milestone = n % ZONE === 0;
 
-      ctx.fillStyle = milestone ? c.cobalt : c.ink;
-      ctx.fillRect(f.x0, f.y - 0.6, f.x1 - f.x0, 0.6);
+      floorBar(f, zone);
       if (milestone || n % 5 === 0) {
         // Floor numbers on the left wall, drawn upright.
         ctx.save();
         ctx.scale(1, -1);
-        ctx.fillStyle = milestone ? c.cobalt : c.line;
+        ctx.fillStyle = milestone ? c[zone.tint === 'ink' ? 'cobalt' : zone.tint] : c.line;
         ctx.font = `600 1.2px ui-monospace, monospace`;
         ctx.fillText(String(n), 0.4, -(f.y + 0.5));
         ctx.restore();
@@ -791,7 +949,14 @@ export function createAscent(
   /* ---------- HUD ---------- */
 
   function hud(): HudState {
-    return { mode, floor: best, score: best * 10 + bonus, combo: { ...combo } };
+    return {
+      mode,
+      floor: best,
+      score: best * 10 + bonus,
+      combo: { ...combo },
+      zone: zoneOf(best).name,
+      pace: Math.round((scroll / SCROLL_MAX) * 10) / 10,
+    };
   }
 
   function emit(): void {

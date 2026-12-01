@@ -63,11 +63,11 @@
   text-transform: uppercase;
 }
 
-/* Sound and quit: only in the dialog, two equal buttons at the top of the keys column. */
+/* Sound, music and quit: only in the dialog, three equal buttons at the top of the keys column. */
 .climb-actions {
   display: none;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
 }
 
 .climb-dialog .climb-actions {
@@ -77,10 +77,10 @@
 .climb-action {
   display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  justify-content: center;
+  gap: 0.4rem;
   height: 3rem;
-  padding: 0 1rem;
+  padding: 0 0.5rem;
   border: var(--border) solid var(--line);
   background: transparent;
   color: var(--fg);
@@ -91,6 +91,13 @@
 .climb-action:hover {
   background: var(--fg);
   color: var(--bg);
+}
+
+/* A switch that is on: filled. */
+.climb-action[aria-pressed='true'] {
+  border-color: var(--cobalt);
+  background: var(--cobalt);
+  color: var(--on-cobalt);
 }
 
 /* ---------- The dialog ---------- */

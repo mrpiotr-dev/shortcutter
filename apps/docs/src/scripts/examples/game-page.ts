@@ -13,17 +13,31 @@ const stage = $<HTMLElement>('[data-stage]');
 const dialog = $<HTMLDialogElement>('[data-dialog]');
 const slot = $<HTMLElement>('[data-slot]');
 const block = $<HTMLElement>('[data-block]');
-// Sound effects: on by default, M or the button turns them off for this visit (nothing is stored).
+// Sound effects on by default, music off; M and N (or the buttons) switch them for this visit.
+// Nothing is stored. A pressed (filled) button is on.
 const sound = createAscentSound();
 const soundButton = $<HTMLButtonElement>('[data-sound]');
+const musicButton = $<HTMLButtonElement>('[data-music]');
 
 function toggleSound(): void {
   sound.muted = !sound.muted;
   soundButton.setAttribute('aria-pressed', String(!sound.muted));
-  soundButton.querySelector('[data-sound-label]')!.textContent = sound.muted
-    ? 'Sound off'
-    : 'Sound on';
   stage.focus({ preventScroll: true });
+}
+
+function toggleMusic(): void {
+  sound.music.on = !sound.music.on;
+  musicButton.setAttribute('aria-pressed', String(sound.music.on));
+  followMusic();
+  stage.focus({ preventScroll: true });
+}
+
+let mode: HudState['mode'] = 'demo';
+
+/** The music plays only while a game is played: never in the demo, a pause or after the end. */
+function followMusic(): void {
+  if (sound.music.on && mode === 'playing' && dialog.open) sound.music.play();
+  else sound.music.stop();
 }
 
 const game = createAscent(stage, $<HTMLCanvasElement>('[data-canvas]'), {
@@ -31,11 +45,15 @@ const game = createAscent(stage, $<HTMLCanvasElement>('[data-canvas]'), {
   onQuit: closeGame,
   sound,
   onToggleSound: toggleSound,
+  onToggleMusic: toggleMusic,
 });
 
 soundButton.addEventListener('click', toggleSound);
-// Pressing it keeps the focus on the game, so a click on Sound does not pause a run.
-soundButton.addEventListener('mousedown', (event) => event.preventDefault());
+musicButton.addEventListener('click', toggleMusic);
+// Pressing them keeps the focus on the game, so a click does not pause a run.
+for (const button of [soundButton, musicButton]) {
+  button.addEventListener('mousedown', (event) => event.preventDefault());
+}
 const strip = $<HTMLElement>('[data-strip]');
 const stripTitle = $<HTMLElement>('[data-strip-title]');
 const stripText = $<HTMLElement>('[data-strip-text]');
@@ -54,12 +72,17 @@ const STATUS: Record<HudState['mode'], string> = {
 };
 
 function render(state: HudState): void {
+  mode = state.mode;
+  sound.music.pace(state.pace);
+  followMusic();
   $('[data-floor]').textContent = String(state.floor);
   $('[data-score]').textContent = String(state.score);
   $('[data-status]').textContent =
     state.mode === 'playing' && state.combo.jumps >= 2
       ? `Combo ×${state.combo.jumps}`
-      : STATUS[state.mode];
+      : state.mode === 'playing'
+        ? state.zone
+        : STATUS[state.mode];
 
   strip.dataset.mode = state.mode;
   playButton.hidden = state.mode === 'playing';
