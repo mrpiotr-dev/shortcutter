@@ -72,7 +72,7 @@ type Ball = {
   last: Player | undefined;
 };
 
-export type Mode = 'demo' | 'match' | 'paused' | 'goal' | 'full-time';
+export type Mode = 'demo' | 'kickoff' | 'match' | 'paused' | 'goal' | 'full-time';
 
 export type HudState = {
   mode: Mode;
@@ -132,6 +132,8 @@ export function createKickabout(
   let scorer: Team | undefined;
   let idle = 0;
   let controlled: Player | undefined;
+  let kicker: Team = 0; // the team kicking off
+  let kickoffWait = 0; // seconds since the kickoff was set up
   let chargeFrom: number | undefined; // time J or K went down, for the kick's power
   let charging: 'pass' | 'shoot' | undefined;
   let aim = 0; // the kick's angle while charging
@@ -241,7 +243,8 @@ export function createKickabout(
 
   function setMode(next: Mode): void {
     mode = next;
-    const context = next === 'goal' ? 'match' : next;
+    // A kickoff and a goal take the match's keys: the first move or key starts play.
+    const context = next === 'goal' || next === 'kickoff' ? 'match' : next;
 
     keys.contexts.activate(context);
     emit();
@@ -266,6 +269,22 @@ export function createKickabout(
     taker.y = 30;
     ball.owner = taker;
     ball.last = taker;
+    kicker = team;
+    kickoffWait = 0;
+
+    // The other team starts outside the centre circle, and cannot tackle in the first moment.
+    for (const p of players) {
+      if (p.team === team || p.role === 'gk') continue;
+      const dx = p.x - 50;
+      const dy = p.y - 30;
+      const d = len(dx, dy);
+
+      if (d < 10) {
+        p.x = 50 + (d ? (dx / d) * 10 : p.team === 0 ? -10 : 10);
+        p.y = 30 + (d ? (dy / d) * 10 : 0);
+      }
+      p.wait = 0.8;
+    }
     charging = chargeFrom = undefined;
   }
 
@@ -274,7 +293,7 @@ export function createKickabout(
     clock = MATCH_SECONDS;
     idle = 0;
     kickoff(0);
-    setMode('match');
+    setMode('kickoff');
   }
 
   function toDemo(): void {
@@ -285,7 +304,7 @@ export function createKickabout(
   }
 
   function pause(): void {
-    if (mode !== 'match' && mode !== 'goal') return;
+    if (mode !== 'match' && mode !== 'goal' && mode !== 'kickoff') return;
     resumeTo = mode;
     charging = chargeFrom = undefined;
     setMode('paused');
@@ -361,6 +380,7 @@ export function createKickabout(
 
     if (!p) return;
     idle = 0;
+    if (mode === 'kickoff') setMode('match');
     if (ball.owner === p) {
       if (charging) return;
       charging = action;
@@ -526,10 +546,25 @@ export function createKickabout(
         if (mode === 'full-time') toDemo();
         else {
           kickoff(scorer === 0 ? 1 : 0);
-          setMode(resumeTo === 'demo' ? 'demo' : 'match');
+          setMode(resumeTo === 'demo' ? 'demo' : 'kickoff');
         }
       }
       return;
+    }
+
+    // Kickoff: the clock waits. The computer kicks off by itself after a moment; for the red team,
+    // play starts with the player's first move (here) or key (act()).
+    if (mode === 'kickoff') {
+      const move = stick();
+
+      idle += dt;
+      kickoffWait += dt;
+      if (idle > IDLE_SECONDS) {
+        toDemo();
+        return;
+      }
+      if (kicker === 1 ? kickoffWait < 1.2 : !(move.x || move.y)) return;
+      setMode('match');
     }
 
     if (mode === 'match') {
