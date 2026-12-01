@@ -22,12 +22,17 @@ const STEP = 1 / 60;
 const GRAVITY = 70;
 const RUN_ACCEL = 70;
 const AIR_ACCEL = 45;
+const AIR_BRAKE = 22; // turning back in the air is gentler: a jump keeps its momentum
 const FRICTION = 55;
 const MAX_RUN = 26;
+const MAX_SPEED = 32; // wall kicks carry past running speed, up to this
+const OVERSPEED_DECAY = 6; // on the ground, speed above running speed fades this slowly
 const JUMP = 28; // standing jump: 28² / (2 × 70) ≈ 5.6, just over one floor
 const SPEED_JUMP = 0.6; // extra jump speed per unit of run speed: a full-speed jump clears floors
 const CUT = 0.45; // letting go of jump while rising keeps this much of the speed
-const BOUNCE = 0.85; // speed kept when bouncing off a wall
+const BOUNCE = 0.95; // speed kept when bouncing off a wall
+const WALL_GRACE = 0.25; // after a wall hit, the key still pointing at it is ignored this long
+const KICK_SPEED = 1.1; // a wall kick adds this much to the speed
 const BUFFER = 0.12; // a jump pressed this long before landing still jumps
 const COYOTE = 0.08; // and one pressed this long after running off an edge
 const SCROLL_FROM = 5; // the screen starts rising once this floor is reached
@@ -102,6 +107,7 @@ export function createAscent(
   let particles: Particle[] = [];
   let popups: Popup[] = [];
   let wallTime = 0; // seconds left to turn a wall hit into a wall kick
+  let wallGrace = 0; // seconds left of ignoring the key that still points at the wall
   let spin = 0; // the climber's angle
   let spinning = false;
   let squash = 0; // seconds left of the landing squash
@@ -139,6 +145,7 @@ export function createAscent(
     spin = 0;
     spinning = false;
     wallTime = 0;
+    wallGrace = 0;
   }
 
   /* ---------- Keys: one instance on the game, a context per state ---------- */
@@ -236,6 +243,8 @@ export function createAscent(
   function jump(): void {
     // Jumping as the climber hits a wall turns the run into height: a wall kick.
     const kick = wallTime > 0;
+
+    if (kick) me.vx = clamp(me.vx * KICK_SPEED, -MAX_SPEED, MAX_SPEED);
 
     me.vy = JUMP + Math.abs(me.vx) * SPEED_JUMP + (kick ? WALL_KICK : 0);
     jumpFrom = me.ground?.n ?? jumpFrom;
@@ -414,11 +423,26 @@ export function createAscent(
       dir = stick();
     }
 
-    // Running: accelerate toward the held direction; on the ground, slow down without input.
-    const accel = me.ground ? RUN_ACCEL : AIR_ACCEL;
+    // Just off a wall, the key still held toward it does not eat the speed bounced back with.
+    wallGrace = Math.max(0, wallGrace - dt);
+    if (wallGrace > 0 && dir && Math.sign(me.vx) === -dir) dir = 0;
 
-    if (dir) me.vx = clamp(me.vx + dir * accel * dt, -MAX_RUN, MAX_RUN);
-    else if (me.ground) me.vx -= Math.sign(me.vx) * Math.min(Math.abs(me.vx), FRICTION * dt);
+    // Running: accelerate toward the held direction, up to running speed; braking in the air is
+    // gentler. Speed above running speed (from wall kicks) fades slowly on the ground.
+    const speed = Math.abs(me.vx);
+    const braking = dir !== 0 && Math.sign(me.vx) === -dir;
+    const accel = me.ground ? RUN_ACCEL : braking ? AIR_BRAKE : AIR_ACCEL;
+
+    if (dir) {
+      const limit = Math.max(MAX_RUN, speed);
+
+      me.vx = clamp(me.vx + dir * accel * dt, -limit, limit);
+    } else if (me.ground && wallGrace === 0) {
+      me.vx -= Math.sign(me.vx) * Math.min(speed, FRICTION * dt);
+    }
+    if (me.ground && Math.abs(me.vx) > MAX_RUN) {
+      me.vx -= Math.sign(me.vx) * Math.min(Math.abs(me.vx) - MAX_RUN, OVERSPEED_DECAY * dt);
+    }
 
     // A buffered jump goes as soon as there is ground (or was, a moment ago).
     sinceGround = me.ground ? 0 : sinceGround + dt;
@@ -434,6 +458,7 @@ export function createAscent(
       // A real hit, not a nudge, opens the wall kick window; a jump already pressed kicks now.
       if (Math.abs(me.vx) > 8) wallTime = WALL_WINDOW;
       me.vx = -me.vx * BOUNCE;
+      wallGrace = WALL_GRACE;
       if (wallTime > 0 && jumpQueued >= 0 && (me.ground || sinceGround < COYOTE)) jump();
     }
     wallTime = Math.max(0, wallTime - dt);
