@@ -1,5 +1,6 @@
-// The Game example page: the score bar, the overlay, the held keys and the controls list around
-// Kickabout (kickabout.ts), and the site's own keys paused while a match is on.
+// The Game example page: a demo match plays on the page; Play moves the game into a modal dialog,
+// where it has the keyboard to itself (the page cannot scroll, the site's keys wait) until Quit.
+// Around Kickabout (kickabout.ts): the score bar, the overlay, the held keys and the controls.
 import type { ShortcutInfo } from 'shortcutter';
 import { keycaps } from '../keycaps';
 import { addHelpGroup, setBaseContexts } from '../site';
@@ -8,7 +9,13 @@ import { createKickabout, type HudState } from './kickabout';
 const $ = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
 
 const stage = $<HTMLElement>('[data-stage]');
-const game = createKickabout(stage, $<HTMLCanvasElement>('[data-pitch]'));
+const dialog = $<HTMLDialogElement>('[data-kick-dialog]');
+const slot = $<HTMLElement>('[data-slot]');
+const block = $<HTMLElement>('[data-kick]');
+const game = createKickabout(stage, $<HTMLCanvasElement>('[data-pitch]'), {
+  onPlay: openGame,
+  onQuit: closeGame,
+});
 const overlay = $<HTMLElement>('[data-overlay]');
 const overlayTitle = $<HTMLElement>('[data-overlay-title]');
 const overlayText = $<HTMLElement>('[data-overlay-text]');
@@ -42,12 +49,12 @@ function render(state: HudState): void {
   switch (state.mode) {
     case 'demo':
       overlayTitle.textContent = 'Demo match';
-      say(overlayText, ['Click the pitch and press ', ['Space'], ' to play']);
+      overlayText.textContent = 'Watch, or play the computer';
       playButton.textContent = 'Play';
       break;
     case 'paused':
       overlayTitle.textContent = 'Paused';
-      say(overlayText, [['Space'], ' or ', ['P'], ' to play on, ', ['Escape'], ' for the demo']);
+      say(overlayText, [['Space'], ' or ', ['P'], ' to play on, ', ['Escape'], ' to quit']);
       playButton.textContent = 'Play on';
       break;
     case 'goal':
@@ -61,17 +68,48 @@ function render(state: HudState): void {
       playButton.textContent = 'Play again';
       break;
   }
-
-  // While the ball is in play, the site's own keys (T, G then D, ?) wait: every key is the game's.
-  setBaseContexts(() => (state.mode === 'match' || state.mode === 'goal' ? [] : ['default']));
 }
 
 game.onHud(render);
 
+/* ---------- The dialog: the game's own space ---------- */
+
+function openGame(): void {
+  if (dialog.open) return;
+  // Keep the page's layout while the block is away.
+  slot.style.minHeight = `${slot.offsetHeight}px`;
+  dialog.append(block);
+  dialog.showModal();
+  // While the dialog is open, the site's own keys (T, G then D, ?) wait: every key is the game's.
+  setBaseContexts(() => []);
+  stage.focus({ preventScroll: true });
+  game.start();
+}
+
+function closeGame(): void {
+  if (dialog.open) dialog.close();
+}
+
+// Escape, Quit or the browser closing it: the block goes back to the page and the demo plays on.
+dialog.addEventListener('close', () => {
+  slot.append(block);
+  slot.style.minHeight = '';
+  setBaseContexts(() => ['default']);
+  game.toDemo();
+});
+
+$('[data-quit]').addEventListener('click', closeGame);
+
 playButton.addEventListener('click', () => {
+  if (!dialog.open) return openGame();
   stage.focus({ preventScroll: true });
   if (overlay.dataset.mode === 'paused') game.resume();
   else game.start();
+});
+
+// The demo on the page: a click anywhere on the pitch plays.
+stage.addEventListener('click', () => {
+  if (!dialog.open) openGame();
 });
 
 /* ---------- Held keys and the controls of the active context ---------- */

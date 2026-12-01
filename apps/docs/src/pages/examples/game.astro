@@ -83,24 +83,28 @@ keys.subscribe((pressed) => {
       </div>
     </section>
 
-    <section class="sec kick" aria-label="The game" data-pagefind-ignore>
+    <!-- The demo plays here; Play moves the whole block into the dialog below, so the game has
+         the keyboard to itself and the page cannot scroll. -->
+    <section class="sec kick-slot" aria-label="The game" data-slot data-pagefind-ignore>
+      <div class="kick" data-kick>
       <div class="kick-main">
         <div class="kick-bar" aria-live="polite">
           <span class="kick-team is-red">Red <strong data-score="0">0</strong></span>
           <span class="kick-clock" data-clock>Demo</span>
           <span class="kick-team is-blue"><strong data-score="1">0</strong> Blue</span>
+          <button type="button" class="kick-quit" data-quit>Quit <Keys keys={['Esc']} size="chip" /></button>
         </div>
         <div
           class="kick-stage"
           tabindex="0"
           role="application"
-          aria-label="Kickabout pitch: press Space to play, arrows to run, Space to kick"
+          aria-label="Kickabout demo match: press Space or click to play"
           data-stage
         >
           <canvas data-pitch></canvas>
           <div class="kick-overlay" data-overlay>
             <p class="kick-overlay-title" data-overlay-title>Demo match</p>
-            <p class="kick-overlay-text" data-overlay-text>Click the pitch and press <Keys keys={['Space']} /> to play</p>
+            <p class="kick-overlay-text" data-overlay-text>Watch, or play the computer</p>
             <button type="button" class="btn btn-primary" data-play>Play</button>
           </div>
         </div>
@@ -120,7 +124,10 @@ keys.subscribe((pressed) => {
           while running: the player stops.
         </p>
       </aside>
+      </div>
     </section>
+
+    <dialog class="kick-dialog" data-kick-dialog aria-label="Kickabout"></dialog>
 
     <section class="sec" aria-labelledby="built-title">
       <div class="head head-s">

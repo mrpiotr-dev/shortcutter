@@ -94,7 +94,18 @@ const FORMATION: [Role, number, number][] = [
 
 /* ---------- The game ---------- */
 
-export function createKickabout(stage: HTMLElement, canvas: HTMLCanvasElement) {
+export type KickaboutOptions = {
+  /** Space or Enter on the demo: the page opens the game's dialog, then calls start(). */
+  onPlay: () => void;
+  /** Escape during a match: the page closes the dialog, then calls toDemo(). */
+  onQuit: () => void;
+};
+
+export function createKickabout(
+  stage: HTMLElement,
+  canvas: HTMLCanvasElement,
+  options: KickaboutOptions,
+) {
   const ctx = canvas.getContext('2d')!;
   const players: Player[] = [];
   const ball: Ball = {
@@ -163,26 +174,24 @@ export function createKickabout(stage: HTMLElement, canvas: HTMLCanvasElement) {
     },
   );
 
-  const start = () => startMatch();
+  // Play and quit belong to the page: it opens the game's dialog first and closes it after.
+  const play = () => options.onPlay();
+  const quit = () => options.onQuit();
+  const stay = { preventDefault: true } as const;
 
-  keys.listen('Space', start, { context: 'demo', preventDefault: true, description: 'Play' });
-  keys.listen('Enter', start, { context: 'demo', description: 'Play' });
-  keys.listen('Arrow*', start, { context: 'demo', preventDefault: true, description: 'Play' });
+  keys.listen('Space', play, { ...stay, context: 'demo', description: 'Play' });
+  keys.listen('Enter', play, { ...stay, context: 'demo', description: 'Play' });
   keys.listen('P', () => pause(), { context: 'match', description: 'Pause' });
-  keys.listen('Escape', () => pause(), { context: 'match', description: 'Pause' });
-  keys.listen('P', () => resume(), { context: 'paused', description: 'Resume' });
-  keys.listen('Space', () => resume(), {
-    context: 'paused',
-    preventDefault: true,
-    description: 'Resume',
-  });
-  keys.listen('Escape', () => toDemo(), { context: 'paused', description: 'Back to the demo' });
-  keys.listen('Space', start, {
+  keys.listen('Escape', quit, { ...stay, context: 'match', description: 'Quit' });
+  keys.listen('Space', () => resume(), { ...stay, context: 'paused', description: 'Play on' });
+  keys.listen('P', () => resume(), { context: 'paused', description: 'Play on' });
+  keys.listen('Escape', quit, { ...stay, context: 'paused', description: 'Quit' });
+  keys.listen('Space', () => startMatch(), {
+    ...stay,
     context: 'full-time',
-    preventDefault: true,
     description: 'Play again',
   });
-  keys.listen('Escape', () => toDemo(), { context: 'full-time', description: 'Back to the demo' });
+  keys.listen('Escape', quit, { ...stay, context: 'full-time', description: 'Quit' });
 
   // Movement is read every frame from the keys held right now (stick(), below). These listeners
   // keep the arrows from scrolling the page and list the controls in the help screen.
@@ -958,5 +967,6 @@ export function createKickabout(stage: HTMLElement, canvas: HTMLCanvasElement) {
     },
     start: startMatch,
     resume,
+    toDemo,
   };
 }
