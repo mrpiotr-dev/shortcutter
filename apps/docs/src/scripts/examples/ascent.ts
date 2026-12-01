@@ -20,6 +20,7 @@ const SIZE = 1.6; // the climber, a square
 
 const STEP = 1 / 60;
 const GRAVITY = 70;
+const LIFT = 0.4; // while rising, speed weakens gravity by up to this much, at MAX_SPEED
 const RUN_ACCEL = 70;
 const AIR_ACCEL = 45;
 const FRICTION = 55;
@@ -467,7 +468,11 @@ export function createAscent(
     if (!me.ground) {
       const before = me.y;
 
-      me.vy -= GRAVITY * dt;
+      // Momentum fights gravity: rising fast across the tower, the climber is pulled down less,
+      // so faster jumps go higher and hang longer. Falling always pulls fully, for clean landings.
+      const lift = me.vy > 0 ? LIFT * Math.min(1, Math.abs(me.vx) / MAX_SPEED) : 0;
+
+      me.vy -= GRAVITY * (1 - lift) * dt;
       me.y += me.vy * dt;
       // Floors are one-way: only landing from above counts.
       if (me.vy <= 0) {
