@@ -437,3 +437,275 @@
 .show-hints .board-hint {
   display: block;
 }
+
+/* ---------- Postbox, the inbox ---------- */
+
+.mail-bar-name,
+.mail-bar-context {
+  padding: 0 1rem;
+  font-weight: 600;
+}
+
+.mail-bar-context {
+  justify-self: end;
+  color: var(--fg-2);
+  font-weight: 400;
+}
+
+.mail {
+  position: relative;
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1.1fr) minmax(0, 1fr);
+  height: 100%;
+  background: var(--bg-2);
+  font-size: 0.875rem;
+}
+
+.mail-folders {
+  display: flex;
+  flex-direction: column;
+  border-right: var(--border) solid var(--line-soft);
+}
+
+.mail-folder {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: 500 0.875rem var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+
+.mail-folder[aria-current='true'] {
+  background: var(--cobalt);
+  color: var(--on-cobalt);
+}
+
+.mail-folder b {
+  font: 600 0.75rem var(--mono);
+}
+
+.mail-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: var(--border) solid var(--line-soft);
+}
+
+.mail-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.5rem;
+  padding: 0 0.75rem;
+  border-bottom: var(--border) solid var(--line-soft);
+}
+
+.mail-search span {
+  color: var(--fg-2);
+  font-family: var(--mono);
+}
+
+.mail-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+}
+
+.mail-search input:focus {
+  outline: none;
+}
+
+.mail-search:focus-within {
+  box-shadow: inset 0 -2px 0 var(--cobalt);
+}
+
+.mail-list ul {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+/* Every row the same height: star, sender, subject, time. */
+.mail-row {
+  display: grid;
+  grid-template-columns: 1.5rem 7rem minmax(0, 1fr) 4.5rem;
+  align-items: center;
+  height: 2.5rem;
+  padding: 0 0.5rem;
+  border-left: 4px solid transparent;
+  cursor: pointer;
+}
+
+.mail-row > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mail-row[data-unread] .mail-from,
+.mail-row[data-unread] .mail-subject {
+  font-weight: 600;
+}
+
+.mail-row[data-selected] {
+  background: var(--bg-3);
+}
+
+.mail-row[data-cursor] {
+  border-left-color: var(--red);
+  background: var(--bg-3);
+}
+
+.mail-row[data-open] {
+  box-shadow: inset 0 0 0 1px var(--cobalt);
+}
+
+.mail-star {
+  color: var(--yellow);
+}
+
+.mail-time {
+  color: var(--fg-2);
+  font: 0.75rem var(--mono);
+  text-align: right;
+}
+
+.mail-empty {
+  padding: 1rem;
+  color: var(--fg-2);
+}
+
+.mail-read {
+  min-height: 0;
+  padding: 1rem 1.25rem;
+  overflow-y: auto;
+}
+
+.mail-read h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+.mail-meta,
+.mail-hint {
+  color: var(--fg-2);
+}
+
+.mail-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* Compose and help: panels over the client, each in its own context. */
+.mail-compose,
+.mail-help {
+  position: absolute;
+  inset: 1rem 1rem 1rem auto;
+  display: flex;
+  flex-direction: column;
+  width: min(26rem, 70%);
+  border: var(--border) solid var(--line);
+  background: var(--bg);
+  box-shadow: 8px 8px 0 var(--cobalt);
+}
+
+.mail-compose[hidden],
+.mail-help[hidden],
+.mail-toast[hidden],
+.mail-pending[hidden] {
+  display: none;
+}
+
+.mail-compose-head,
+.mail-help-title {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-bottom: var(--border) solid var(--line);
+  font-weight: 600;
+}
+
+.mail-compose input,
+.mail-compose textarea {
+  border: 0;
+  border-bottom: var(--border) solid var(--line-soft);
+  padding: 0.6rem 1rem;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+}
+
+.mail-compose textarea {
+  flex: 1;
+  resize: none;
+  border-bottom: 0;
+}
+
+.mail-compose input:focus,
+.mail-compose textarea:focus {
+  outline: none;
+  background: var(--bg-2);
+}
+
+.mail-help {
+  inset: 1rem;
+  width: auto;
+  overflow-y: auto;
+}
+
+.mail-help-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 500;
+  color: var(--fg-2);
+}
+
+.mail-help dl {
+  display: grid;
+  /* One column: the keys, then what they do; a long list scrolls. */
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin: 0;
+  padding: 1rem;
+}
+
+.mail-help dd {
+  margin: 0;
+}
+
+/* Bottom-left notes: what just happened, and the "G …" wait. */
+.mail-toast,
+.mail-pending {
+  position: absolute;
+  left: 10rem;
+  bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.mail-pending {
+  bottom: 3.75rem;
+  background: var(--yellow);
+  color: #000000;
+}
