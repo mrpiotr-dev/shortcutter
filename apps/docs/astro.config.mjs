@@ -108,6 +108,7 @@ export default defineConfig({
             '../../packages/core/src/format.ts',
             '../../packages/core/src/record.ts',
             '../../packages/core/src/keymap.ts',
+            '../../packages/core/src/storage.ts',
           ],
           tsconfig: '../../packages/core/tsconfig.build.json',
           output: 'docs/api',
