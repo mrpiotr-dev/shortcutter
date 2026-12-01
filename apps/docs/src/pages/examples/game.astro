@@ -29,19 +29,20 @@ function frame() {
 }`,
   },
   {
-    title: 'Kicking while running: Space down, then up',
-    text: 'The player kicks while running, so Space is held together with W or an arrow. subscribe() reports every change of the held keys, whatever else is down: Space going down starts the charge, coming up kicks.',
-    code: `let spaceDown = false;
+    title: 'Acting while running: two keys, down then up',
+    text: 'J passes and K shoots, as in old football games; without the ball they switch player and tackle. The player runs with W or an arrow held at the same time, so subscribe() watches the keys: down starts aiming, up kicks.',
+    code: `const actions = { pass: 'j', shoot: 'k' };
+const down = { pass: false, shoot: false };
 
 keys.subscribe((held, event) => {
-  const down = held.includes('space');
+  for (const [action, key] of Object.entries(actions)) {
+    const now = held.includes(key);
 
-  if (down === spaceDown) return;
-  spaceDown = down;
-  if (down) chargeFrom = now();
-  // Let go because the pitch lost focus: no kick.
-  else if (event.type === 'keyup') {
-    kick(now() - chargeFrom);
+    if (now === down[action]) continue;
+    down[action] = now;
+    if (now) startAiming(action);
+    // Let go because the pitch lost focus: no kick.
+    else if (event.type === 'keyup') kick(action);
   }
 });`,
   },

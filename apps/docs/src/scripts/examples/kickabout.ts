@@ -34,6 +34,10 @@ const CONTROL = 1.6; // how close a player must be to take the ball
 const TAP = 0.18; // shorter than this, Space passes; longer, it shoots
 const CHARGE = 0.7; // seconds from no power to full power
 const TURN = (200 * Math.PI) / 180; // how fast the player you control turns, per second
+const AIM = (40 * Math.PI) / 180; // how far a kick can be aimed either side of the run
+const AIM_RATE = (160 * Math.PI) / 180; // how fast the aim moves while J or K is held
+const SLIDE = 0.35; // seconds of a slide tackle
+const LONG_PASS = 0.6; // seconds of holding J for the longest, lofted pass
 
 type Vec = { x: number; y: number };
 type Team = 0 | 1;
@@ -52,6 +56,8 @@ type Player = {
   wait: number;
   /** Seconds before the computer decides again. */
   think: number;
+  /** Slide tackle: seconds left sliding, or below zero while getting up. */
+  slide: number;
   target: Vec;
 };
 
@@ -72,7 +78,7 @@ export type HudState = {
   mode: Mode;
   score: [number, number];
   clock: number;
-  /** 0 to 1 while Space is held for a shot. */
+  /** 0 to 1 while J or K is held for a pass or a shot. */
   charge: number;
   scorer: Team | undefined;
 };
@@ -126,7 +132,10 @@ export function createKickabout(
   let scorer: Team | undefined;
   let idle = 0;
   let controlled: Player | undefined;
-  let chargeFrom: number | undefined; // time Space went down, for a shot's power
+  let chargeFrom: number | undefined; // time J or K went down, for the kick's power
+  let charging: 'pass' | 'shoot' | undefined;
+  let aim = 0; // the kick's angle while charging
+  let aimFrom = 0; // the run's angle when the charge started
   let time = 0;
 
   for (const team of [0, 1] as Team[]) {
@@ -144,6 +153,7 @@ export function createKickabout(
         face: { x: team === 0 ? 1 : -1, y: 0 },
         wait: 0,
         think: 0,
+        slide: 0,
         target: { ...home },
       });
     }
@@ -153,32 +163,36 @@ export function createKickabout(
 
   const keys: Shortcutter = createShortcutter({ target: stage, mac });
 
-  // The kick: Space going down starts the charge, Space coming up kicks with it. Not a listen():
-  // that matches whole combinations, and a player kicks while running, so Space is held together
-  // with W or an arrow. subscribe() reports every change of the held keys, whatever else is down.
-  let spaceDown = false;
+  // Two action keys, as in old football games: what they do depends on who has the ball.
+  // J (or Z): pass, or switch player in defence. K (or X): shoot, or slide tackle in defence.
+  // Not listen(): that matches whole combinations, and the player acts while running, with W or
+  // an arrow held too. subscribe() reports every change of the held keys, whatever else is down.
+  const ACTIONS = { pass: ['j', 'z'], shoot: ['k', 'x'] } as const;
+  const actionDown = { pass: false, shoot: false };
 
   keys.subscribe((held, event) => {
-    const down = held.includes('space');
+    for (const action of ['pass', 'shoot'] as const) {
+      const down = ACTIONS[action].some((key) => held.includes(key));
 
-    if (down === spaceDown) return;
-    spaceDown = down;
-    if (!keys.contexts.isActive('match')) return;
-    // Without the ball, Space switches to another player; with it, it charges a kick.
-    if (down && controlled && ball.owner !== controlled) switchPlayer();
-    else if (down) chargeFrom = time;
-    // A real keyup kicks; keys let go because the pitch lost focus only cancel the charge.
-    else if (event.type === 'keyup' && chargeFrom !== undefined) humanKick(time - chargeFrom);
-    else chargeFrom = undefined;
+      if (down === actionDown[action]) continue;
+      actionDown[action] = down;
+      if (!keys.contexts.isActive('match')) continue;
+      if (down) act(action);
+      // A real keyup kicks; keys let go because the pitch lost focus only cancel the charge.
+      else if (charging === action && event.type === 'keyup') humanKick(action, time - chargeFrom!);
+      else if (charging === action) charging = chargeFrom = undefined;
+    }
   });
 
-  // Listed for the help screen, and so Space never scrolls or clicks: the kick itself is above.
-  keys.listen('Space', () => {}, {
-    context: 'match',
-    phases: ['down', 'press'],
-    preventDefault: true,
-    description: 'Pass (tap) or shoot (hold); without the ball, switch player',
-  });
+  // Listed for the help screen and the controls next to the pitch; the actions are above.
+  const listed = () => {};
+  const passing = 'Pass (hold: longer); without the ball, switch player';
+  const strike = 'Shoot (hold: harder); without the ball, tackle';
+
+  keys.listen('J', listed, { context: 'match', description: passing });
+  keys.listen('Z', listed, { context: 'match', description: passing });
+  keys.listen('K', listed, { context: 'match', description: strike });
+  keys.listen('X', listed, { context: 'match', description: strike });
 
   // Play and quit belong to the page: it opens the game's dialog first and closes it after.
   const play = () => options.onPlay();
@@ -241,6 +255,7 @@ export function createKickabout(
       p.y = p.home.y;
       p.vx = p.vy = 0;
       p.wait = 0;
+      p.slide = 0;
       p.face = { x: p.team === 0 ? 1 : -1, y: 0 };
     }
     Object.assign(ball, { x: 50, y: 30, z: 0, vx: 0, vy: 0, vz: 0, owner: undefined });
@@ -251,7 +266,7 @@ export function createKickabout(
     taker.y = 30;
     ball.owner = taker;
     ball.last = taker;
-    chargeFrom = undefined;
+    charging = chargeFrom = undefined;
   }
 
   function startMatch(): void {
@@ -272,7 +287,7 @@ export function createKickabout(
   function pause(): void {
     if (mode !== 'match' && mode !== 'goal') return;
     resumeTo = mode;
-    chargeFrom = undefined;
+    charging = chargeFrom = undefined;
     setMode('paused');
   }
 
@@ -340,17 +355,52 @@ export function createKickabout(
     release(p, dir, 28 + 42 * power, 3 + 9 * power * power);
   }
 
-  function humanKick(heldFor: number): void {
-    chargeFrom = undefined;
+  /** J or K went down: with the ball, start aiming a pass or shot; without it, switch or tackle. */
+  function act(action: 'pass' | 'shoot'): void {
+    const p = controlled;
+
+    if (!p) return;
+    idle = 0;
+    if (ball.owner === p) {
+      if (charging) return;
+      charging = action;
+      chargeFrom = time;
+      aim = aimFrom = Math.atan2(p.face.y, p.face.x);
+    } else if (action === 'pass') {
+      switchPlayer();
+    } else if (p.slide === 0) {
+      p.slide = SLIDE;
+    }
+  }
+
+  /** J or K came up: the kick goes along the aim, with the power of the hold. */
+  function humanKick(action: 'pass' | 'shoot', heldFor: number): void {
+    charging = chargeFrom = undefined;
     const p = controlled;
 
     if (!p || ball.owner !== p) return;
-    const dir = p.face;
+    const dir = { x: Math.cos(aim), y: Math.sin(aim) };
 
-    // Straight where the player runs (or faces): a tap passes along the ground, a hold shoots.
-    if (heldFor < TAP) release(p, dir, 32, 0);
-    else shoot(p, dir, clamp((heldFor - TAP) / CHARGE, 0, 1));
+    if (action === 'pass') {
+      // A tap rolls it along the ground; held longer, it goes further and, at the end, in the air.
+      const length = clamp(heldFor / LONG_PASS, 0, 1);
+
+      release(p, dir, 30 + 16 * length, length > 0.6 ? 9 * length : 0);
+    } else {
+      shoot(p, dir, clamp((heldFor - TAP) / CHARGE, 0, 1));
+    }
     idle = 0;
+  }
+
+  /** A slide tackle reaches the ball: it is ours, unless a keeper holds it. */
+  function tackleCheck(p: Player): void {
+    const own = ball.owner;
+
+    if (own && own.team !== p.team && own.role !== 'gk' && len(own.x - p.x, own.y - p.y) < 2.4) {
+      own.wait = 0.9;
+      take(p);
+      p.slide = -0.2;
+    }
   }
 
   /** Space without the ball: the red player nearest the ball, or the next nearest if that is us. */
@@ -514,7 +564,30 @@ export function createKickabout(
         keeper(p, dt);
         continue;
       }
-      if (p === controlled) {
+      if (p === controlled && p.slide > 0) {
+        // Sliding: fast and straight, then a moment to get up.
+        dir = p.face;
+        speed = RUN * 1.7;
+        p.slide = Math.max(0, p.slide - dt) || -0.45;
+        tackleCheck(p);
+      } else if (p === controlled && p.slide < 0) {
+        p.slide = Math.min(0, p.slide + dt);
+        dir = { x: 0, y: 0 };
+      } else if (p === controlled && charging && ball.owner === p) {
+        // Aiming: the player runs on straight while the arrows move the aim, up to AIM either way.
+        if (s.x || s.y) {
+          const toward = Math.atan2(s.y, s.x) - aim;
+          const next =
+            aim +
+            clamp(Math.atan2(Math.sin(toward), Math.cos(toward)), -AIM_RATE * dt, AIM_RATE * dt);
+          const off = next - aimFrom;
+
+          aim = aimFrom + clamp(Math.atan2(Math.sin(off), Math.cos(off)), -AIM, AIM);
+          dir = p.face;
+        } else {
+          dir = { x: 0, y: 0 };
+        }
+      } else if (p === controlled) {
         // Turning takes time, so any angle can be aimed: start the turn, let go when it points
         // where the kick should go. The player runs and kicks the way they face.
         if (s.x || s.y) {
@@ -711,7 +784,7 @@ export function createKickabout(
     scorer = team;
     banner = 2.5;
     resumeTo = mode === 'demo' ? 'demo' : 'match';
-    chargeFrom = undefined;
+    charging = chargeFrom = undefined;
     setMode('goal');
   }
 
@@ -847,13 +920,15 @@ export function createKickabout(
       const charge = chargeLevel();
 
       // While Space is down: where the kick will go.
-      if (chargeFrom !== undefined && ball.owner === p) {
+      if (charging && ball.owner === p) {
+        const a = { x: Math.cos(aim), y: Math.sin(aim) };
+
         ctx.strokeStyle = c.yellow;
         ctx.lineWidth = 0.35;
         ctx.setLineDash([0.8, 0.6]);
         ctx.beginPath();
-        ctx.moveTo(ball.x + p.face.x, ball.y + p.face.y);
-        ctx.lineTo(ball.x + p.face.x * (6 + 8 * charge), ball.y + p.face.y * (6 + 8 * charge));
+        ctx.moveTo(ball.x + a.x, ball.y + a.y);
+        ctx.lineTo(ball.x + a.x * (6 + 8 * charge), ball.y + a.y * (6 + 8 * charge));
         ctx.stroke();
         ctx.setLineDash([]);
       }
@@ -877,7 +952,10 @@ export function createKickabout(
   }
 
   function chargeLevel(): number {
-    return chargeFrom === undefined ? 0 : clamp((time - chargeFrom - TAP) / CHARGE, 0, 1);
+    if (chargeFrom === undefined) return 0;
+    const held = time - chargeFrom;
+
+    return charging === 'pass' ? clamp(held / LONG_PASS, 0, 1) : clamp((held - TAP) / CHARGE, 0, 1);
   }
 
   /* ---------- Loop: a fixed step, drawn every frame, only while on screen ---------- */
