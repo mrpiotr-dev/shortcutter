@@ -27,7 +27,7 @@ const FRICTION = 55;
 const MAX_RUN = 26;
 const MAX_SPEED = 32; // wall kicks carry past running speed, up to this
 const OVERSPEED_DECAY = 6; // on the ground, speed above running speed fades this slowly
-const JUMP = 28; // standing jump: 28² / (2 × 70) ≈ 5.6, just over one floor
+const JUMP = 32; // standing jump: 32² / (2 × 70) ≈ 7.3, about one and a half floors
 const SPEED_JUMP = 0.6; // extra jump speed per unit of run speed: a full-speed jump clears floors
 const CUT = 0.45; // letting go of jump while rising keeps this much of the speed
 const BOUNCE = 0.95; // speed kept when bouncing off a wall
@@ -36,6 +36,12 @@ const KICK_SPEED = 1.1; // a wall kick adds this much to the speed
 const BUFFER = 0.12; // a jump pressed this long before landing still jumps
 const COYOTE = 0.08; // and one pressed this long after running off an edge
 const SCROLL_FROM = 5; // the screen starts rising once this floor is reached
+const SCROLL_START = 1; // its first speed, units per second
+const SCROLL_STEP = 0.5; // and how much faster every SCROLL_EVERY seconds
+const SCROLL_EVERY = 30;
+const SCROLL_MAX = 7;
+const FOLLOW = 0.4; // the camera keeps the climber this far up the view
+const MARGIN = 2; // how far below the screen's edge the climber may drop before it ends
 const COMBO_TIME = 2.5; // seconds on the ground before a combo ends
 const WALL_WINDOW = 0.15; // a jump this close to hitting a wall is a wall kick
 const WALL_KICK = 10; // the wall kick's extra upward speed
@@ -91,6 +97,7 @@ export function createAscent(
   const me = { x: 0, y: 0, vx: 0, vy: 0, ground: undefined as Floor | undefined };
   let camera = 0; // world y at the bottom of the view
   let scroll = 0; // how fast the screen rises, units per second
+  let climbing = 0; // seconds since the screen started rising
   let best = 0; // highest floor this run
   let bonus = 0; // combo points banked this run
   let combo = { jumps: 0, floors: 0 };
@@ -119,7 +126,7 @@ export function createAscent(
     while (floors.length <= n) {
       const k = floors.length;
       // Every 25th floor spans the tower; the others narrow as you climb.
-      const width = k % 25 === 0 ? W : clamp(16 - k * 0.04 + rand(-2, 2), 7, 18);
+      const width = k % 25 === 0 ? W : clamp(26 - k * 0.05 + rand(-3, 3), 10, 30);
       const x0 = width === W ? 0 : rand(1, W - 1 - width);
 
       floors.push({ n: k, y: k * GAP, x0, x1: x0 + width });
@@ -133,6 +140,7 @@ export function createAscent(
     Object.assign(me, { x: W / 2 - SIZE / 2, y: 0, vx: 0, vy: 0, ground: floors[0] });
     camera = -2;
     scroll = 0;
+    climbing = 0;
     best = 0;
     bonus = 0;
     combo = { jumps: 0, floors: 0 };
@@ -494,19 +502,23 @@ export function createAscent(
       if (comboLeft <= 0) endCombo();
     }
 
-    // The camera follows upward; from floor SCROLL_FROM on, it also rises by itself, faster as
-    // the climb goes on.
-    const follow = me.y - VIEW * 0.5;
+    // The camera follows upward. From floor SCROLL_FROM on it also rises by itself: slowly at
+    // first, a little faster every SCROLL_EVERY seconds, so the pressure grows with time.
+    const follow = me.y - VIEW * FOLLOW;
 
     if (follow > camera) camera += (follow - camera) * Math.min(1, dt * 4);
     if (best >= SCROLL_FROM) {
-      scroll = Math.min(9, 2 + best * 0.04);
+      climbing += dt;
+      scroll = Math.min(
+        SCROLL_MAX,
+        SCROLL_START + Math.floor(climbing / SCROLL_EVERY) * SCROLL_STEP,
+      );
       camera += scroll * dt;
     }
     floorAt(Math.ceil((camera + VIEW) / GAP) + 1);
 
     // Off the bottom of the screen: the end.
-    if (me.y + SIZE < camera - 0.5) {
+    if (me.y + SIZE < camera - MARGIN) {
       endCombo();
       if (mode === 'demo') {
         reset();
