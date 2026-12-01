@@ -10,9 +10,16 @@ import { addHelpGroup, setBaseContexts } from '../site';
 
 export const $ = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
 
-/** A line of text with keycaps in it: `['Press ', ['Space'], ' to play']`. */
+/**
+ * A line of text with keycaps in it: `['Press ', ['Space'], ' to play']`. A one-item list is a
+ * shortcut (`['ControlOrMeta+D']`), a longer one lists key names.
+ */
 export function say(el: HTMLElement, parts: (string | string[])[]): void {
-  el.replaceChildren(...parts.map((part) => (typeof part === 'string' ? part : keycaps(part))));
+  el.replaceChildren(
+    ...parts.map((part) =>
+      typeof part === 'string' ? part : keycaps(part.length === 1 ? part[0]! : part),
+    ),
+  );
 }
 
 export type ExampleShell = {

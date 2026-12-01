@@ -1,0 +1,115 @@
+---
+import ExamplePage, { type Part } from '../../layouts/ExamplePage.astro';
+import { TOOLS } from '../../scripts/examples/board';
+
+/** How the editor reads the keyboard, one technique per panel. Lines fit the column (≤ 58 characters). */
+const parts: Part[] = [
+  {
+    title: 'Tools on the letters people see',
+    text: 'Designers reach for V and R by the letter printed on the key. match: \'key\' follows the printed letter, so V selects on AZERTY too, while ⌘Z stays undo everywhere.',
+    code: `const keys = createShortcutter({
+  target: editor,
+  match: 'key', // the printed letter
+});
+
+keys.listen('V', () => setTool('select'));
+keys.listen('R', () => setTool('rect'));
+keys.listen('ControlOrMeta+Z', undo, {
+  phases: ['down', 'press'], // hold: keep undoing
+});`,
+  },
+  {
+    title: 'One listener for every colour',
+    text: 'The number keys pick a fill. A single Digit* listener covers them all, and the detail says which digit it was.',
+    code: `keys.listen('Digit*', (event, { shortcut }) => {
+  setFill(FILLS[Number(shortcut) - 1]);
+}, { description: 'Fill colour (1–4)' });
+
+// Shift + arrows: nudge by 10, repeating.
+keys.listen('Shift+Arrow*', (event, { shortcut }) => {
+  nudge(shortcut, 10);
+}, { phases: ['down', 'press'] });`,
+  },
+  {
+    title: 'Hold Space to pan',
+    text: 'Space down picks up the hand, Space up puts it back. While drawing, Shift held right now (not when the drag began) makes a square.',
+    code: `keys.listen('Space', (event, { phase }) => {
+  setPanning(phase === 'down');
+}, {
+  phases: ['down', 'press', 'up'],
+  preventDefault: true,
+});
+
+// During a drag:
+if (keys.isPressed('Shift')) makeSquare();`,
+  },
+  {
+    title: 'Typing never switches tools',
+    text: 'Editing a text shape switches to a text context with only Enter and Escape, and the input guard keeps V, R and T typing letters.',
+    code: `function startText(shape) {
+  keys.contexts.activate('text');
+  input.focus();
+}
+
+keys.listen('Enter', finishText, {
+  context: 'text',
+  ignoreInputs: false, // works while typing
+});`,
+  },
+];
+---
+
+<ExamplePage
+  name="Board"
+  kind="Design tool"
+  description="A shape editor on the keyboard: tools on printed letters, one wildcard for colours, hold Space to pan, undo that repeats, and typing that never switches tools."
+  lead="Draw a Bauhaus poster without leaving the keyboard: letters pick tools, digits pick colours, Space pans, ⌘Z undoes for as long as you hold it."
+  shape="triangle"
+  tone="cobalt"
+  aspect={1.6}
+  stageLabel="Board preview: press Enter or click to open the editor"
+  primary="Open the editor"
+  stripTitle="Autopilot"
+  stripText="Watch it build a poster, or take over"
+  note="Hold Alt in the editor to see every key on the toolbar."
+  partsTitle="Four things the keyboard does"
+  parts={parts}
+  guide={['Apps guide', '/docs/guides/apps/']}
+  uses={['contexts', 'key-phases', 'wildcards', 'input-guard']}
+>
+  <Fragment slot="bar">
+    <div class="board-tools" role="toolbar" aria-label="Tools">
+      {
+        TOOLS.map(({ tool, key, name }) => (
+          <button type="button" class="board-tool" data-tool={tool} title={`${name} (${key})`} aria-pressed="false">
+            <span class={`board-icon is-${tool}`} aria-hidden="true" />
+            <span class="board-hint" data-hint={key}>{key}</span>
+            <span class="visually-hidden">{name}</span>
+          </button>
+        ))
+      }
+    </div>
+    <div class="board-fills" role="toolbar" aria-label="Fill">
+      {
+        ['red', 'cobalt', 'yellow', 'ink'].map((fill, i) => (
+          <button type="button" class={`board-fill is-${fill}`} data-fill={i} title={`${fill} (${i + 1})`} aria-pressed="false">
+            <span class="board-hint">{i + 1}</span>
+            <span class="visually-hidden">{fill}</span>
+          </button>
+        ))
+      }
+    </div>
+    <div class="board-history">
+      <button type="button" class="board-tool" data-undo title="Undo">
+        <span aria-hidden="true">↶</span><span class="board-hint" data-hint-shortcut="ControlOrMeta+Z">⌘Z</span>
+        <span class="visually-hidden">Undo</span>
+      </button>
+      <button type="button" class="board-tool" data-redo title="Redo">
+        <span aria-hidden="true">↷</span><span class="board-hint" data-hint-shortcut="ControlOrMeta+Shift+Z">⇧⌘Z</span>
+        <span class="visually-hidden">Redo</span>
+      </button>
+    </div>
+  </Fragment>
+</ExamplePage>
+
+<script src="../../scripts/examples/board-page.ts"></script>

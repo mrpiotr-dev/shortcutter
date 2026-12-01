@@ -133,6 +133,12 @@
   cursor: default;
 }
 
+/* A long keys list scrolls on its own; the example stays put. */
+.ex-dialog .ex-side {
+  max-height: calc(100dvh - 2rem - 3rem - 2 * var(--border));
+  overflow-y: auto;
+}
+
 /* ---------- Example and strip ---------- */
 
 /* `hidden` wins over the button styles (the primary button hides while the example runs). */
@@ -256,4 +262,178 @@
   .ex-parts {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* ---------- Board, the design tool ---------- */
+
+.board-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ex-stage[data-tool='select'] {
+  cursor: default;
+}
+
+.ex-stage[data-tool='rect'],
+.ex-stage[data-tool='ellipse'],
+.ex-stage[data-tool='triangle'],
+.ex-stage[data-tool='text'] {
+  cursor: crosshair;
+}
+
+.ex-stage[data-tool='hand'] {
+  cursor: grab;
+}
+
+/* The text being typed, over its shape. */
+.board-input {
+  position: absolute;
+  padding: 0;
+  border: var(--border) dashed var(--cobalt);
+  background: transparent;
+  color: var(--fg);
+  font-family: var(--font);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.board-input:focus {
+  outline: none;
+}
+
+/* The toolbar fills the bar: tools, fills and history, separated by the bar's lines. */
+.ex-bar:has(.board-tools) {
+  display: flex;
+  justify-content: space-between;
+}
+
+.board-tools,
+.board-fills,
+.board-history {
+  display: flex;
+  height: 100%;
+}
+
+.board-history .board-tool {
+  font-size: 1.5rem;
+}
+
+.board-fills {
+  border-inline: var(--border) solid var(--line);
+}
+
+.board-tool,
+.board-fill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: 600 1.125rem var(--font);
+  cursor: pointer;
+}
+
+.board-tool:hover,
+.board-fill:hover {
+  background: var(--bg-3);
+}
+
+.board-tool[aria-pressed='true'] {
+  background: var(--cobalt);
+  color: var(--on-cobalt);
+}
+
+.board-tool:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Tool icons: drawn shapes, like the site's. */
+.board-icon {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  background: currentColor;
+}
+
+.board-icon.is-select {
+  clip-path: polygon(0 0, 100% 60%, 55% 62%, 75% 100%, 60% 100%, 40% 68%, 0 90%);
+}
+
+.board-icon.is-ellipse {
+  border-radius: 50%;
+}
+
+.board-icon.is-triangle {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.board-icon.is-text {
+  clip-path: polygon(0 0, 100% 0, 100% 22%, 62% 22%, 62% 100%, 38% 100%, 38% 22%, 0 22%);
+}
+
+.board-icon.is-hand {
+  clip-path: polygon(
+    20% 40%,
+    20% 10%,
+    35% 10%,
+    35% 35%,
+    45% 0,
+    60% 0,
+    60% 35%,
+    70% 8%,
+    85% 8%,
+    85% 60%,
+    70% 100%,
+    30% 100%,
+    0 60%,
+    10% 45%
+  );
+}
+
+.board-fill::after {
+  content: '';
+  width: 1.25rem;
+  height: 1.25rem;
+  background: var(--swatch);
+}
+
+.board-fill.is-red {
+  --swatch: var(--red);
+}
+.board-fill.is-cobalt {
+  --swatch: var(--cobalt);
+}
+.board-fill.is-yellow {
+  --swatch: var(--yellow);
+}
+.board-fill.is-ink {
+  --swatch: var(--fg);
+}
+
+.board-fill[aria-pressed='true']::after {
+  outline: var(--border) solid var(--fg);
+  outline-offset: 3px;
+}
+
+/* Alt held: each button shows its key. */
+.board-hint {
+  position: absolute;
+  inset: auto 0.15rem 0.15rem auto;
+  display: none;
+  padding: 0 0.2rem;
+  background: var(--yellow);
+  color: #000000;
+  font: 600 0.625rem/1.4 var(--mono);
+}
+
+.show-hints .board-hint {
+  display: block;
 }
