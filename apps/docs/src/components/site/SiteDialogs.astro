@@ -1,0 +1,54 @@
+---
+/**
+ * The ⌘K dialog (site search and commands), the help dialog and the Alt hint bar, with the script
+ * that drives them (src/scripts/site.ts). The same on the landing pages and in the docs.
+ */
+import Keys from '../Keys.astro';
+import Shortcut from '../Shortcut.astro';
+---
+
+<!-- Commands a page does not provide (see site.ts) are hidden when the dialog opens. -->
+<dialog class="palette" data-palette aria-label="Search and commands">
+  <input
+    type="search"
+    placeholder="Search the site or type a command…"
+    aria-label="Search the site and commands"
+    autocomplete="off"
+    spellcheck="false"
+    data-palette-input
+  />
+  <div class="palette-list" role="listbox" aria-label="Results" data-palette-list>
+    <p class="palette-group" id="palette-commands" data-palette-commands-head>Commands</p>
+    <ul role="group" aria-labelledby="palette-commands" data-palette-commands>
+      <li role="option" data-command="docs">Open the docs</li>
+      <li role="option" data-command="game">See shortcutter in action</li>
+      <li role="option" data-command="features">Show all features</li>
+      <li role="option" data-command="migrate">Migrate from another library</li>
+      <li role="option" data-command="github">Open GitHub</li>
+      <li role="option" data-command="theme">Toggle the theme</li>
+      <li role="option" data-command="copy">Copy the install command</li>
+      <li role="option" data-command="help">Show keyboard shortcuts</li>
+      <li role="option" data-command="sponsor">Sponsor Shortcutter</li>
+    </ul>
+    <p class="palette-group" id="palette-pages" data-palette-pages-head hidden>Pages</p>
+    <ul role="group" aria-labelledby="palette-pages" data-palette-pages></ul>
+    <p class="palette-status" role="status" data-palette-status hidden></p>
+  </div>
+  <p class="palette-help">
+    <Keys keys={['↑', '↓']} /> move · <Shortcut shortcut="Enter" /> open · <Keys keys={['Esc']} /> close
+  </p>
+</dialog>
+
+<!-- Filled from shortcutter.shortcuts({ active: true }) while Alt is held. -->
+<aside class="hint-bar" aria-hidden="true" data-hint-bar></aside>
+
+<dialog class="palette help" data-help aria-labelledby="help-title">
+  <h2 id="help-title">Keyboard shortcuts</h2>
+  <div class="help-list" data-help-list></div>
+  <p class="palette-help">
+    Generated from <code>shortcutter.shortcuts()</code> · <Keys keys={['Esc']} /> close
+  </p>
+</dialog>
+<script>
+  import '../../scripts/site.ts';
+</script>

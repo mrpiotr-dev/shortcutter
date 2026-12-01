@@ -87,10 +87,11 @@ export default defineConfig({
           frames: { frameBoxShadowCssValue: 'none' },
         },
       },
-      // Footer: Privacy, llms.txt, GitHub and Sponsor links under every docs page. SiteTitle: adds the version.
+      // Footer: Privacy, llms.txt, GitHub and Sponsor links under every docs page. Header: the site's
+      // own header, search-and-commands dialog and shortcuts, the same as on the landing pages.
       components: {
         Footer: './src/components/overrides/Footer.astro',
-        SiteTitle: './src/components/overrides/SiteTitle.astro',
+        Header: './src/components/overrides/Header.astro',
       },
       customCss: [
         '@fontsource-variable/jost',

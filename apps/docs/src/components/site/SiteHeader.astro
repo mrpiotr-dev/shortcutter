@@ -1,0 +1,37 @@
+---
+/** The site header, the same on the landing pages and in the docs (see overrides/Header.astro). */
+import logo from '../../assets/logo.svg?raw';
+import { CHANGELOG_URL, VERSION } from '../../data/version';
+import { GITHUB, NPM } from '../../data/links';
+
+const path = Astro.url.pathname;
+const nav = [
+  { label: 'Features', href: '/features/', current: path.startsWith('/features/') },
+  { label: 'Examples', href: '/#examples', current: false },
+  { label: 'Migrate', href: '/docs/migrate/', current: path.startsWith('/docs/migrate/') },
+  { label: 'Docs', href: '/docs/', current: path.startsWith('/docs/') && !path.startsWith('/docs/migrate/') },
+];
+---
+
+<header class="site-header">
+  <div class="brand-wrap">
+    <a class="brand" href="/" aria-label="shortcutter home">
+      <span class="brand-logo" set:html={logo} />
+      <span>shortcutter</span>
+    </a>
+    <a class="version" href={CHANGELOG_URL} aria-label={`Version ${VERSION}, see the changelog`}>v{VERSION}</a>
+  </div>
+  <nav class="site-nav" aria-label="Main">
+    {nav.map((item) => <a href={item.href} aria-current={item.current ? 'page' : undefined}>{item.label}</a>)}
+  </nav>
+  <div class="header-actions">
+    <button type="button" class="hl hl-search" data-open-palette>
+      Search <kbd class="kbd-chip" data-chip-shortcut="ControlOrMeta+K">Ctrl K</kbd>
+    </button>
+    <a class="hl" href={GITHUB} rel="external noopener" target="_blank">GitHub</a>
+    <a class="hl" href={NPM} rel="external noopener" target="_blank">npm</a>
+    <button type="button" class="hl hl-square" data-theme-toggle aria-label="Toggle colour theme" title="Toggle colour theme (T)">
+      <span aria-hidden="true">◐</span>
+    </button>
+  </div>
+</header>

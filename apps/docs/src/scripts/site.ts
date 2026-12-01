@@ -1,5 +1,5 @@
-// Shortcuts shared by every page with the site layout (home, features, examples): the command
-// palette, the help screen generated from shortcuts(), Alt hints, the theme switch and go-to
+// Shortcuts shared by every page, landing pages and docs alike: search and commands (⌘K),
+// the help screen generated from shortcuts(), Alt hints, the theme switch and go-to
 // sequences. Pages import `shortcutter` from here and add their own shortcuts to the same instance.
 import {
   createShortcutter,
@@ -97,7 +97,7 @@ $('[data-open-palette]').addEventListener('click', () => openPalette());
 
 shortcutter.listen('ControlOrMeta+K', track(openPalette), {
   preventDefault: true,
-  description: 'Open the command palette',
+  description: 'Search the site and run commands',
 });
 shortcutter.listen('T', track(toggleTheme), { description: 'Switch the colour theme' });
 // Like Google Docs and Slack: the Slash key exists on every layout.
@@ -180,7 +180,7 @@ export function openHelp(): void {
         description: info.description ?? info.sequence,
       })),
     ],
-    ['In the command palette', rows(shortcutter.shortcuts({ context: 'palette' }))],
+    ['In search', rows(shortcutter.shortcuts({ context: 'palette' }))],
     ...extraGroups.map(([title, list]): [string, Row[]] => [title, rows(list())]),
   ];
 
@@ -219,10 +219,15 @@ shortcutter.listen(
   { context: 'help', description: 'Close this list' },
 );
 
-/* ---------- Command palette ---------- */
+/* ---------- Search and commands (⌘K) ---------- */
 
 const input = $<HTMLInputElement>('[data-palette-input]');
-const options = () => [...palette.querySelectorAll<HTMLLIElement>('[data-command]')];
+const commandList = $<HTMLUListElement>('[data-palette-commands]');
+const commandsHead = $<HTMLElement>('[data-palette-commands-head]');
+const pageList = $<HTMLUListElement>('[data-palette-pages]');
+const pagesHead = $<HTMLElement>('[data-palette-pages-head]');
+const status = $<HTMLElement>('[data-palette-status]');
+const options = () => [...palette.querySelectorAll<HTMLLIElement>('[role="option"]')];
 let selected = 0;
 
 const visible = () => options().filter((option) => !option.hidden);
@@ -233,42 +238,163 @@ function select(index: number): void {
   selected = list.length ? (index + list.length) % list.length : 0;
   options().forEach((option) => option.setAttribute('aria-selected', 'false'));
   list[selected]?.setAttribute('aria-selected', 'true');
+  list[selected]?.scrollIntoView({ block: 'nearest' });
 }
 
 function run(option: HTMLElement | undefined): void {
   if (!option) return;
   palette.close();
-  commands[option.dataset.command!]?.();
+  if (option.dataset.href) location.assign(option.dataset.href);
+  else commands[option.dataset.command!]?.();
+}
+
+function filterCommands(query: string): void {
+  const items = [...commandList.querySelectorAll<HTMLLIElement>('[data-command]')];
+
+  items.forEach(
+    (item) =>
+      (item.hidden =
+        !(item.dataset.command! in commands) || !item.textContent!.toLowerCase().includes(query)),
+  );
+  commandsHead.hidden = items.every((item) => item.hidden);
+}
+
+/* Pages: Pagefind's index of the built site (docs and landing pages), loaded on first search. */
+
+type PagefindResult = {
+  url: string;
+  meta: { title?: string };
+  excerpt: string;
+  sub_results: { title: string; url: string; excerpt: string }[];
+};
+type Pagefind = {
+  init(): Promise<void>;
+  debouncedSearch(
+    query: string,
+    options?: object,
+    ms?: number,
+  ): Promise<{ results: { data(): Promise<PagefindResult> }[] } | null>;
+};
+
+let pagefind: Promise<Pagefind | undefined> | undefined;
+
+function loadPagefind(): Promise<Pagefind | undefined> {
+  const url = '/pagefind/pagefind.js';
+
+  pagefind ??= import(/* @vite-ignore */ url).then(
+    async (module: Pagefind) => (await module.init(), module),
+    () => undefined, // Not built yet: `astro dev` has no index.
+  );
+  return pagefind;
+}
+
+/** Pagefind's excerpt is HTML with <mark> around the matches: keep the text and the marks only. */
+function excerptNodes(html: string): Node[] {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+
+  return [...doc.body.childNodes].map((node) => {
+    if (node.nodeName !== 'MARK') return document.createTextNode(node.textContent ?? '');
+    const mark = document.createElement('mark');
+
+    mark.textContent = node.textContent;
+    return mark;
+  });
+}
+
+/** The changelog's "all versions since X" pages repeat its entries: search shows the versions themselves. */
+const searchable = (result: PagefindResult) =>
+  !/\/changelog\/version\/[^/]*\.\.\./.test(result.url);
+
+function pageOption(result: PagefindResult): HTMLLIElement {
+  const page = (result.meta.title ?? result.url).replace(/ \| shortcutter$/, '');
+  // The best-matching section below the page's title; a match in the title opens the page itself.
+  const section = result.sub_results.find(
+    (sub) => sub.url.includes('#') && !sub.url.endsWith('#_top') && sub.title !== page,
+  );
+  const item = document.createElement('li');
+  const title = document.createElement('span');
+  const excerpt = document.createElement('span');
+
+  item.setAttribute('role', 'option');
+  item.className = 'palette-page';
+  item.dataset.href = section?.url ?? result.url;
+  title.className = 'palette-page-title';
+  title.textContent = section ? `${page} › ${section.title}` : page;
+  excerpt.className = 'palette-page-excerpt';
+  excerpt.append(...excerptNodes(section?.excerpt ?? result.excerpt));
+  item.append(title, excerpt);
+  return item;
+}
+
+function showStatus(text: string): void {
+  status.textContent = text;
+  status.hidden = !text;
+}
+
+let searchId = 0;
+
+async function searchPages(query: string): Promise<void> {
+  const id = ++searchId;
+
+  if (!query) {
+    pageList.replaceChildren();
+    pagesHead.hidden = true;
+    showStatus('');
+    return;
+  }
+
+  const module = await loadPagefind();
+
+  if (id !== searchId) return;
+  if (!module) {
+    pagesHead.hidden = true;
+    showStatus('Page search works in the built site (pnpm run build).');
+    return;
+  }
+
+  const search = await module.debouncedSearch(query, {}, 120);
+
+  if (!search || id !== searchId) return; // A newer query replaced this one.
+
+  const results = (await Promise.all(search.results.slice(0, 16).map((result) => result.data())))
+    .filter(searchable)
+    .slice(0, 8);
+
+  if (id !== searchId) return;
+  pageList.replaceChildren(...results.map(pageOption));
+  pagesHead.hidden = results.length === 0;
+  showStatus(results.length || !commandsHead.hidden ? '' : `Nothing found for “${query}”.`);
+
+  // Keep the selection on a command if one is selected; otherwise start at the top.
+  select(Math.min(selected, visible().length - 1));
 }
 
 export function openPalette(): void {
   if (palette.open) return;
   input.value = '';
   // Commands this page does not provide are left out.
-  options().forEach((option) => (option.hidden = !(option.dataset.command! in commands)));
+  filterCommands('');
+  void searchPages('');
   palette.showModal();
   activate('palette');
   select(0);
   input.focus();
+  void loadPagefind(); // Warm up, so the first results come quickly.
 }
 
 palette.addEventListener('close', activateBase);
 palette.addEventListener('click', (event) => {
-  const option = (event.target as HTMLElement).closest<HTMLElement>('[data-command]');
+  const option = (event.target as HTMLElement).closest<HTMLElement>('[role="option"]');
 
   if (option) run(option);
   else if (event.target === palette) palette.close(); // backdrop
 });
 input.addEventListener('input', () => {
-  const query = input.value.trim().toLowerCase();
+  const query = input.value.trim();
 
-  options().forEach(
-    (option) =>
-      (option.hidden =
-        !(option.dataset.command! in commands) ||
-        !option.textContent!.toLowerCase().includes(query)),
-  );
+  filterCommands(query.toLowerCase());
   select(0);
+  void searchPages(query);
 });
 
 // These work while typing in the search field, so they opt out of the input guard.
@@ -277,22 +403,22 @@ const inPalette = { context: 'palette', ignoreInputs: false, preventDefault: tru
 shortcutter.listen(
   'ArrowDown',
   track(() => select(selected + 1)),
-  { ...inPalette, phases: ['down', 'press'], description: 'Next command' },
+  { ...inPalette, phases: ['down', 'press'], description: 'Next result' },
 );
 shortcutter.listen(
   'ArrowUp',
   track(() => select(selected - 1)),
-  { ...inPalette, phases: ['down', 'press'], description: 'Previous command' },
+  { ...inPalette, phases: ['down', 'press'], description: 'Previous result' },
 );
 shortcutter.listen(
   'Enter',
   track(() => run(visible()[selected])),
-  { ...inPalette, description: 'Run the selected command' },
+  { ...inPalette, description: 'Open the page or run the command' },
 );
 shortcutter.listen(
   'Escape',
   track(() => palette.close()),
-  { ...inPalette, description: 'Close the palette' },
+  { ...inPalette, description: 'Close search' },
 );
 
 /* ---------- Start ---------- */

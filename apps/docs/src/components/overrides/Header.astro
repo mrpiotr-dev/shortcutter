@@ -1,0 +1,79 @@
+---
+/**
+ * Starlight's header replaced by the site's: the same links, search (⌘K) and theme toggle as on the
+ * landing pages, and the same keyboard shortcuts. Starlight's mobile menu button stays where it is.
+ */
+import SiteDialogs from '../site/SiteDialogs.astro';
+import SiteHeader from '../site/SiteHeader.astro';
+import '../../styles/chrome.css';
+---
+
+<SiteHeader />
+<SiteDialogs />
+
+<style is:global>
+  /* The site header fills Starlight's fixed header bar; Starlight's own padding and rule go. */
+  :root {
+    --sl-nav-height: 4rem;
+  }
+
+  header.header {
+    padding: 0;
+    border-bottom: 0;
+    background: var(--bg);
+  }
+
+  header.header .site-header {
+    position: static;
+    height: var(--sl-nav-height);
+  }
+
+  /*
+   * Small screens: Starlight's menu button takes the theme toggle's place (the menu has its own theme
+   * switch) and looks like the header's other square buttons.
+   */
+  @media (width < 50rem) {
+    [data-has-sidebar] header.header .site-header {
+      padding-inline-end: calc(2.5rem + 1.5rem + 0.5rem);
+    }
+
+    [data-has-sidebar] .site-header [data-theme-toggle] {
+      display: none;
+    }
+
+    .sl-menu-button {
+      /* Centred like the header buttons: the header box includes its 2px bottom rule. */
+      top: calc((var(--sl-nav-height) - var(--border) - 2.5rem) / 2);
+      inset-inline-end: 1.5rem;
+      width: 2.5rem;
+      height: 2.5rem;
+      padding: 0.5rem;
+      border: var(--border) solid var(--line);
+      background: var(--bg);
+      color: var(--fg);
+      box-shadow: none;
+    }
+
+    .sl-menu-button:hover,
+    .sl-menu-button:has(~ :popover-open) {
+      background: var(--fg);
+      color: var(--bg);
+    }
+  }
+
+  /* The header's side padding shrinks on phones (chrome.css); the menu button follows it. */
+  @media (width < 36rem) {
+    [data-has-sidebar] header.header .site-header {
+      padding-inline-end: calc(2.5rem + 1rem + 0.5rem);
+    }
+
+    .sl-menu-button {
+      inset-inline-end: 1rem;
+    }
+  }
+
+  /* Same link styles as on the landing pages, whatever Starlight sets for links. */
+  .site-header a {
+    text-decoration: none;
+  }
+</style>

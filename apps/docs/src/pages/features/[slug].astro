@@ -74,11 +74,11 @@ const related = f.related.map(feature);
 ---
 
 <Landing title={`${f.name}: shortcutter`} description={fill(f.lead).replaceAll('`', '')}>
-  <main class="feature">
+  <main class="feature" data-pagefind-body>
     <section class="sec feature-title" aria-labelledby="feature-title">
       <svg class={`shape feature-icon tone-${f.tone}`} viewBox="0 0 36 36" aria-hidden="true" set:html={SHAPES[f.shape]} />
       <div>
-        <p class="eyebrow"><a href="/features/">Features</a> / {String(index + 1).padStart(2, '0')}</p>
+        <p class="eyebrow" data-pagefind-ignore><a href="/features/">Features</a> / {String(index + 1).padStart(2, '0')}</p>
         <h1 id="feature-title">{f.name}</h1>
         <p class="lead" set:html={withKeyIcons(fill(f.lead)).replace(/`([^`]+)`/g, '<code>$1</code>')} />
       </div>
@@ -213,7 +213,8 @@ const related = f.related.map(feature);
       </a>
     </nav>
 
-    <section class="band feature-more" aria-label="More">
+    <!-- Other features' tiles and examples: left out of site search, each has its own page. -->
+    <section class="band feature-more" aria-label="More" data-pagefind-ignore>
       <div class="band-inner">
         <section class="more-block" aria-labelledby="related-title">
           <div class="head head-s">
