@@ -32,6 +32,8 @@ const BUFFER = 0.12; // a jump pressed this long before landing still jumps
 const COYOTE = 0.08; // and one pressed this long after running off an edge
 const SCROLL_FROM = 5; // the screen starts rising once this floor is reached
 const COMBO_TIME = 2.5; // seconds on the ground before a combo ends
+const WALL_WINDOW = 0.15; // a jump this close to hitting a wall is a wall kick
+const WALL_KICK = 10; // the wall kick's extra upward speed
 const SPIN_SPEED = 18; // a jump this fast (or any combo jump) spins
 const SPIN_RATE = 2.2 * Math.PI; // radians per second while spinning
 
@@ -99,6 +101,7 @@ export function createAscent(
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let particles: Particle[] = [];
   let popups: Popup[] = [];
+  let wallTime = 0; // seconds left to turn a wall hit into a wall kick
   let spin = 0; // the climber's angle
   let spinning = false;
   let squash = 0; // seconds left of the landing squash
@@ -135,6 +138,7 @@ export function createAscent(
     popups = [];
     spin = 0;
     spinning = false;
+    wallTime = 0;
   }
 
   /* ---------- Keys: one instance on the game, a context per state ---------- */
@@ -230,15 +234,25 @@ export function createAscent(
   /* ---------- Jumping ---------- */
 
   function jump(): void {
-    me.vy = JUMP + Math.abs(me.vx) * SPEED_JUMP;
+    // Jumping as the climber hits a wall turns the run into height: a wall kick.
+    const kick = wallTime > 0;
+
+    me.vy = JUMP + Math.abs(me.vx) * SPEED_JUMP + (kick ? WALL_KICK : 0);
     jumpFrom = me.ground?.n ?? jumpFrom;
     me.ground = undefined;
     sinceGround = COYOTE; // no second jump from coyote time
     jumpQueued = -1;
     rising = true;
     // Fast jumps and jumps inside a combo spin, in the direction of the run.
-    spinning = Math.abs(me.vx) > SPIN_SPEED || combo.jumps > 0;
+    spinning = kick || Math.abs(me.vx) > SPIN_SPEED || combo.jumps > 0;
     dust(me.x + SIZE / 2, me.y, 6, 4);
+    if (kick) {
+      wallTime = 0;
+      const wall = me.x < W / 2 ? 0 : W;
+
+      popup('Wall kick', wall + (wall ? -6 : 6), me.y + SIZE + 1, false);
+      dust(wall, me.y + SIZE / 2, 16, 9);
+    }
   }
 
   function cutJump(): void {
@@ -417,8 +431,12 @@ export function createAscent(
     me.x += me.vx * dt;
     if (me.x < 0 || me.x > W - SIZE) {
       me.x = clamp(me.x, 0, W - SIZE);
+      // A real hit, not a nudge, opens the wall kick window; a jump already pressed kicks now.
+      if (Math.abs(me.vx) > 8) wallTime = WALL_WINDOW;
       me.vx = -me.vx * BOUNCE;
+      if (wallTime > 0 && jumpQueued >= 0 && (me.ground || sinceGround < COYOTE)) jump();
     }
+    wallTime = Math.max(0, wallTime - dt);
 
     // Off the edge of a floor: falling.
     if (me.ground && (me.x + SIZE < me.ground.x0 || me.x > me.ground.x1)) me.ground = undefined;
