@@ -1,0 +1,83 @@
+---
+import ExamplePage, { type Part } from '../../layouts/ExamplePage.astro';
+
+/** How the settings use the keyboard, one technique per panel. Lines fit the column (≤ 58 characters). */
+const parts: Part[] = [
+  {
+    title: 'Commands as data',
+    text: 'Each command is declared once, with its default keys, context and description. The keymap registers them, and the settings screen is drawn from keymap.commands().',
+    code: `const keymap = createKeymap(keys, {
+  palette: { keys: 'ControlOrMeta+K', run: openPalette,
+    description: 'Command palette' },
+  newNote: { keys: 'N', run: newNote,
+    description: 'New note' },
+  bold: { keys: 'ControlOrMeta+B', run: bold,
+    context: 'editor', description: 'Bold' },
+});`,
+  },
+  {
+    title: 'Recording a new shortcut',
+    text: 'recordShortcut() waits for the keys and shows them live; meanwhile no other shortcut runs. The browser’s own keys are refused, and a clash names the other command.',
+    code: `const shortcut = await recordShortcut(keys);
+if (!shortcut) return; // Esc
+
+const reserved = keymap.reserved(shortcut);
+if (reserved) return warn(reserved);
+try {
+  keymap.remap('palette', shortcut);
+} catch (error) { // KeymapConflictError
+  askToReplace(error.conflicts);
+}`,
+  },
+  {
+    title: 'Saved, and back on the next visit',
+    text: 'persistKeymap() loads the changes when the page opens, saves every new one, and keeps other tabs in step. localStorage is synchronous: the saved keys work before the first key press.',
+    code: `import {
+  fromLocalStorage,
+  persistKeymap,
+} from 'shortcutter/storage';
+
+persistKeymap(keymap,
+  fromLocalStorage('notes:shortcuts'));
+// Or fromIndexedDB(), or fromURL('/api/keys').`,
+  },
+  {
+    title: 'Single keys that can be turned off',
+    text: 'WCAG 2.1.4: a shortcut of one letter must be possible to turn off or change. Off is keymap.disable(); in the note field, the input guard lets N and P type.',
+    code: `keymap.disable('newNote'); // saved as []
+keymap.reset('newNote');   // the default N again
+
+// In a text field, single keys type; commands
+// meant for typing opt in:
+palette: { keys: 'ControlOrMeta+K',
+  ignoreInputs: false, run: openPalette },`,
+  },
+];
+---
+
+<ExamplePage
+  name="Notes"
+  kind="Settings"
+  description="A keyboard settings screen: commands as data, shortcuts recorded from the keyboard, conflicts and browser keys caught, single keys that turn off, and changes saved across visits."
+  lead="Change any shortcut by pressing it. Clashes are caught, keys the browser keeps are refused, single letters can be turned off, and your keys are still there after a reload."
+  shape="circle"
+  tone="ink"
+  aspect={1.6}
+  stageLabel="Notes settings preview: press Enter or click to open the settings"
+  primary="Open the settings"
+  stripTitle="Autopilot"
+  stripText="Watch it change shortcuts, or change your own"
+  note="Changes are saved in this browser; open the page in two tabs and both follow."
+  partsTitle="Four things the keyboard does"
+  parts={parts}
+  guide={['Customizable shortcuts guide', '/docs/guides/customizable-shortcuts/']}
+  uses={['rebindable-keys', 'shortcut-recorder', 'conflict-checks', 'input-guard']}
+>
+  <Fragment slot="bar">
+    <span class="mail-bar-name">Notes · Keyboard shortcuts</span>
+    <span></span>
+    <span class="mail-bar-context">context <code data-set-context>preview</code></span>
+  </Fragment>
+</ExamplePage>
+
+<script src="../../scripts/examples/settings-page.ts"></script>

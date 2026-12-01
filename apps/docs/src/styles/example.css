@@ -709,3 +709,193 @@
   background: var(--yellow);
   color: #000000;
 }
+
+/* ---------- Notes, the settings ---------- */
+
+.set {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  height: 100%;
+  background: var(--bg-2);
+  font-size: 0.875rem;
+}
+
+.set-table,
+.set-try {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.set-table {
+  border-right: var(--border) solid var(--line-soft);
+}
+
+.set-head,
+.set-row,
+.set-foot {
+  display: grid;
+  /*
+   * The same columns in every row: keys in a fixed column (three keycaps fit), buttons after it,
+   * and the name gets the rest, never less than 6rem.
+   */
+  grid-template-columns: minmax(6rem, 1fr) 6.5rem auto;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0 0.75rem;
+}
+
+.set-head {
+  height: 2.5rem;
+  border-bottom: var(--border) solid var(--line-soft);
+  color: var(--fg-2);
+  font: 500 0.75rem var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.set-try .set-head {
+  grid-template-columns: 1fr;
+}
+
+.set-table ol {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden auto;
+  list-style: none;
+}
+
+/* Every row the same height; a problem adds a line under its row. */
+.set-row {
+  min-height: 2.75rem;
+  border-left: 4px solid transparent;
+}
+
+.set-row[data-cursor] {
+  border-left-color: var(--red);
+  background: var(--bg-3);
+}
+
+.set-row[data-recording] .set-keys {
+  color: var(--yellow);
+}
+
+.set-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.set-name small {
+  color: var(--fg-2);
+}
+
+/* A changed shortcut: a cobalt mark before its name. */
+.set-row[data-customized] .set-name::before {
+  content: '';
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.4rem;
+  background: var(--cobalt);
+}
+
+.set-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.set-keys em {
+  color: var(--fg-2);
+}
+
+.set-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 3.25rem);
+  gap: 0.25rem;
+}
+
+.set-button {
+  height: 1.75rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--fg);
+  font: 500 0.75rem var(--font);
+  cursor: pointer;
+}
+
+.set-button:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.set-problem {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.5rem;
+  padding: 0.4rem 0.6rem;
+  background: var(--red);
+  color: var(--on-red);
+}
+
+.set-problem .set-button {
+  border-color: currentColor;
+  color: inherit;
+}
+
+.set-foot {
+  grid-template-columns: auto 1fr;
+  height: 2.75rem;
+  border-top: var(--border) solid var(--line-soft);
+  color: var(--fg-2);
+}
+
+.set-try textarea {
+  height: 6rem;
+  margin: 0.75rem;
+  padding: 0.5rem;
+  border: var(--border) solid var(--line-soft);
+  background: var(--bg);
+  color: var(--fg);
+  font: 0.875rem var(--mono);
+  resize: none;
+}
+
+.set-try textarea:focus {
+  outline: none;
+  border-color: var(--cobalt);
+}
+
+.set-log {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0.75rem;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.set-log li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.25rem;
+}
+
+.set-log li[data-new] {
+  color: var(--cobalt);
+  font-weight: 600;
+}
+
+.set-empty {
+  color: var(--fg-2);
+}
