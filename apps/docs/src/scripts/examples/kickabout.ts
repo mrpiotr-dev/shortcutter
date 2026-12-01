@@ -158,21 +158,30 @@ export function createKickabout(
 
   const keys: Shortcutter = createShortcutter({ target: stage, mac });
 
-  // One listener, two moments: `down` starts the charge, `up` kicks with it. `press` (key repeat
-  // while held) is listened to only so preventDefault keeps the page from scrolling.
-  keys.listen(
-    'Space',
-    (_event, { phase }) => {
-      if (phase === 'down') chargeFrom = time;
-      else if (phase === 'up' && chargeFrom !== undefined) humanKick(time - chargeFrom);
-    },
-    {
-      context: 'match',
-      phases: ['down', 'press', 'up'],
-      preventDefault: true,
-      description: 'Pass (tap) or shoot (hold)',
-    },
-  );
+  // The kick: Space going down starts the charge, Space coming up kicks with it. Not a listen():
+  // that matches whole combinations, and a player kicks while running, so Space is held together
+  // with W or an arrow. subscribe() reports every change of the held keys, whatever else is down.
+  let spaceDown = false;
+
+  keys.subscribe((held, event) => {
+    const down = held.includes('space');
+
+    if (down === spaceDown) return;
+    spaceDown = down;
+    if (!keys.contexts.isActive('match')) return;
+    if (down) chargeFrom = time;
+    // A real keyup kicks; keys let go because the pitch lost focus only cancel the charge.
+    else if (event.type === 'keyup' && chargeFrom !== undefined) humanKick(time - chargeFrom);
+    else chargeFrom = undefined;
+  });
+
+  // Listed for the help screen, and so Space never scrolls or clicks: the kick itself is above.
+  keys.listen('Space', () => {}, {
+    context: 'match',
+    phases: ['down', 'press'],
+    preventDefault: true,
+    description: 'Pass (tap) or shoot (hold)',
+  });
 
   // Play and quit belong to the page: it opens the game's dialog first and closes it after.
   const play = () => options.onPlay();

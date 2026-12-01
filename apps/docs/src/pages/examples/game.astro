@@ -29,16 +29,20 @@ function frame() {
 }`,
   },
   {
-    title: 'Kicking: down, then up',
-    text: 'One listener for two moments of the same key: Space going down starts the charge, Space coming up kicks. A tap passes, a long press shoots harder.',
-    code: `keys.listen('Space', (event, { phase }) => {
-  if (phase === 'down') chargeFrom = now();
-  if (phase === 'up') kick(now() - chargeFrom);
-}, {
-  context: 'match',
-  phases: ['down', 'press', 'up'],
-  preventDefault: true,
-  description: 'Pass (tap) or shoot (hold)',
+    title: 'Kicking while running: Space down, then up',
+    text: 'The player kicks while running, so Space is held together with W or an arrow. subscribe() reports every change of the held keys, whatever else is down: Space going down starts the charge, coming up kicks.',
+    code: `let spaceDown = false;
+
+keys.subscribe((held, event) => {
+  const down = held.includes('space');
+
+  if (down === spaceDown) return;
+  spaceDown = down;
+  if (down) chargeFrom = now();
+  // Let go because the pitch lost focus: no kick.
+  else if (event.type === 'keyup') {
+    kick(now() - chargeFrom);
+  }
 });`,
   },
   {
