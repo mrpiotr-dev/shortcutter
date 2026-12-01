@@ -1,10 +1,11 @@
 // Ascent: a platform climber on the keyboard, the Game example (/examples/game/).
 //
-// Run with momentum, jump from floor to floor, bounce off the walls, and keep ahead of the screen
-// once it starts to rise. A demo climbs by itself until someone plays. What shortcutter does here:
+// Run flat out, bounce off the walls, jump: the faster the run, the higher the jump, by the square.
+// Keep ahead of the screen as it rises faster. A demo climbs by itself (looking ahead, like a good
+// player) until someone plays. What shortcutter does here:
 // - running reads the held keys every frame (isPressed), on physical keys, so A and D work on AZERTY;
-// - jumping happens while an arrow is held, so it watches the held keys with subscribe(): Space
-//   down jumps, Space up early cuts the jump short;
+// - jumping happens while an arrow is held, so it watches the held keys with subscribe(): the
+//   moment Space joins them, the climber jumps;
 // - demo, playing, paused and game over are contexts, each with its own keys;
 // - the instance listens on the game only, and lets go of every key when it loses focus.
 
@@ -13,40 +14,49 @@ import { mac } from '../keycaps';
 
 /* ---------- The tower, in metres-ish units; y goes up ---------- */
 
-const W = 40; // wall to wall
+const W = 30; // wall to wall: crossed in under a second at full speed
 const VIEW = 30; // visible height
 const GAP = 5; // between floors
-const SIZE = 1.6; // the climber, a square
+const SIZE = 2; // the climber, a square
 
+// Movement follows the genre's classic ratios (from 50 ticks a second and 80 px floors, in metres):
+// a jump is twice as fast as the run, so full speed jumps four times as high as standing still, and
+// nothing on the way (landing, walls) takes the speed away. Perfectly chained, it outclimbs the
+// screen for ever.
 const STEP = 1 / 60;
-const GRAVITY = 70;
-const LIFT = 0.4; // while rising, speed weakens gravity by up to this much, at MAX_SPEED
-const RUN_ACCEL = 70;
-const AIR_ACCEL = 45;
-const FRICTION = 55;
-const MAX_RUN = 26;
-const MAX_SPEED = 32; // wall kicks carry past running speed, up to this
-const OVERSPEED_DECAY = 6; // on the ground, speed above running speed fades this slowly
-const JUMP = 32; // standing jump: 32² / (2 × 70) ≈ 7.3, about one and a half floors
-const SPEED_JUMP = 0.6; // extra jump speed per unit of run speed: a full-speed jump clears floors
-const CUT = 0.45; // letting go of jump while rising keeps this much of the speed
-const BOUNCE = 0.95; // speed kept when bouncing off a wall
-const WALL_GRACE = 0.25; // after a wall hit, the key still pointing at it is ignored this long
-const KICK_SPEED = 1.1; // a wall kick adds this much to the speed
+const TICK = 50; // the original's ticks per second, for its per-tick factors
+const GRAVITY = 125;
+const RUN_ACCEL = 47; // about 0.8 s from standing to full speed
+const MAX_RUN = 38;
+const STOP = 0.9; // no key held: speed × this every tick, stopping in about 0.2 s
+const TURN = 0.7; // the other way held: speed × this every tick, a hard brake
+const JUMP = 38; // the least a jump gets: 38² / (2 × 125) ≈ 5.8, just over a floor
+const JUMP_PER_SPEED = 2; // a jump goes up twice as fast as the run: 4 floors and more at full speed
+const BOUNCE = 0.9; // speed kept when bouncing off a wall
+const WALL_JUMP = 0.8; // jumping while pushing into a wall kicks off it at this share of full speed
+const WALL_GRACE = 0.12; // after a wall hit, the key still pointing at it is ignored this long
 const BUFFER = 0.12; // a jump pressed this long before landing still jumps
 const COYOTE = 0.08; // and one pressed this long after running off an edge
 const SCROLL_FROM = 5; // the screen starts rising once this floor is reached
-const SCROLL_START = 1; // its first speed, units per second
-const SCROLL_STEP = 0.5; // and how much faster every SCROLL_EVERY seconds
+const SCROLL_START = 1.6; // its first speed, metres per second
+const SCROLL_STEP = 3.1; // and how much faster every SCROLL_EVERY seconds
 const SCROLL_EVERY = 30;
-const SCROLL_MAX = 7;
-const FOLLOW = 0.4; // the camera keeps the climber this far up the view
+const SCROLL_MAX = 15.6;
+const FOLLOW = 0.5; // the camera keeps the highest floor landed on this far up the view
+const HEADROOM = 2; // and the climber at least this far below the top of the screen
 const MARGIN = 2; // how far below the screen's edge the climber may drop before it ends
-const COMBO_TIME = 2.5; // seconds on the ground before a combo ends
-const WALL_WINDOW = 0.15; // a jump this close to hitting a wall is a wall kick
-const WALL_KICK = 10; // the wall kick's extra upward speed
-const SPIN_SPEED = 18; // a jump this fast (or any combo jump) spins
-const SPIN_RATE = 2.2 * Math.PI; // radians per second while spinning
+const COMBO_TIME = 2; // seconds to land the next combo jump
+const SPIN_JUMP = 60; // a jump at least this fast (about 3 floors and up) spins
+const SPIN_RATE = 2.4 * Math.PI; // radians per second while spinning
+/** Words for a finished combo, by the floors it covered. */
+const PRAISE: [number, string][] = [
+  [80, 'Out of this world'],
+  [55, 'Legendary'],
+  [35, 'Unreal'],
+  [20, 'Superb'],
+  [10, 'Smooth'],
+  [4, 'Nice'],
+];
 
 /** Stardust: small squares in the site's colours, fading as they fall. */
 type Particle = {
@@ -105,7 +115,6 @@ export function createAscent(
   let jumpFrom = 0; // floor a jump started from
   let jumpQueued = -1; // seconds left on a buffered jump, or below zero
   let sinceGround = 0; // seconds since standing on a floor, for coyote time
-  let rising = false; // the jump key is still down from this jump
   let over = 0; // seconds since the game ended
   let time = 0;
 
@@ -113,11 +122,11 @@ export function createAscent(
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let particles: Particle[] = [];
   let popups: Popup[] = [];
-  let wallTime = 0; // seconds left to turn a wall hit into a wall kick
   let wallGrace = 0; // seconds left of ignoring the key that still points at the wall
   let spin = 0; // the climber's angle
   let spinning = false;
   let squash = 0; // seconds left of the landing squash
+  let runDir = 1; // the demo's running direction, reversed at each wall
   let shake = 0; // seconds left of the screen shake
 
   /* ---------- Floors: generated as the camera climbs ---------- */
@@ -125,9 +134,12 @@ export function createAscent(
   function floorAt(n: number): Floor {
     while (floors.length <= n) {
       const k = floors.length;
-      // Every 25th floor spans the tower; the others narrow as you climb.
-      const width = k % 25 === 0 ? W : clamp(26 - k * 0.05 + rand(-3, 3), 10, 30);
-      const x0 = width === W ? 0 : rand(1, W - 1 - width);
+      // Every 50th floor spans the tower; the others narrow as you climb: 10–20 m for the first 50
+      // floors, to learn on, then from 6–15 m down to 2–4 m.
+      const most = k < 50 ? 20 : clamp(15 - k / 60, 4, 15);
+      const least = k < 50 ? 10 : clamp(6 - k / 150, 2, 6);
+      const width = k % 50 === 0 ? W : rand(least, most);
+      const x0 = width === W ? 0 : rand(0, W - width);
 
       floors.push({ n: k, y: k * GAP, x0, x1: x0 + width });
     }
@@ -146,13 +158,12 @@ export function createAscent(
     combo = { jumps: 0, floors: 0 };
     comboLeft = 0;
     jumpQueued = -1;
-    rising = false;
     over = 0;
+    runDir = 1;
     particles = [];
     popups = [];
     spin = 0;
     spinning = false;
-    wallTime = 0;
     wallGrace = 0;
   }
 
@@ -188,11 +199,11 @@ export function createAscent(
     ...stay,
     context: 'playing',
     phases: ['down', 'press'],
-    description: 'Jump: hold for full height, faster runs jump higher',
+    description: 'Jump: the faster the run, the higher',
   });
 
   // Jumping while running: listen() matches whole combinations, and → + Space is not Space. So the
-  // jump watches the held keys with subscribe(), whatever else is down: down jumps, up cuts it short.
+  // jump watches the held keys with subscribe(), whatever else is down: Space going down jumps.
   const JUMP_KEYS = ['space', 'arrowup', 'w'];
   let jumpHeld = false;
 
@@ -203,7 +214,6 @@ export function createAscent(
     jumpHeld = down;
     if (mode !== 'playing') return;
     if (down) jumpQueued = BUFFER;
-    else cutJump();
   });
 
   /** Left and right from the held keys: -1, 0 or 1. */
@@ -248,33 +258,27 @@ export function createAscent(
 
   /* ---------- Jumping ---------- */
 
-  function jump(): void {
-    // Jumping as the climber hits a wall turns the run into height: a wall kick.
-    const kick = wallTime > 0;
+  function jump(pushing = 0): void {
+    // Pushing into a wall from the floor: kick off it, away from the wall and fast. Holding one
+    // way and pressing jump bounces from wall to wall, so a first try already climbs.
+    const atWall = pushing > 0 ? me.x >= W - SIZE - 0.05 : pushing < 0 && me.x <= 0.05;
 
-    if (kick) me.vx = clamp(me.vx * KICK_SPEED, -MAX_SPEED, MAX_SPEED);
-
-    me.vy = JUMP + Math.abs(me.vx) * SPEED_JUMP + (kick ? WALL_KICK : 0);
+    if (me.ground && atWall) {
+      me.vx = -pushing * MAX_RUN * WALL_JUMP;
+      runDir = -pushing;
+      // The key still pushing at the wall waits a little, so the kick carries out over the floors.
+      wallGrace = 0.3;
+      dust(pushing > 0 ? W : 0, me.y + SIZE / 2, 14, 9);
+    }
+    // Twice the run's speed, upward: the faster the run, the higher, by the square.
+    me.vy = Math.max(JUMP, JUMP_PER_SPEED * Math.abs(me.vx));
     jumpFrom = me.ground?.n ?? jumpFrom;
     me.ground = undefined;
     sinceGround = COYOTE; // no second jump from coyote time
     jumpQueued = -1;
-    rising = true;
-    // Fast jumps and jumps inside a combo spin, in the direction of the run.
-    spinning = kick || Math.abs(me.vx) > SPIN_SPEED || combo.jumps > 0;
+    // Big jumps and jumps inside a combo spin, in the direction of the run.
+    spinning = me.vy >= SPIN_JUMP || combo.jumps > 0;
     dust(me.x + SIZE / 2, me.y, 6, 4);
-    if (kick) {
-      wallTime = 0;
-      const wall = me.x < W / 2 ? 0 : W;
-
-      popup('Wall kick', wall + (wall ? -6 : 6), me.y + SIZE + 1, false);
-      dust(wall, me.y + SIZE / 2, 16, 9);
-    }
-  }
-
-  function cutJump(): void {
-    if (rising && me.vy > 0) me.vy *= CUT;
-    rising = false;
   }
 
   function land(floor: Floor): void {
@@ -282,7 +286,6 @@ export function createAscent(
     me.vy = 0;
     me.ground = floor;
     sinceGround = 0;
-    rising = false;
 
     const climbed = floor.n - jumpFrom;
 
@@ -298,7 +301,7 @@ export function createAscent(
     if (floor.n > best) {
       best = floor.n;
       // A milestone floor: a burst across it.
-      if (floor.n % 25 === 0 && floor.n > 0) {
+      if (floor.n % 50 === 0 && floor.n > 0) {
         for (let x = 2; x < W; x += 4) dust(x, floor.y, 3, 8);
         popup(`Floor ${floor.n}`, W / 2, floor.y + 3, true);
       }
@@ -361,8 +364,11 @@ export function createAscent(
       const points = combo.floors * combo.floors;
 
       bonus += points;
-      popup(`Combo ×${combo.jumps} · +${points}`, me.x + SIZE / 2, me.y + SIZE + 3, true);
-      dust(me.x + SIZE / 2, me.y + SIZE, 24, 12);
+      const word = PRAISE.find(([floors]) => combo.floors >= floors)?.[1] ?? 'Combo';
+
+      popup(`${word}! ×${combo.jumps} · +${points}`, W / 2, me.y + SIZE + 4, true);
+      dust(me.x + SIZE / 2, me.y + SIZE, 24 + combo.floors, 14);
+      shake = Math.max(shake, combo.floors >= 20 ? 0.3 : 0);
     }
     combo = { jumps: 0, floors: 0 };
     comboLeft = 0;
@@ -371,41 +377,82 @@ export function createAscent(
   /* ---------- The demo climber ---------- */
 
   /**
-   * Where to run and when to jump for the next floor up. Under it: from the middle of the part both
-   * floors share. Off to the side: a running jump from the edge, carrying the speed across.
+   * Where the climber comes down if `dir` is held from now on (turning at each wall, like a good
+   * player), jumping first if `jumpNow`: the floor landed on, or -1 for off the bottom of the screen.
+   * The same movement as step(), without its effects.
+   */
+  function landing(dir: number, jumpNow: boolean): number {
+    if (me.ground && !jumpNow) return me.ground.n;
+    let { x, y, vx, vy } = me;
+    let held = dir;
+    let bottom = camera;
+
+    if (jumpNow) vy = Math.max(JUMP, JUMP_PER_SPEED * Math.abs(vx));
+    for (let i = 0; i < 240; i++) {
+      const ticks = STEP * TICK;
+      const before = y;
+
+      if (held && Math.sign(vx) === -held) vx *= TURN ** ticks;
+      if (held) vx = clamp(vx + held * RUN_ACCEL * STEP, -MAX_RUN, MAX_RUN);
+      else vx *= STOP ** ticks;
+      x += vx * STEP;
+      if (x < 0 || x > W - SIZE) {
+        x = clamp(x, 0, W - SIZE);
+        vx = -vx * BOUNCE;
+        held = -held;
+      }
+      vy -= GRAVITY * STEP;
+      y += vy * STEP;
+      bottom += scroll * STEP;
+      if (vy <= 0) {
+        const n = Math.floor(before / GAP);
+        const floor = n >= 0 ? floorAt(n) : undefined;
+
+        if (floor && before >= floor.y && y <= floor.y && x + SIZE > floor.x0 && x < floor.x1) {
+          return n;
+        }
+      }
+      if (y + SIZE < bottom - MARGIN) return -1;
+    }
+    return -1;
+  }
+
+  /** The held direction, of left, right and none, whose fall ends highest; the run's way on ties. */
+  function bestDir(jumpNow: boolean): { dir: number; floor: number } {
+    let best = { dir: runDir, floor: landing(runDir, jumpNow) };
+
+    for (const dir of [-runDir, 0]) {
+      const floor = landing(dir, jumpNow);
+
+      if (floor > best.floor) best = { dir, floor };
+    }
+    return best;
+  }
+
+  /**
+   * The way a good player climbs: run flat out and turn at the walls, jump once it lands two floors
+   * up or more (or the floor is running out), and in the air hold whichever way comes down highest.
    */
   function plan(): { dir: number; jump: boolean } {
-    const here = me.ground;
-    const target = floorAt((here?.n ?? jumpFrom) + 1);
+    if (!me.ground) return { dir: bestDir(false).dir, jump: false };
 
-    if (!here) {
-      // In the air: steer for the middle of the floor ahead.
-      const dx = (target.x0 + target.x1) / 2 - SIZE / 2 - me.x;
+    const here = me.ground.n;
+    const leap = bestDir(true);
+    const toEdge = runDir > 0 ? me.ground.x1 - (me.x + SIZE) : me.x - me.ground.x0;
 
-      return { dir: Math.abs(dx) > 0.8 ? Math.sign(dx) : 0, jump: false };
+    if (leap.floor >= here + 2 || (leap.floor > here && (Math.abs(me.vx) > 30 || toEdge < 1))) {
+      return { dir: leap.dir, jump: true };
     }
-
-    const left = Math.max(here.x0, target.x0);
-    const right = Math.min(here.x1, target.x1);
-
-    if (right - left > SIZE + 1) {
-      const dx = (left + right) / 2 - SIZE / 2 - me.x;
-      const dir = Math.abs(dx) > 0.8 ? Math.sign(dx) : 0;
-
-      return { dir, jump: Math.abs(dx) < 2 };
-    }
-
-    const dir = Math.sign((target.x0 + target.x1) / 2 - (me.x + SIZE / 2)) || 1;
-    const toEdge = dir > 0 ? here.x1 - (me.x + SIZE) : me.x - here.x0;
-
-    return { dir, jump: toEdge < 1.2 };
+    // Nothing good yet: keep building speed on this floor, turning back before its edge.
+    if (toEdge < 1) runDir = -runDir;
+    return { dir: runDir, jump: false };
   }
 
   /** The demo climber: the plan, missing a jump now and then, like anyone. */
   function demoInput(): { dir: number; jump: boolean } {
     const next = plan();
 
-    return { dir: next.dir, jump: next.jump && Math.random() < 0.6 };
+    return { dir: next.dir, jump: next.jump && Math.random() < 0.85 };
   }
 
   /* ---------- One step of the simulation ---------- */
@@ -435,40 +482,30 @@ export function createAscent(
     wallGrace = Math.max(0, wallGrace - dt);
     if (wallGrace > 0 && dir && Math.sign(me.vx) === -dir) dir = 0;
 
-    // Running: accelerate toward the held direction, up to running speed. Speed above running
-    // speed (from wall kicks) fades slowly on the ground.
-    const speed = Math.abs(me.vx);
-    const accel = me.ground ? RUN_ACCEL : AIR_ACCEL;
+    // Running, the same on the ground and in the air: the other way held brakes hard, a direction
+    // speeds up toward full speed, no key stops quickly. Landing never takes speed away.
+    const ticks = dt * TICK;
 
-    if (dir) {
-      const limit = Math.max(MAX_RUN, speed);
-
-      me.vx = clamp(me.vx + dir * accel * dt, -limit, limit);
-    } else if (me.ground && wallGrace === 0) {
-      me.vx -= Math.sign(me.vx) * Math.min(speed, FRICTION * dt);
-    }
-    if (me.ground && Math.abs(me.vx) > MAX_RUN) {
-      me.vx -= Math.sign(me.vx) * Math.min(Math.abs(me.vx) - MAX_RUN, OVERSPEED_DECAY * dt);
-    }
+    if (dir && Math.sign(me.vx) === -dir) me.vx *= TURN ** ticks;
+    if (dir) me.vx = clamp(me.vx + dir * RUN_ACCEL * dt, -MAX_RUN, MAX_RUN);
+    else if (wallGrace === 0) me.vx *= STOP ** ticks;
 
     // A buffered jump goes as soon as there is ground (or was, a moment ago).
     sinceGround = me.ground ? 0 : sinceGround + dt;
     if (jumpQueued >= 0) {
-      if (me.ground || sinceGround < COYOTE) jump();
+      if (me.ground || sinceGround < COYOTE) jump(dir);
       else jumpQueued -= dt;
     }
 
-    // Walls: bounce back with most of the speed.
+    // Walls: bounce back with most of the speed. Turning the keys around right away keeps it all.
     me.x += me.vx * dt;
     if (me.x < 0 || me.x > W - SIZE) {
       me.x = clamp(me.x, 0, W - SIZE);
-      // A real hit, not a nudge, opens the wall kick window; a jump already pressed kicks now.
-      if (Math.abs(me.vx) > 8) wallTime = WALL_WINDOW;
       me.vx = -me.vx * BOUNCE;
       wallGrace = WALL_GRACE;
-      if (wallTime > 0 && jumpQueued >= 0 && (me.ground || sinceGround < COYOTE)) jump();
+      runDir = Math.sign(me.vx) || runDir;
+      if (Math.abs(me.vx) > 20) dust(me.x < W / 2 ? 0 : W, me.y + SIZE / 2, 6, 6);
     }
-    wallTime = Math.max(0, wallTime - dt);
 
     // Off the edge of a floor: falling.
     if (me.ground && (me.x + SIZE < me.ground.x0 || me.x > me.ground.x1)) me.ground = undefined;
@@ -476,11 +513,7 @@ export function createAscent(
     if (!me.ground) {
       const before = me.y;
 
-      // Momentum fights gravity: rising fast across the tower, the climber is pulled down less,
-      // so faster jumps go higher and hang longer. Falling always pulls fully, for clean landings.
-      const lift = me.vy > 0 ? LIFT * Math.min(1, Math.abs(me.vx) / MAX_SPEED) : 0;
-
-      me.vy -= GRAVITY * (1 - lift) * dt;
+      me.vy -= GRAVITY * dt;
       me.y += me.vy * dt;
       // Floors are one-way: only landing from above counts.
       if (me.vy <= 0) {
@@ -504,16 +537,24 @@ export function createAscent(
 
     // The camera follows upward. From floor SCROLL_FROM on it also rises by itself: slowly at
     // first, a little faster every SCROLL_EVERY seconds, so the pressure grows with time.
-    const follow = me.y - VIEW * FOLLOW;
+    // It follows the floors landed on, not the height of a jump: after a missed landing the floors
+    // below are still on screen. It only moves for a jump to keep the climber in view.
+    const follow = best * GAP - VIEW * FOLLOW;
 
-    if (follow > camera) camera += (follow - camera) * Math.min(1, dt * 4);
+    if (follow > camera) camera += (follow - camera) * Math.min(1, dt * 3);
+    // A jump never leaves the top of the screen: there, the camera keeps up at once.
+    camera = Math.max(camera, me.y + SIZE + HEADROOM - VIEW);
     if (best >= SCROLL_FROM) {
+      const before = scroll;
+
       climbing += dt;
       scroll = Math.min(
         SCROLL_MAX,
         SCROLL_START + Math.floor(climbing / SCROLL_EVERY) * SCROLL_STEP,
       );
       camera += scroll * dt;
+      // Every speed-up after the first gets a word: the screen is coming.
+      if (before && scroll > before) popup('Faster!', W / 2, camera + VIEW - 4, true);
     }
     floorAt(Math.ceil((camera + VIEW) / GAP) + 1);
 
@@ -645,25 +686,28 @@ export function createAscent(
     ctx.textAlign = 'center';
     for (const p of popups) {
       ctx.globalAlpha = Math.min(1, p.life * 2);
-      ctx.font = `700 ${p.big ? 2 : 1.3}px ui-sans-serif, system-ui, sans-serif`;
+      ctx.font = `700 ${p.big ? 1.7 : 1.2}px ui-sans-serif, system-ui, sans-serif`;
+      // Kept inside the walls, however long the words.
+      const half = ctx.measureText(p.text).width / 2;
+      const x = clamp(p.x, half + 0.5, W - half - 0.5);
       ctx.lineWidth = 0.35;
       ctx.strokeStyle = c.bg;
-      ctx.strokeText(p.text, p.x, -p.y);
+      ctx.strokeText(p.text, x, -p.y);
       ctx.fillStyle = p.big ? c.red : c.ink;
-      ctx.fillText(p.text, p.x, -p.y);
+      ctx.fillText(p.text, x, -p.y);
     }
     ctx.restore();
     ctx.globalAlpha = 1;
 
-    // The combo meter: time left to keep the combo going, top left.
+    // The combo meter: time left to keep the combo going, top right, clear of the floor numbers.
     if (combo.jumps > 0) {
       const top = camera + VIEW - 1.2;
       const width = 10 * (comboLeft / COMBO_TIME);
 
       ctx.fillStyle = c.ink;
-      ctx.fillRect(1, top - 0.8, 10.2, 0.8);
+      ctx.fillRect(W - 11.2, top - 0.8, 10.2, 0.8);
       ctx.fillStyle = c.yellow;
-      ctx.fillRect(1.1, top - 0.7, Math.max(0, width), 0.6);
+      ctx.fillRect(W - 11.1, top - 0.7, Math.max(0, width), 0.6);
     }
   }
 
@@ -735,6 +779,7 @@ export function createAscent(
     }
   }
 
+  // DEBUG-PEEK
   toDemo();
   resize();
 

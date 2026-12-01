@@ -9,7 +9,7 @@ import '../../styles/feature.css';
 import '../../styles/example.css';
 
 const size = coreSize();
-const uses = ['pressed-keys', 'key-phases', 'contexts', 'no-stuck-keys'].map(feature);
+const uses = ['pressed-keys', 'keyboard-layouts', 'contexts', 'no-stuck-keys'].map(feature);
 
 /** How the game reads the keyboard, one technique per panel. Lines fit the column (≤ 58 characters). */
 const parts: { title: string; text: string; code: string }[] = [
@@ -30,8 +30,8 @@ function frame(dt) {
 }`,
   },
   {
-    title: 'Jumping while running: down, then up',
-    text: 'The climber jumps with → held, so Space is part of → + Space. subscribe() reports every change of the held keys, whatever else is down: Space going down jumps, coming up early cuts the jump short.',
+    title: 'Jumping while running: whatever else is held',
+    text: 'The climber jumps with → held, so Space is part of → + Space, never Space alone. subscribe() reports every change of the held keys, whatever else is down: the moment Space joins them, the climber jumps, as high as its speed allows.',
     code: `let jumping = false;
 
 keys.subscribe((held) => {
@@ -39,9 +39,9 @@ keys.subscribe((held) => {
 
   if (down === jumping) return;
   jumping = down;
-  if (down) jump();
-  // Let go early: a lower jump.
-  else if (climber.vy > 0) climber.vy *= 0.45;
+  // Twice the run's speed, upward:
+  // full speed jumps four times as high.
+  if (down) climber.vy = Math.max(JUMP, 2 * speed);
 });`,
   },
   {
@@ -80,8 +80,8 @@ keys.subscribe((pressed) => {
         <p class="eyebrow" data-pagefind-ignore><a href="/#examples">Examples</a> / Game</p>
         <h1 id="example-title">Ascent</h1>
         <p class="lead">
-          Climb a tower floor by floor. Run to build speed, since faster runs jump higher, jump right as
-          you hit a wall to kick off it even higher, and stay ahead of the screen once it starts to rise.
+          Run flat out, bounce off the walls and jump: the faster you run, the higher you fly. Chain big
+          jumps into combos and stay ahead of the screen as it rises faster and faster.
         </p>
       </div>
     </section>

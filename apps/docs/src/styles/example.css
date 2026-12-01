@@ -5,7 +5,8 @@
 
 .climb {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 18rem;
+  /* The tower is square: a fixed column for it, the keys take the rest of the page's width. */
+  grid-template-columns: minmax(0, 36rem) minmax(18rem, 1fr);
   gap: 2rem;
   align-items: start;
 }
@@ -102,11 +103,11 @@
   padding: 1.5rem;
 }
 
-/* The tower is 4:3: as wide as fits the height left after the padding, the bar and the strip. */
+/* The tower is square: as wide as fits the height left after the padding, the bar and the strip. */
 .climb-dialog .climb-main {
   /* Room for the padding, the score bar and the strip under the game; and for the keys column. */
   width: min(
-    calc((100dvh - 2rem - 3rem - 3rem - 3.5rem - 6 * var(--border)) * 4 / 3),
+    calc(100dvh - 2rem - 3rem - 3rem - 3.5rem - 6 * var(--border)),
     calc(100vw - 2rem - 3rem - 2rem - 18rem)
   );
 }
