@@ -961,4 +961,117 @@ describe('createShortcutter', () => {
       expect(handler).not.toHaveBeenCalled();
     });
   });
+
+  describe('exact: false', () => {
+    const run = { phases: ['down', 'press', 'up'], exact: false } as const;
+    const calls = (handler: ReturnType<typeof vi.fn>) =>
+      handler.mock.calls.map(([event, detail]) => `${detail.phase}:${event.type}`);
+
+    it('fires while other keys are held, where an exact shortcut does not', () => {
+      const { sc, kb, handler } = setup();
+      const exact = vi.fn();
+
+      sc.listen('Space', handler, run);
+      sc.listen('Space', exact, { phases: ['down', 'up'] });
+      kb.down('KeyW'); // running
+      kb.down('Space');
+      kb.down('Space', { repeat: true });
+      kb.up('Space');
+      kb.up('KeyW');
+
+      expect(calls(handler)).toEqual(['down:keydown', 'press:keydown', 'up:keyup']);
+      expect(exact).not.toHaveBeenCalled();
+    });
+
+    it('also fires on its own, next to an exact shortcut for the same key', () => {
+      const { sc, kb, handler } = setup();
+      const exact = vi.fn();
+
+      sc.listen('Space', handler, { exact: false });
+      sc.listen('Space', exact);
+      kb.press('Space');
+
+      expect(handler).toHaveBeenCalledOnce();
+      expect(exact).toHaveBeenCalledOnce();
+      expect(handler.mock.calls[0]![1]).toMatchObject({ shortcut: 'space', pattern: 'space' });
+    });
+
+    it('goes down with the last of its keys and up with the first one released', () => {
+      const { sc, kb, handler } = setup();
+
+      sc.listen('Shift+Space', handler, run);
+      kb.down('KeyD');
+      kb.down('Space');
+      expect(calls(handler)).toEqual([]);
+      kb.down('ShiftLeft');
+      kb.down('KeyW'); // another key joins: still held, no new down
+      kb.up('ShiftLeft');
+      kb.down('ShiftLeft'); // back again: a new down
+      expect(calls(handler)).toEqual(['down:keydown', 'up:keyup', 'down:keydown']);
+      expect(handler.mock.calls[0]![1].shortcut).toBe('d+shift+space');
+    });
+
+    it('gets "up" from blur, with the blur event', () => {
+      const { sc, kb, handler } = setup();
+
+      sc.listen('Space', handler, run);
+      kb.down('KeyW');
+      kb.down('Space');
+      kb.blur();
+
+      expect(calls(handler)).toEqual(['down:keydown', 'up:blur']);
+    });
+
+    it('blocks key repeats with preventDefault, without a press handler', () => {
+      const { sc, kb, handler } = setup();
+
+      sc.listen('Space', handler, { exact: false, phases: ['down', 'up'], preventDefault: true });
+      kb.down('KeyW');
+      expect(kb.down('Space').defaultPrevented).toBe(true);
+      expect(kb.down('Space', { repeat: true }).defaultPrevented).toBe(true);
+      expect(kb.down('KeyW', { repeat: true }).defaultPrevented).toBe(false);
+      expect(kb.up('Space').defaultPrevented).toBe(true);
+    });
+
+    it('follows contexts: no down while inactive, no up after leaving it', () => {
+      const { sc, kb, handler } = setup();
+
+      sc.listen('Space', handler, { ...run, context: 'match' });
+      kb.down('Space');
+      kb.up('Space');
+      expect(handler).not.toHaveBeenCalled();
+
+      sc.contexts.activate('match');
+      kb.down('Space');
+      sc.contexts.activate('paused');
+      kb.up('Space');
+      sc.contexts.activate('match');
+      kb.down('Space');
+
+      expect(calls(handler)).toEqual(['down:keydown', 'down:keydown']);
+    });
+
+    it('is removed by its unlisten function and by unlisten() with exact: false', () => {
+      const { sc, kb, handler } = setup();
+      const off = sc.listen('Space', handler, { exact: false });
+
+      expect(sc.shortcuts()).toHaveLength(1);
+      off();
+      sc.listen('KeyJ' as string, handler, { exact: false });
+      sc.unlisten('J');
+      expect(sc.shortcuts()).toHaveLength(1);
+      sc.unlisten('J', { exact: false });
+      kb.press('Space');
+      kb.press('KeyJ');
+
+      expect(handler).not.toHaveBeenCalled();
+      expect(sc.shortcuts()).toEqual([]);
+    });
+
+    it('does not take wildcards', () => {
+      const { sc, handler } = setup();
+
+      expect(() => sc.listen('Arrow*', handler, { exact: false })).toThrow(/wildcards/);
+    });
+  });
 });

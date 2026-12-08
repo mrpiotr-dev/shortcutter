@@ -81,11 +81,21 @@ export type ListenOptions = {
   context?: string;
   /** Phases to run the handler in. Defaults to `'down'`. */
   phases?: Phases;
+  /**
+   * `true` (default): the held keys must be exactly these, so `Space` does not fire while `W` is
+   * held (that is `W+Space`). Right for app shortcuts: releasing Shift from redo must not undo.
+   *
+   * `false`: fires whenever these keys are held, whatever else is held too, for game actions such
+   * as kicking or jumping while running. `down` runs when the last of its keys goes down, `press`
+   * on that key's repeats, `up` when one of its keys is released (also when every key is let go
+   * because the page lost focus: check `event.type`). Wildcards are not supported here yet.
+   */
+  exact?: boolean;
   ignoreInputs?: boolean;
   preventDefault?: boolean;
 };
 
-export type UnlistenOptions = Pick<ListenOptions, 'context' | 'phases'>;
+export type UnlistenOptions = Pick<ListenOptions, 'context' | 'phases' | 'exact'>;
 
 /** A registered shortcut, as listed by `shortcuts()`. */
 export type ShortcutInfo = {

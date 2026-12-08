@@ -106,6 +106,20 @@ describe('react adapter', () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
+  it('passes exact: false through, so the action fires while running', () => {
+    const { shortcutter, kb } = setup();
+    const handler = vi.fn();
+    const App = () => {
+      useShortcut('Space', handler, { exact: false });
+      return null;
+    };
+
+    render(createElement(ShortcutterProvider, { shortcutter }, createElement(App)));
+    kb.down('KeyW');
+    kb.down('Space');
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
   it('registers the description for shortcuts()', () => {
     const { shortcutter } = setup();
     const App = () => {
