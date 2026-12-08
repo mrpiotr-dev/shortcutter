@@ -6,6 +6,10 @@ import type { ShortcutString } from './shortcut-types';
  * - `press`: the shortcut is held and the system repeats the key;
  * - `up`: the shortcut stopped being pressed (a key was released, another key joined, or the page lost
  *   focus, was left or was hidden).
+ *
+ * A shortcut another key interrupted goes `down` again when that key is released while it is still
+ * held (Space, Shift pressed and released: Space comes back). With `preventDefault`, a shortcut's key
+ * repeats are blocked as well, also without a `press` handler.
  */
 export type Phase = 'down' | 'press' | 'up';
 

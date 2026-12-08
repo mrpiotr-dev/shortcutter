@@ -136,6 +136,8 @@ shortcutter.listen('Alt', (_event, { phase }) => toggleHints(phase === 'down'), 
 });
 ```
 
+A held shortcut that another key interrupted comes back: hold <kbd>Space</kbd>, press and release <kbd>Shift</kbd>, and Space goes `'down'` again. With `preventDefault`, its key repeats are blocked too, so a held Space never scrolls the page, also without a `'press'` handler.
+
 ## Contexts
 
 Every shortcut belongs to a context (`'default'` unless you pass one). Only shortcuts in active contexts run.
@@ -324,7 +326,7 @@ For help and settings screens, the adapters also keep `shortcuts()`, a keymap's 
 | `setActiveContext(name)` / `getActiveContext()`        | `contexts.activate(...names)` / `contexts.active()`             |
 | listeners removed on `unload`                          | `destroy()` or `signal`                                         |
 
-Also new: shortcuts are ignored while typing in inputs, `'down'` no longer fires again for keys left after a release, and stuck keys after <kbd>⌘</kbd> on macOS are fixed.
+Also new: shortcuts are ignored while typing in inputs, `'down'` no longer fires again for keys left after a release (only for a shortcut another key interrupted), and stuck keys after <kbd>⌘</kbd> on macOS are fixed.
 
 ## Versioning
 

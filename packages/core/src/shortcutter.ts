@@ -95,10 +95,17 @@ export function createShortcutter(options: ShortcutterOptions = {}): Shortcutter
   const pressed = new Set<string>();
   /**
    * The combination that got `down` and has not had its `up` yet, or `''`. Only it gets `press` and
-   * `up`: keys left held after another one is released are not pressed down again, so they end
-   * without a second `up`.
+   * `up`, once.
    */
   let current = '';
+  /** Whether `current`'s `down` ran a handler with `preventDefault`: its key repeats are blocked too. */
+  let blocked = false;
+  /**
+   * Combinations another key interrupted while they were held (Space, then Shift joined). Releasing
+   * that key brings the combination back with a new `down`; keys left after any other release
+   * (Control lifted before K) do not start anything.
+   */
+  let interrupted: string[] = [];
   /** `event.code` → the name it was pressed as, so its keyup releases the same name. */
   const names = new Map<string, string>();
   /** `match: 'key'`: the letter each physical key printed last time, for presses that print none. */
@@ -127,7 +134,26 @@ export function createShortcutter(options: ShortcutterOptions = {}): Shortcutter
     const keys = current;
 
     current = '';
+    blocked = false;
     dispatch(keys, 'up', event);
+  }
+
+  /** Starts a combination with `down`. */
+  function start(keys: string, event: KeyboardEvent | Event): void {
+    current = keys;
+    dispatch(keys, 'down', event);
+  }
+
+  /** After a release: the keys still held come back if another key had interrupted them. */
+  function resume(event: KeyboardEvent | Event): void {
+    const keys = combination(pressed);
+    const index = interrupted.lastIndexOf(keys);
+
+    if (!pressed.size) interrupted = [];
+    else if (index >= 0) {
+      interrupted.length = index;
+      if ([...pressed].some((key) => !isModifier(key))) start(keys, event);
+    }
   }
 
   /** Ends the current combination if the held keys changed under it (e.g. a lost keyup). */
@@ -145,7 +171,11 @@ export function createShortcutter(options: ShortcutterOptions = {}): Shortcutter
 
     const run = (binding: Binding, context: string) => {
       if (typing && binding.ignoreInputs) return;
-      if (binding.preventDefault) event.preventDefault();
+      if (binding.preventDefault) {
+        event.preventDefault();
+        // A held key the page took over stays taken: its repeats are blocked, press handler or not.
+        if (phase === 'down') blocked = true;
+      }
 
       const { pattern, description } = binding.registration;
 
@@ -247,8 +277,13 @@ export function createShortcutter(options: ShortcutterOptions = {}): Shortcutter
     if (pressed.has(key)) {
       notify(before, event);
       releaseIfChanged(event);
+      if (!current) {
+        resume(event);
+        return;
+      }
       // Key repeat: only for the combination that went down.
-      if (current) dispatch(current, 'press', event);
+      dispatch(current, 'press', event);
+      if (blocked) event.preventDefault();
       return;
     }
 
@@ -256,9 +291,9 @@ export function createShortcutter(options: ShortcutterOptions = {}): Shortcutter
     names.set(event.code, key);
     notify(before, event);
     // Another key joined: the combination before it ends, the new one goes down.
+    if (current) interrupted.push(current);
     release(event);
-    current = combination(pressed);
-    dispatch(current, 'down', event);
+    start(combination(pressed), event);
   }
 
   function onKeyUp(event: KeyboardEvent): void {
@@ -285,6 +320,7 @@ export function createShortcutter(options: ShortcutterOptions = {}): Shortcutter
     forget();
     notify(before, event);
     release(event);
+    resume(event);
   }
 
   /**
@@ -298,6 +334,7 @@ export function createShortcutter(options: ShortcutterOptions = {}): Shortcutter
 
     pressed.clear();
     names.clear();
+    interrupted = [];
     notify(previous, event);
     release(event);
   }
