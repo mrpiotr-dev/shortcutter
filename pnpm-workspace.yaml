@@ -16,7 +16,7 @@ catalog:
   vite: npm:@voidzero-dev/vite-plus-core@1.6.0
   vite-plus: 1.6.0
   '@astrojs/react': ^7.1.9
-  '@astrojs/solid-js': ^7.1.6
+  '@astrojs/solid-js': ^8.0.1
   '@astrojs/starlight': ^0.43.2
   '@astrojs/svelte': ^9.1.6
   '@astrojs/vue': ^7.1.6
