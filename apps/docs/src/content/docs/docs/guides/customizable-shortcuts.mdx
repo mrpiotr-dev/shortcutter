@@ -15,6 +15,7 @@ Apps that do not import them do not ship them.
 ```ts
 import { createShortcutter } from 'shortcutter';
 import { createKeymap } from 'shortcutter/keymap';
+import { fromLocalStorage, persistKeymap } from 'shortcutter/storage';
 
 const shortcutter = createShortcutter({ match: 'key' });
 
@@ -26,8 +27,10 @@ const keymap = createKeymap(
     bold: { keys: 'ControlOrMeta+B', description: 'Bold', context: 'editor', run: toggleBold },
     focusSearch: { keys: 'Slash', description: 'Focus search', run: focusSearch },
   },
-  { overrides: JSON.parse(localStorage.getItem('shortcuts') ?? '{}') },
 );
+
+// The user's changes from last time, and every change from now on (see Save and restore).
+persistKeymap(keymap, fromLocalStorage('my-app:shortcuts'));
 ```
 
 Each command is registered on the shortcutter like a `listen()` call, with the same options (`context`, `phases`, `preventDefault`, `ignoreInputs`, `description`), so help screens built from `shortcuts()` list them too. A command can have several shortcuts, or none (`keys: []`) until the user adds one.
@@ -52,8 +55,7 @@ async function change(id: 'undo' | 'palette' | 'bold' | 'focusSearch') {
     // error.conflicts: [{ shortcut, context, command?, description? }]
     if (await confirmReplace(error.conflicts)) keymap.remap(id, shortcut, { force: true });
   }
-
-  localStorage.setItem('shortcuts', JSON.stringify(keymap.overrides()));
+  // Saved by persistKeymap: nothing to do here.
 }
 ```
 
@@ -74,11 +76,37 @@ createKeymap(shortcutter, commands, {
 
 ## Save and restore
 
-`overrides()` returns only what the user changed: the new shortcuts per command, and `[]` for a disabled command. It is plain JSON, so store it wherever your settings live: `localStorage`, IndexedDB or your server. Pass it back as `overrides` when the app starts. Commands that no longer exist are ignored, so old saved settings do not break a new version.
+`overrides()` returns only what the user changed: the new shortcuts per command, and `[]` for a disabled command. It is plain JSON:
 
 ```json
 { "palette": ["ControlOrMeta+Shift+P"], "focusSearch": [] }
 ```
+
+`shortcutter/storage` keeps it for you. `persistKeymap()` loads the saved overrides when the app starts, saves after every change and follows changes made in another tab:
+
+```ts
+import { fromIndexedDB, fromLocalStorage, fromURL, persistKeymap } from 'shortcutter/storage';
+
+// In this browser. Synchronous: the saved shortcuts apply before the first key press.
+persistKeymap(keymap, fromLocalStorage('my-app:shortcuts'));
+
+// In IndexedDB, for apps that keep their settings there.
+persistKeymap(keymap, fromIndexedDB({ database: 'my-app', key: 'shortcuts' }));
+
+// On your server, so they follow the user to every device: GET loads, PUT saves.
+const saved = persistKeymap(keymap, fromURL('/api/settings/shortcuts', {
+  init: { credentials: 'include' },
+}));
+await saved.ready; // loaded and applied
+```
+
+- **Bad data is skipped, not thrown.** A saved shortcut that `remap()` rejects (a character such as `Control+/`, another library's name such as `mod+K`) is left out and reported to `onError`; the rest still apply. Other key names are not checked: a misspelled one such as `Escpe` applies, but never fires. Commands that are gone are ignored. Data that is not overrides at all is ignored.
+- **The user's change wins.** A change made before a slow storage has loaded, or not saved yet when another tab saves, is kept on top of the saved ones, and saved with them.
+- **A failed save is not lost.** It is reported to `onError`, and the change is saved with the next one, or when you call `flush()`.
+- **Slow storages are debounced.** IndexedDB and `fromURL` save once after a burst of changes (`debounce`, 400 ms by default); `flush()` saves at once, for example before the page is left. `stop()` stops saving and watching.
+- **Any storage works:** pass an object with `load()` and `save(overrides)` (either may return a promise), and optionally `watch(listener)` for changes made elsewhere.
+
+`shortcutter/storage` is an optional entry: apps that do not import it do not ship it. You can also store `overrides()` yourself and pass it back as the `overrides` option of `createKeymap()`.
 
 ## The settings screen
 
