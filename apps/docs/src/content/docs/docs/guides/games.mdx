@@ -68,18 +68,28 @@ Keys follow `KeyboardEvent.code`, the **physical** position, by default. `W`, `A
 
 ## One-off actions
 
-Jump, pause or interact are actions, so they are regular shortcuts. Phases help with hold-to-charge:
+Jump, kick, pause or interact are actions, so they are listeners. A player does them while running, though: holding <kbd>W</kbd> and pressing <kbd>Space</kbd> is the combination `W+Space`, which a plain `listen('Space', …)` does not match. Add `exact: false` to actions the player uses while moving, so they fire whatever else is held:
 
 ```ts
 keys.listen('Escape', togglePause, { description: 'Pause' });
-keys.listen('E', interact, { description: 'Interact' });
+
+// While running too: Space fires with W, Shift or arrows held.
+keys.listen('E', interact, { exact: false, description: 'Interact' });
 
 // Charge while Space is held, release to jump.
-keys.listen('Space', (_event, { phase }) => (phase === 'down' ? startCharge() : jump()), {
+keys.listen('Space', (event, { phase }) => {
+  if (phase === 'down') startCharge();
+  // Let go because the game lost focus: no jump.
+  else if (event.type === 'keyup') jump();
+  else cancelCharge();
+}, {
   phases: ['down', 'up'],
-  preventDefault: true, // no page scroll
+  exact: false,
+  preventDefault: true, // no page scroll, key repeats included
 });
 ```
+
+`down` runs when the last of the action's keys goes down, `up` when one of them is released, or when every key is let go because the game lost focus (then `event.type` is `blur`, `pagehide` or `visibilitychange`). Keep the default, exact matching, for app shortcuts: there, releasing <kbd>Shift</kbd> from redo must not undo.
 
 ## Keep it to the game
 

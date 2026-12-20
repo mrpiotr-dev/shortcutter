@@ -34,8 +34,9 @@ export type PersistOptions = {
    */
   debounce?: number;
   /**
-   * Called when loading or saving fails, or when a saved shortcut cannot be applied any more
-   * (`id` is then the command's). The other overrides still apply. Defaults to `console.warn`.
+   * Called when loading or saving fails, or when a saved shortcut cannot be applied (`id` is
+   * then the command's). The other overrides still apply. A change that could not be saved is saved
+   * with the next one, or at `flush()`. Defaults to `console.warn`.
    */
   onError?: (error: unknown, id?: string) => void;
 };
@@ -43,7 +44,7 @@ export type PersistOptions = {
 export type Persistence = {
   /** Resolves once the saved overrides were loaded and applied. Never rejects. */
   ready: Promise<void>;
-  /** Saves a pending change now. */
+  /** Saves a pending change now, also one whose last save failed. */
   flush(): Promise<void>;
   /** Stops saving and watching. The keymap keeps its shortcuts. */
   stop(): void;
@@ -78,8 +79,10 @@ function parse(raw: string | null | undefined): KeymapOverrides | undefined {
 
 /**
  * Loads the overrides saved in `storage` into `keymap`, then saves every change the user makes.
- * Saved shortcuts that no longer apply (an unknown key, a command that is gone) are skipped and
- * reported to `onError`. A change made before loading finished wins over the loaded overrides.
+ * A saved shortcut that `remap()` rejects (`'Control+/'`, `'mod+K'`) is skipped and reported to
+ * `onError`; other key names are not checked, so a misspelled one applies and never fires.
+ * Commands that are gone are ignored. Changes not saved yet, such as one made before loading
+ * finished, are kept on top of the overrides that arrive, command by command.
  */
 export function persistKeymap(
   keymap: Keymap,
@@ -90,34 +93,70 @@ export function persistKeymap(
   const onError =
     options.onError ?? ((error: unknown) => console.warn('shortcutter/storage:', error));
   let applying = false;
-  let changed = false;
+  /** Whether the saved overrides are known (or could not be loaded). Nothing is saved before. */
+  let loaded = false;
   let stopped = false;
+  /** The overrides the storage is known to have. */
   let saved = JSON.stringify(keymap.overrides());
+  /** The last ones given to it, perhaps still on their way. None after a failed save: try again. */
+  let sent: string | undefined = saved;
+  /** Counts overrides taken over from the storage: a save started before them is older news. */
+  let applied = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pending: Promise<void> = Promise.resolve();
+  let saving = false;
 
-  /** Puts the keymap in the state the overrides describe: defaults, then each change. */
+  function set(id: string, keys: string[]): void {
+    try {
+      // `force`: the overrides were consistent when saved; a swap of two commands' keys applies in
+      // any order.
+      if (keys.length) keymap.remap(id, keys, { force: true });
+      else keymap.disable(id);
+    } catch (error) {
+      onError(error, id);
+    }
+  }
+
+  /** Takes over overrides from the storage, then puts the changes not saved yet back on top. */
   function apply(overrides: KeymapOverrides): void {
+    const before = JSON.parse(saved) as KeymapOverrides;
+    const now = keymap.overrides();
+    const unsaved = keymap
+      .commands()
+      .filter(({ id }) => JSON.stringify(before[id]) !== JSON.stringify(now[id]));
+
     applying = true;
     try {
       keymap.reset();
-      for (const { id } of keymap.commands()) {
-        const keys = overrides[id];
-
-        if (!keys) continue;
-        try {
-          // `force`: the overrides were consistent when saved; a swap of two commands' keys
-          // applies in any order.
-          if (keys.length) keymap.remap(id, keys, { force: true });
-          else keymap.disable(id);
-        } catch (error) {
-          onError(error, id);
-        }
-      }
+      for (const { id } of keymap.commands()) if (overrides[id]) set(id, overrides[id]);
+      sent = saved = JSON.stringify(keymap.overrides());
+      applied++;
+      for (const { id, keys } of unsaved) set(id, keys);
     } finally {
       applying = false;
     }
-    saved = JSON.stringify(keymap.overrides());
+  }
+
+  function write(json: string): Promise<void> | undefined {
+    const before = applied;
+    const done = () => {
+      if (applied === before) saved = json;
+    };
+    const fail = (error: unknown) => {
+      // It may have arrived all the same (a timeout), so whatever comes next is saved.
+      if (sent === json) sent = undefined;
+      onError(error);
+    };
+
+    try {
+      const result = storage.save(JSON.parse(json) as KeymapOverrides);
+
+      if (isPromise(result)) return result.then(done, fail);
+      done();
+    } catch (error) {
+      fail(error);
+    }
+    return undefined;
   }
 
   function save(): Promise<void> {
@@ -126,41 +165,52 @@ export function persistKeymap(
 
     const json = JSON.stringify(keymap.overrides());
 
-    if (json === saved) return pending;
-    saved = json;
-    // Straight away: a fast storage (localStorage) has it before this returns; a slow one's
-    // promise is kept, so flush() can wait for it.
-    try {
-      const result = storage.save(JSON.parse(json) as KeymapOverrides);
+    if (json === sent) return pending;
+    sent = json;
+    // Straight away, so a fast storage (localStorage) has it before this returns. Behind a save
+    // that is still running, so an older one never lands last.
+    const result = saving ? pending.then(() => write(json)) : write(json);
 
-      if (isPromise(result))
-        pending = pending.then(() => result).catch((error: unknown) => onError(error));
-    } catch (error) {
-      onError(error);
+    if (result) {
+      saving = true;
+      pending = result;
+      void result.then(() => {
+        if (pending === result) saving = false;
+      });
     }
     return pending;
   }
 
-  const unsubscribe = keymap.subscribe(() => {
-    if (applying || stopped) return;
-    changed = true;
+  function changed(): void {
+    if (applying || stopped || !loaded) return;
     if (debounce > 0) {
       clearTimeout(timer);
       timer = setTimeout(() => void save(), debounce);
     } else {
       void save();
     }
-  });
+  }
+
+  const unsubscribe = keymap.subscribe(changed);
 
   const unwatch = storage.watch?.((overrides) => {
-    if (!stopped) apply(overrides ?? {});
+    if (stopped) return;
+    loaded = true; // Newer than what load() is still fetching.
+    apply(overrides ?? {});
+    changed();
   });
 
-  function loaded(overrides: KeymapOverrides | undefined): void {
-    if (stopped) return;
-    // The user already changed something: that wins, and is saved.
-    if (changed) return void save();
-    if (overrides && isOverrides(overrides)) apply(overrides);
+  /** Loading finished, or failed: from now on changes are saved, starting with any made so far. */
+  function start(overrides?: KeymapOverrides): void {
+    if (stopped || loaded) return;
+    loaded = true;
+    if (isOverrides(overrides)) apply(overrides);
+    void save();
+  }
+
+  function failed(error: unknown): void {
+    onError(error);
+    start();
   }
 
   // A synchronous storage (localStorage) applies right here, before the first key press; an
@@ -171,19 +221,20 @@ export function persistKeymap(
     const result = storage.load();
 
     if (isPromise(result)) {
-      ready = result.then(loaded, (error: unknown) => onError(error));
+      ready = result.then(start, failed);
     } else {
-      loaded(result);
+      start(result);
       ready = Promise.resolve();
     }
   } catch (error) {
-    onError(error);
+    failed(error);
     ready = Promise.resolve();
   }
 
   return {
     ready,
-    flush: save,
+    // Before loading finished, saving would overwrite overrides nobody has seen yet.
+    flush: () => (loaded ? save() : ready.then(() => (loaded ? save() : undefined))),
     stop() {
       stopped = true;
       clearTimeout(timer);
@@ -314,10 +365,13 @@ export function fromURL(
   url: string,
   { init = {}, fetch: request = globalThis.fetch }: URLOptions = {},
 ): KeymapStorage {
-  const headers = (extra: Record<string, string>) => ({
-    ...extra,
-    ...(init.headers as Record<string, string> | undefined),
-  });
+  /** `init.headers` in any of its forms (object, pairs, Headers), over the default one. */
+  const headers = (name: string, value: string) => {
+    const result = new Headers(init.headers);
+
+    if (!result.has(name)) result.set(name, value);
+    return result;
+  };
 
   return {
     slow: true,
@@ -325,7 +379,7 @@ export function fromURL(
       const response = await request(url, {
         ...init,
         method: 'GET',
-        headers: headers({ accept: 'application/json' }),
+        headers: headers('accept', 'application/json'),
       });
 
       if (response.status === 404) return undefined;
@@ -336,7 +390,7 @@ export function fromURL(
       const response = await request(url, {
         ...init,
         method: 'PUT',
-        headers: headers({ 'content-type': 'application/json' }),
+        headers: headers('content-type', 'application/json'),
         body: JSON.stringify(overrides),
       });
 

@@ -136,6 +136,8 @@ shortcutter.listen('Alt', (_event, { phase }) => toggleHints(phase === 'down'), 
 });
 ```
 
+A held shortcut that another key interrupted comes back: hold <kbd>Space</kbd>, press and release <kbd>Shift</kbd>, and Space goes `'down'` again. With `preventDefault`, its key repeats are blocked too, so a held Space never scrolls the page, also without a `'press'` handler.
+
 ## Contexts
 
 Every shortcut belongs to a context (`'default'` unless you pass one). Only shortcuts in active contexts run.
@@ -221,7 +223,7 @@ Steps are separated by spaces and each step is a shortcut (modifiers and wildcar
 
 ## Customizable shortcuts (optional)
 
-Three more optional entries let users change shortcuts: `shortcutter/keymap` (about 1.1 kB gzipped) declares commands as data, applies the user's changes, checks conflicts and returns the changes as plain JSON; `shortcutter/record` (about 0.5 kB) captures a combination from the keyboard; `shortcutter/storage` (about 1 kB with localStorage, 1.6 kB with all its storages) keeps the changes in localStorage, IndexedDB or on your server, and in sync across tabs.
+Three more optional entries let users change shortcuts: `shortcutter/keymap` (about 2 kB gzipped) declares commands as data, applies the user's changes, checks conflicts and returns the changes as plain JSON; `shortcutter/record` (about 1 kB) captures a combination from the keyboard; `shortcutter/storage` (1.14 kB with localStorage, 1.72 kB with all its storages) keeps the changes in localStorage, IndexedDB or on your server, and in sync across tabs.
 
 ```ts
 import { createKeymap, KeymapConflictError } from 'shortcutter/keymap';
@@ -323,7 +325,7 @@ For help and settings screens, the adapters also keep `shortcuts()`, a keymap's 
 | `setActiveContext(name)` / `getActiveContext()`        | `contexts.activate(...names)` / `contexts.active()`             |
 | listeners removed on `unload`                          | `destroy()` or `signal`                                         |
 
-Also new: shortcuts are ignored while typing in inputs, `'down'` no longer fires again for keys left after a release, and stuck keys after <kbd>⌘</kbd> on macOS are fixed.
+Also new: shortcuts are ignored while typing in inputs, `'down'` no longer fires again for keys left after a release (only for a shortcut another key interrupted), and stuck keys after <kbd>⌘</kbd> on macOS are fixed.
 
 ## Versioning
 
