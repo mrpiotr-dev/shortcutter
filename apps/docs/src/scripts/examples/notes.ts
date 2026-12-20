@@ -34,11 +34,15 @@ type Note = {
   pinned: boolean;
 };
 
+/** The text of a note, without its formatting. */
+const plain = (html: string) =>
+  new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '';
+
 function notebook(): Note[] {
   const note = (id: number, title: string, lines: string[], pinned = false): Note => ({
     id,
     title,
-    more: lines[0]!.replace(/<[^>]+>/g, ''),
+    more: plain(lines[0]!),
     html: [title, ...lines].map((line) => `<div>${line}</div>`).join(''),
     pinned,
   });
@@ -291,7 +295,7 @@ export function createNotes(stage: HTMLElement, options: NotesOptions) {
   /** Pinned first, then as they come; searching filters. */
   const visible = () =>
     [...notes.filter((n) => n.pinned), ...notes.filter((n) => !n.pinned)].filter((n) =>
-      `${n.title} ${n.html.replace(/<[^>]+>/g, ' ')}`.toLowerCase().includes(query.toLowerCase()),
+      plain(n.html.replaceAll('</div>', ' </div>')).toLowerCase().includes(query.toLowerCase()),
     );
 
   function newNote(): void {

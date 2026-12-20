@@ -11,12 +11,12 @@ import { SHORTCUTTER } from './libraries';
 
 const file = resolve(process.cwd(), '../../packages/core/dist/index.iife.js');
 
-/** `2.82 kB`: the core as a bundler ships it, from the comparison measurements. */
+/** `3.32 kB`: the core as a bundler ships it, from the comparison measurements. */
 export function coreSize(): string {
   return `${SHORTCUTTER.gzip.toFixed(2)} kB`;
 }
 
-/** `3.03 kB`, or `undefined` if the core package has not been built (only allowed in `astro dev`). */
+/** `3.40 kB`, or `undefined` if the core package has not been built (only allowed in `astro dev`). */
 export function scriptSize(): string | undefined {
   if (!existsSync(file)) {
     if (import.meta.env.DEV) return undefined;
