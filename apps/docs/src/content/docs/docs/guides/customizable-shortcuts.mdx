@@ -100,8 +100,8 @@ const saved = persistKeymap(keymap, fromURL('/api/settings/shortcuts', {
 await saved.ready; // loaded and applied
 ```
 
-- **Bad data is skipped, not thrown.** A saved shortcut that no longer applies (a command that is gone, a key name an old version allowed) is left out and reported to `onError`; the rest still apply. Data that is not overrides at all is ignored.
-- **The user's change wins.** If the user changes a shortcut before a slow storage has loaded, that change is kept and saved.
+- **Bad data is skipped, not thrown.** A saved shortcut that no longer applies (a key name an old version allowed) is left out and reported to `onError`; the rest still apply. Commands that are gone are ignored. Data that is not overrides at all is ignored.
+- **The user's change wins.** A change made before a slow storage has loaded, or not saved yet when another tab saves, is kept on top of the saved ones, and saved with them.
 - **Slow storages are debounced.** IndexedDB and `fromURL` save once after a burst of changes (`debounce`, 400 ms by default); `flush()` saves at once, for example before the page is left. `stop()` stops saving and watching.
 - **Any storage works:** pass an object with `load()` and `save(overrides)` (either may return a promise), and optionally `watch(listener)` for changes made elsewhere.
 

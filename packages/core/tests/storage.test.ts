@@ -120,17 +120,109 @@ describe('persistKeymap', () => {
     expect(keymap.overrides()).toEqual({});
   });
 
-  it('lets a change made before loading finished win, and saves it', async () => {
+  it('keeps a change made before loading finished on top of the loaded overrides', async () => {
     const { keymap } = setup();
     const { storage, saves } = memory({ undo: ['ControlOrMeta+U'] }, true);
     const persisted = persistKeymap(keymap, storage, { debounce: 0 });
 
     keymap.remap('palette', 'ControlOrMeta+P');
-    await persisted.ready;
+    expect(saves).toEqual([]); // nothing is saved over overrides not loaded yet
     await persisted.flush();
 
-    expect(keymap.keys('undo')).toEqual(['ControlOrMeta+Z']);
-    expect(saves[saves.length - 1]).toEqual({ palette: ['ControlOrMeta+P'] });
+    expect(saves).toEqual([{ undo: ['ControlOrMeta+U'], palette: ['ControlOrMeta+P'] }]);
+    expect(keymap.overrides()).toEqual(saves[0]);
+  });
+
+  it('lets the early change win for the same command, and for the same keys', async () => {
+    const { keymap } = setup();
+    const { storage } = memory({ undo: ['ControlOrMeta+U'], help: ['ControlOrMeta+P'] }, true);
+    const persisted = persistKeymap(keymap, storage);
+
+    keymap.remap('undo', 'ControlOrMeta+P');
+    await persisted.ready;
+
+    expect(keymap.keys('undo')).toEqual(['ControlOrMeta+P']);
+    expect(keymap.keys('help')).toEqual([]);
+  });
+
+  it('saves an early change when loading fails', async () => {
+    const { keymap } = setup();
+    const save = vi.fn();
+    const onError = vi.fn();
+    const storage = { load: () => Promise.reject(new Error('offline')), save };
+    const persisted = persistKeymap(keymap, storage, { onError });
+
+    keymap.disable('undo');
+    await persisted.ready;
+
+    expect(onError).toHaveBeenCalledOnce();
+    expect(save.mock.calls).toEqual([[{ undo: [] }]]);
+  });
+
+  it('saves nothing when stopped before loading finished', async () => {
+    const { keymap } = setup();
+    const { storage, saves } = memory({ undo: [] }, true);
+    const persisted = persistKeymap(keymap, storage);
+
+    keymap.disable('palette');
+    persisted.stop();
+    await persisted.flush();
+
+    expect(saves).toEqual([]);
+  });
+
+  it('keeps a change not saved yet when another tab saves', async () => {
+    const { keymap } = setup();
+    const { storage, saves, elsewhere } = memory({ help: [] }, true);
+    const persisted = persistKeymap(keymap, storage);
+
+    await persisted.ready;
+    keymap.remap('palette', 'ControlOrMeta+P');
+    keymap.reset('help');
+    elsewhere({ help: [], undo: ['ControlOrMeta+U'] });
+    await persisted.flush();
+
+    expect(saves).toEqual([{ undo: ['ControlOrMeta+U'], palette: ['ControlOrMeta+P'] }]);
+  });
+
+  it('does not let a slower load undo what another tab saved meanwhile', async () => {
+    const { keymap } = setup();
+    const { storage, saves, elsewhere } = memory({ undo: [] }, true);
+    const persisted = persistKeymap(keymap, storage);
+
+    elsewhere({ palette: [] });
+    await persisted.ready;
+
+    expect(keymap.overrides()).toEqual({ palette: [] });
+    expect(saves).toEqual([]);
+  });
+
+  it('runs slow saves one after another, also after one failed', async () => {
+    const { keymap } = setup();
+    const onError = vi.fn();
+    const started: KeymapOverrides[] = [];
+    const finish: { resolve: () => void; reject: (error: Error) => void }[] = [];
+    const storage: KeymapStorage = {
+      load: () => undefined,
+      save: (overrides) => {
+        started.push(overrides);
+        return new Promise((resolve, reject) => finish.push({ resolve, reject }));
+      },
+    };
+    const persisted = persistKeymap(keymap, storage, { onError });
+
+    keymap.disable('undo');
+    keymap.reset('undo');
+    const flushed = persisted.flush();
+
+    await Promise.resolve();
+    expect(started).toEqual([{ undo: [] }]); // the second waits for the first
+    finish[0]!.reject(new Error('offline'));
+    await vi.waitFor(() => expect(started).toEqual([{ undo: [] }, {}]));
+    finish[1]!.resolve();
+    await flushed;
+
+    expect(onError).toHaveBeenCalledOnce();
   });
 
   describe('a slow storage', () => {
@@ -255,8 +347,32 @@ describe('fromURL', () => {
       method: 'PUT',
       body: '{"palette":[]}',
       credentials: 'include',
-      headers: { 'content-type': 'application/json', authorization: 'Bearer t' },
     });
+    expect(Object.fromEntries(init.headers)).toEqual({
+      'content-type': 'application/json',
+      authorization: 'Bearer t',
+    });
+  });
+
+  it.each([
+    ['an object', { Authorization: 'Bearer t', Accept: 'application/vnd.app+json' }],
+    [
+      'pairs',
+      [
+        ['Authorization', 'Bearer t'],
+        ['Accept', 'application/vnd.app+json'],
+      ] as [string, string][],
+    ],
+    ['Headers', new Headers({ Authorization: 'Bearer t', Accept: 'application/vnd.app+json' })],
+  ])('sends headers given as %s, which win over its own', async (_, headers) => {
+    const fetch = vi.fn().mockResolvedValue(response(404));
+
+    await fromURL('/api/keys', { fetch, init: { headers } }).load();
+
+    const sent = fetch.mock.calls[0]![1].headers as Headers;
+
+    expect(sent.get('accept')).toBe('application/vnd.app+json');
+    expect(sent.get('authorization')).toBe('Bearer t');
   });
 
   it('reports a failed request to onError and keeps the defaults', async () => {
