@@ -34,8 +34,9 @@ export type PersistOptions = {
    */
   debounce?: number;
   /**
-   * Called when loading or saving fails, or when a saved shortcut cannot be applied any more
-   * (`id` is then the command's). The other overrides still apply. Defaults to `console.warn`.
+   * Called when loading or saving fails, or when a saved shortcut cannot be applied (`id` is
+   * then the command's). The other overrides still apply. A change that could not be saved is saved
+   * with the next one, or at `flush()`. Defaults to `console.warn`.
    */
   onError?: (error: unknown, id?: string) => void;
 };
@@ -43,7 +44,7 @@ export type PersistOptions = {
 export type Persistence = {
   /** Resolves once the saved overrides were loaded and applied. Never rejects. */
   ready: Promise<void>;
-  /** Saves a pending change now. */
+  /** Saves a pending change now, also one whose last save failed. */
   flush(): Promise<void>;
   /** Stops saving and watching. The keymap keeps its shortcuts. */
   stop(): void;
@@ -78,8 +79,9 @@ function parse(raw: string | null | undefined): KeymapOverrides | undefined {
 
 /**
  * Loads the overrides saved in `storage` into `keymap`, then saves every change the user makes.
- * A saved shortcut that no longer applies (an unknown key) is skipped and reported to `onError`;
- * commands that are gone are ignored. Changes not saved yet, such as one made before loading
+ * A saved shortcut that `remap()` rejects (`'Control+/'`, `'mod+K'`) is skipped and reported to
+ * `onError`; other key names are not checked, so a misspelled one applies and never fires.
+ * Commands that are gone are ignored. Changes not saved yet, such as one made before loading
  * finished, are kept on top of the overrides that arrive, command by command.
  */
 export function persistKeymap(
@@ -94,7 +96,12 @@ export function persistKeymap(
   /** Whether the saved overrides are known (or could not be loaded). Nothing is saved before. */
   let loaded = false;
   let stopped = false;
+  /** The overrides the storage is known to have. */
   let saved = JSON.stringify(keymap.overrides());
+  /** The last ones given to it, perhaps still on their way. None after a failed save: try again. */
+  let sent: string | undefined = saved;
+  /** Counts overrides taken over from the storage: a save started before them is older news. */
+  let applied = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pending: Promise<void> = Promise.resolve();
   let saving = false;
@@ -122,7 +129,8 @@ export function persistKeymap(
     try {
       keymap.reset();
       for (const { id } of keymap.commands()) if (overrides[id]) set(id, overrides[id]);
-      saved = JSON.stringify(keymap.overrides());
+      sent = saved = JSON.stringify(keymap.overrides());
+      applied++;
       for (const { id, keys } of unsaved) set(id, keys);
     } finally {
       applying = false;
@@ -130,12 +138,23 @@ export function persistKeymap(
   }
 
   function write(json: string): Promise<void> | undefined {
+    const before = applied;
+    const done = () => {
+      if (applied === before) saved = json;
+    };
+    const fail = (error: unknown) => {
+      // It may have arrived all the same (a timeout), so whatever comes next is saved.
+      if (sent === json) sent = undefined;
+      onError(error);
+    };
+
     try {
       const result = storage.save(JSON.parse(json) as KeymapOverrides);
 
-      if (isPromise(result)) return result.catch((error: unknown) => onError(error));
+      if (isPromise(result)) return result.then(done, fail);
+      done();
     } catch (error) {
-      onError(error);
+      fail(error);
     }
     return undefined;
   }
@@ -146,8 +165,8 @@ export function persistKeymap(
 
     const json = JSON.stringify(keymap.overrides());
 
-    if (json === saved) return pending;
-    saved = json;
+    if (json === sent) return pending;
+    sent = json;
     // Straight away, so a fast storage (localStorage) has it before this returns. Behind a save
     // that is still running, so an older one never lands last.
     const result = saving ? pending.then(() => write(json)) : write(json);

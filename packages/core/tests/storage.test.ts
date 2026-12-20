@@ -225,6 +225,108 @@ describe('persistKeymap', () => {
     expect(onError).toHaveBeenCalledOnce();
   });
 
+  describe('after a failed save', () => {
+    /** A storage whose saves settle by hand, and another tab. */
+    function manual() {
+      const started: KeymapOverrides[] = [];
+      const finish: { resolve: () => void; reject: (error: Error) => void }[] = [];
+      let listener: ((o: KeymapOverrides | undefined) => void) | undefined;
+      const storage: KeymapStorage = {
+        load: () => undefined,
+        save: (overrides) => {
+          started.push(overrides);
+          return new Promise((resolve, reject) => finish.push({ resolve, reject }));
+        },
+        watch: (l) => ((listener = l), () => (listener = undefined)),
+      };
+
+      return { storage, started, finish, elsewhere: (o: KeymapOverrides) => listener?.(o) };
+    }
+
+    it('flush() saves the change again, and not once more after that', async () => {
+      const { keymap } = setup();
+      const onError = vi.fn();
+      const { storage, started, finish } = manual();
+      const persisted = persistKeymap(keymap, storage, { onError });
+
+      keymap.disable('undo');
+      finish[0]!.reject(new Error('offline'));
+      await persisted.flush();
+      expect(onError).toHaveBeenCalledOnce();
+
+      const retried = persisted.flush();
+
+      expect(started).toEqual([{ undo: [] }, { undo: [] }]);
+      finish[1]!.resolve();
+      await retried;
+      await persisted.flush();
+      expect(started).toHaveLength(2);
+    });
+
+    it('flush() saves again when a synchronous storage threw', async () => {
+      const { keymap } = setup();
+      const onError = vi.fn();
+      const save = vi.fn().mockImplementationOnce(() => {
+        throw new Error('quota');
+      });
+      const persisted = persistKeymap(keymap, { load: () => undefined, save }, { onError });
+
+      keymap.disable('undo');
+      expect(onError).toHaveBeenCalledOnce();
+      await persisted.flush();
+      await persisted.flush();
+
+      expect(save.mock.calls).toEqual([[{ undo: [] }], [{ undo: [] }]]);
+    });
+
+    it('saves a change back to what was stored: the failed save may have arrived', async () => {
+      const { keymap } = setup();
+      const { storage, started, finish } = manual();
+      const persisted = persistKeymap(keymap, storage, { onError: vi.fn() });
+
+      keymap.disable('undo');
+      finish[0]!.reject(new Error('timeout'));
+      await persisted.flush();
+      keymap.reset('undo');
+
+      expect(started).toEqual([{ undo: [] }, {}]);
+    });
+
+    it('keeps the change when another tab saves, and saves both', async () => {
+      const { keymap } = setup();
+      const { storage, started, finish, elsewhere } = manual();
+      const persisted = persistKeymap(keymap, storage, { onError: vi.fn() });
+
+      keymap.disable('undo');
+      finish[0]!.reject(new Error('offline'));
+      await persisted.flush();
+      elsewhere({ palette: [] });
+
+      expect(keymap.overrides()).toEqual({ undo: [], palette: [] });
+      expect(started[1]).toEqual({ undo: [], palette: [] });
+    });
+
+    it('keeps a change still being saved when another tab saves', async () => {
+      const { keymap } = setup();
+      const { storage, started, finish, elsewhere } = manual();
+      const persisted = persistKeymap(keymap, storage);
+
+      keymap.disable('undo');
+      elsewhere({ palette: [] });
+      expect(keymap.overrides()).toEqual({ undo: [], palette: [] });
+
+      finish[0]!.resolve();
+      await vi.waitFor(() => expect(started).toHaveLength(2));
+      expect(started[1]).toEqual({ undo: [], palette: [] });
+
+      // The first save finishing does not count as newer than the other tab's.
+      finish[1]!.resolve();
+      await persisted.flush();
+      elsewhere({});
+      expect(keymap.overrides()).toEqual({});
+    });
+  });
+
   describe('a slow storage', () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());

@@ -223,7 +223,7 @@ Steps are separated by spaces and each step is a shortcut (modifiers and wildcar
 
 ## Customizable shortcuts (optional)
 
-Three more optional entries let users change shortcuts: `shortcutter/keymap` (about 2 kB gzipped) declares commands as data, applies the user's changes, checks conflicts and returns the changes as plain JSON; `shortcutter/record` (about 1 kB) captures a combination from the keyboard; `shortcutter/storage` (1.09 kB with localStorage, 1.68 kB with all its storages) keeps the changes in localStorage, IndexedDB or on your server, and in sync across tabs.
+Three more optional entries let users change shortcuts: `shortcutter/keymap` (about 2 kB gzipped) declares commands as data, applies the user's changes, checks conflicts and returns the changes as plain JSON; `shortcutter/record` (about 1 kB) captures a combination from the keyboard; `shortcutter/storage` (1.14 kB with localStorage, 1.72 kB with all its storages) keeps the changes in localStorage, IndexedDB or on your server, and in sync across tabs.
 
 ```ts
 import { createKeymap, KeymapConflictError } from 'shortcutter/keymap';
