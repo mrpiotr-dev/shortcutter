@@ -13,6 +13,7 @@ import starlightTypeDoc, {
   typeDocSidebarGroup,
 } from 'starlight-typedoc';
 import { bauhausInk, bauhausPaper } from './src/code-themes.mjs';
+import { SITE, SOCIAL_IMAGE } from './src/social.mjs';
 
 const ADAPTERS = [
   { name: 'react', label: 'React' },
@@ -47,7 +48,7 @@ const adapterApis = ADAPTERS.map(({ name, label }) => {
 // Telemetry is disabled with ASTRO_TELEMETRY_DISABLED=1 in the package scripts (Astro has no config option).
 export default defineConfig({
   // Canonical host: the apex domain redirects here (see README.md).
-  site: 'https://www.shortcutter.dev/',
+  site: SITE,
   // Every URL ends with a slash, so canonicals, sitemap and links agree. Cloudflare enforces it too
   // (`html_handling: "force-trailing-slash"` in wrangler.jsonc).
   trailingSlash: 'always',
@@ -77,6 +78,13 @@ export default defineConfig({
       ],
       logo: { src: './src/assets/logo.svg' },
       favicon: '/favicon.svg',
+      // The preview picture of shared links, and the phone home screen icon. Landing.astro has the
+      // same for the pages outside the docs.
+      head: [
+        ...SOCIAL_IMAGE.map((attrs) => ({ tag: /** @type {const} */ ('meta'), attrs })),
+        { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } },
+      ],
+      routeMiddleware: './src/changelog-head.ts',
       // Bauhaus: flat, sharp code frames.
       expressiveCode: {
         themes: [bauhausInk, bauhausPaper],
