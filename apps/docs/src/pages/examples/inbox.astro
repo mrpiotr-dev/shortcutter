@@ -61,7 +61,7 @@ for (const row of rows) {
   name="Postbox"
   kind="Inbox"
   description="A mail client on the keyboard: G then I sequences, J and K that repeat, search where letters type, compose and help as contexts, a help screen built from shortcuts()."
-  lead="Clear an inbox without touching the mouse: J and K to move, E to archive, G then S for starred, / to search and ? for every key there is."
+  lead="Clear an inbox without touching the mouse. E archives, J moves on, and Postbox tells you the next key as you go."
   shape="bar"
   tone="yellow"
   aspect={1.6}
@@ -69,6 +69,7 @@ for (const row of rows) {
   primary="Open Postbox"
   stripTitle="Autopilot"
   stripText="Watch it clear the inbox, or take over"
+  cog="Keys and details"
   note="Press ? in Postbox for the help screen, sequences included."
   partsTitle="Four things the keyboard does"
   parts={parts}
@@ -77,8 +78,7 @@ for (const row of rows) {
 >
   <Fragment slot="bar">
     <span class="mail-bar-name">Postbox</span>
-    <span class="ex-status" data-mail-folder>inbox</span>
-    <span class="mail-bar-context">context <code data-mail-context>preview</code></span>
+    <span class="ex-status" data-mail-left>9 to go</span>
   </Fragment>
 </ExamplePage>
 

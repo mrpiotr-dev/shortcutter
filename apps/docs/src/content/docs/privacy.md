@@ -13,7 +13,7 @@ Four entries in local storage, written only when you change the setting, and rea
 
 - `starlight-theme`: the colour theme you picked (`light` or `dark`), so the next page opens in it.
 - `starlight-synced-tabs__pkg`: the package manager you picked for install commands (`pnpm`, `npm` or `yarn`), on the home page or in the docs, so every install command shows it.
-- `shortcutter:settings-example`: the shortcuts you changed in the [Settings example](/examples/settings/), such as `{"palette":["ControlOrMeta+Shift+P"]}`, so they are still there on your next visit. Reset all, there, removes it.
+- `shortcutter:settings-example`: the shortcuts you changed in the [Settings example](/examples/settings/), such as `{"newNote":["Shift+N"]}`, so they are still there on your next visit. Reset all, there, removes it.
 - `shortcutter:key-rush`: the Key Rush game on the home page. The lane keys you chose, such as `{"lane1":["A"]}`, the piece you picked, and whether the sound is off.
 
 Reset in the game, with the sound on and the first piece picked, removes `shortcutter:key-rush`. To remove them all, clear this site's data in your browser's settings.

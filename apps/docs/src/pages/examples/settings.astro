@@ -5,12 +5,12 @@ import ExamplePage, { type Part } from '../../layouts/ExamplePage.astro';
 const parts: Part[] = [
   {
     title: 'Commands as data',
-    text: 'Each command is declared once, with its default keys, context and description. The keymap registers them, and the settings screen is drawn from keymap.commands().',
+    text: 'Each command is declared once, with its default keys, context and description. The keymap registers them, and the settings are drawn from keymap.commands().',
     code: `const keymap = createKeymap(keys, {
-  palette: { keys: 'ControlOrMeta+K', run: openPalette,
-    description: 'Command palette' },
   newNote: { keys: 'N', run: newNote,
     description: 'New note' },
+  search: { keys: 'Slash', run: openSearch,
+    description: 'Search' },
   bold: { keys: 'ControlOrMeta+B', run: bold,
     context: 'editor', description: 'Bold' },
 });`,
@@ -24,7 +24,7 @@ if (!shortcut) return; // Esc
 const reserved = keymap.reserved(shortcut);
 if (reserved) return warn(reserved);
 try {
-  keymap.remap('palette', shortcut);
+  keymap.remap('newNote', shortcut);
 } catch (error) { // KeymapConflictError
   askToReplace(error.conflicts);
 }`,
@@ -43,14 +43,14 @@ persistKeymap(keymap,
   },
   {
     title: 'Single keys that can be turned off',
-    text: 'WCAG 2.1.4: a shortcut of one letter must be possible to turn off or change. Off is keymap.disable(); in the note field, the input guard lets N and P type.',
+    text: 'WCAG 2.1.4: a shortcut of one letter must be possible to turn off or change. Off is keymap.disable(); in the note, the input guard lets N and P type.',
     code: `keymap.disable('newNote'); // saved as []
 keymap.reset('newNote');   // the default N again
 
 // In a text field, single keys type; commands
 // meant for typing opt in:
-palette: { keys: 'ControlOrMeta+K',
-  ignoreInputs: false, run: openPalette },`,
+bold: { keys: 'ControlOrMeta+B',
+  ignoreInputs: false, run: bold },`,
   },
 ];
 ---
@@ -58,15 +58,16 @@ palette: { keys: 'ControlOrMeta+K',
 <ExamplePage
   name="Notes"
   kind="Settings"
-  description="A keyboard settings screen: commands as data, shortcuts recorded from the keyboard, conflicts and browser keys caught, single keys that turn off, and changes saved across visits."
-  lead="Change any shortcut by pressing it. Clashes are caught, keys the browser keeps are refused, single letters can be turned off, and your keys are still there after a reload."
+  description="A notes app with keyboard settings: commands as data, shortcuts recorded from the keyboard, conflicts and browser keys caught, single keys that turn off, and changes saved across visits."
+  lead="A small notes app whose shortcuts are yours to change: press the new keys, and use them right away. They are still there after a reload."
   shape="circle"
   tone="ink"
   aspect={1.6}
-  stageLabel="Notes settings preview: press Enter or click to open the settings"
-  primary="Open the settings"
+  stageLabel="Notes preview: press Enter or click to open the notes app"
+  primary="Open Notes"
+  cog="Keyboard shortcuts"
   stripTitle="Autopilot"
-  stripText="Watch it change shortcuts, or change your own"
+  stripText="Watch it change a shortcut, or change your own"
   note="Changes are saved in this browser; open the page in two tabs and both follow."
   partsTitle="Four things the keyboard does"
   parts={parts}
@@ -74,10 +75,9 @@ palette: { keys: 'ControlOrMeta+K',
   uses={['rebindable-keys', 'shortcut-recorder', 'conflict-checks', 'input-guard']}
 >
   <Fragment slot="bar">
-    <span class="mail-bar-name">Notes · Keyboard shortcuts</span>
-    <span></span>
-    <span class="mail-bar-context">context <code data-set-context>preview</code></span>
+    <span class="mail-bar-name">Notes</span>
+    <span class="ex-status" data-notes-count>4 notes</span>
   </Fragment>
 </ExamplePage>
 
-<script src="../../scripts/examples/settings-page.ts"></script>
+<script src="../../scripts/examples/notes-page.ts"></script>

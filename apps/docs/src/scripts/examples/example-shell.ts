@@ -29,6 +29,8 @@ export type ExampleShell = {
   isOpen: () => boolean;
   open: () => void;
   close: () => void;
+  /** Says whether what the cog in the bar opens is open (pages with a `cog`). */
+  setCog: (open: boolean) => void;
   /** Hooks the example's instance up to the keys column and the help screen. */
   attach: (keys: Shortcutter, helpTitle: string) => void;
 };
@@ -40,6 +42,8 @@ export type ShellOptions = {
   onClose: () => void;
   /** The primary button while the dialog is open (e.g. Play on, Climb again). */
   onPrimary?: () => void;
+  /** The cog in the bar; without it, the cog shows and hides the keys column. */
+  onCog?: () => void;
 };
 
 export function createExampleShell(options: ShellOptions): ExampleShell {
@@ -54,8 +58,21 @@ export function createExampleShell(options: ShellOptions): ExampleShell {
     primary: $<HTMLButtonElement>('[data-primary]'),
   };
 
+  const cog = document.querySelector<HTMLButtonElement>('[data-cog]');
+
+  function setCog(on: boolean): void {
+    cog?.setAttribute('aria-expanded', String(on));
+    if (!options.onCog) block.classList.toggle('show-side', on);
+  }
+
+  cog?.addEventListener('click', () => {
+    if (options.onCog) options.onCog();
+    else setCog(cog.getAttribute('aria-expanded') !== 'true');
+  });
+
   function open(): void {
     if (dialog.open) return;
+    setCog(false);
     // Keep the page's layout while the block is away.
     slot.style.minHeight = `${slot.offsetHeight}px`;
     dialog.append(block);
@@ -90,7 +107,7 @@ export function createExampleShell(options: ShellOptions): ExampleShell {
   });
   // Switches above the keys keep the focus on the example, so pressing one does not blur it.
   for (const button of document.querySelectorAll<HTMLButtonElement>(
-    '.ex-action:not([data-quit])',
+    '.ex-action:not([data-quit]), [data-cog]',
   )) {
     button.addEventListener('mousedown', (event) => event.preventDefault());
   }
@@ -127,7 +144,7 @@ export function createExampleShell(options: ShellOptions): ExampleShell {
     addHelpGroup(helpTitle, () => keys.shortcuts({ active: true }));
   }
 
-  return { stage, dialog, strip, isOpen: () => dialog.open, open, close, attach };
+  return { stage, dialog, strip, isOpen: () => dialog.open, open, close, setCog, attach };
 }
 
 /** One row per description: "Play" is Space or Enter. */

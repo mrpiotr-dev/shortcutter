@@ -1,11 +1,12 @@
-// Postbox: a mail client on the keyboard, the Inbox example (/examples/inbox/).
+// Postbox: a mail client on the keyboard, the Inbox example (/examples/inbox/). The goal is an
+// empty inbox; the page gives one hint at a time on the way there (mail-page.ts).
 //
 // What shortcutter does here:
 // - sequences for going places: G then I, S, A or T (shortcutter/sequences), with a "G …" sign while
 //   the second key is awaited (observe());
 // - J and K move and repeat while held; letters act on the message under the cursor;
 // - / jumps into search, where the input guard keeps J, K and E typing letters;
-// - compose, search and help are contexts, each with only its own keys;
+// - compose, search, help and the finish are contexts, each with only its own keys;
 // - ? opens a help screen built from shortcuts() and sequences(): nothing is written twice.
 
 import { createShortcutter, type Shortcutter } from 'shortcutter';
@@ -148,12 +149,19 @@ const FOLDERS: { folder: Folder; name: string; keys: string }[] = [
   { folder: 'sent', name: 'Sent', keys: 'G T' },
 ];
 
+/** What the player has tried so far: the page hints at the next thing. */
+export type Tried = 'archive' | 'move' | 'starred' | 'inbox';
+
 export type MailState = {
-  folder: string;
+  folder: Folder;
   context: string;
-  last: string;
   /** Waiting for the second key of a sequence: "G". */
   pending: string;
+  /** Messages left in the inbox, and how many are selected. */
+  left: number;
+  selected: number;
+  query: string;
+  tried: ReadonlySet<Tried>;
 };
 
 export type MailOptions = { onOpen: () => void; onQuit: () => void };
@@ -177,7 +185,8 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
       <textarea data-body placeholder="Write here; ${formatShortcut('ControlOrMeta+Enter', { mac })} sends" aria-label="Message"></textarea>
     </form>
     <div class="mail-help" data-help hidden></div>
-    <p class="mail-toast" data-toast hidden></p>
+    <div class="mail-done" data-done hidden></div>
+    <p class="mail-toast" data-toast role="status" hidden></p>
     <p class="mail-pending" data-pending hidden></p>`;
   stage.append(root);
 
@@ -185,16 +194,19 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
   const search = q<HTMLInputElement>('[data-search]');
   const compose = q<HTMLFormElement>('[data-compose]');
   const help = q<HTMLElement>('[data-help]');
+  const done = q<HTMLElement>('[data-done]');
   const toast = q<HTMLElement>('[data-toast]');
   const pendingEl = q<HTMLElement>('[data-pending]');
 
   let messages = mailbox();
   let folder: Folder = 'inbox';
   let cursor = 0;
-  let open: number | undefined;
   let selected = new Set<number>();
   let query = '';
-  let last = 'Ready';
+  let tried = new Set<Tried>();
+  /** For the finish: when the first key went down, and how many did. */
+  let startedAt: number | undefined;
+  let pressed = 0;
   let pending = '';
   let undoStack: { label: string; snapshot: string }[] = [];
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -248,21 +260,6 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
     },
   );
   keys.listen(
-    'O',
-    act(() => openCurrent()),
-    { ...list, description: 'Open' },
-  );
-  keys.listen(
-    'Enter',
-    act(() => openCurrent()),
-    { ...stay, description: 'Open' },
-  );
-  keys.listen(
-    'U',
-    act(() => closeMessage()),
-    { ...list, description: 'Back to the list' },
-  );
-  keys.listen(
     'X',
     act(() => toggleSelect()),
     { ...list, description: 'Select' },
@@ -270,7 +267,7 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
   keys.listen(
     'E',
     act(() => archive()),
-    { ...list, description: 'Archive (or back to the inbox)' },
+    { ...list, description: 'Archive' },
   );
   keys.listen(
     'S',
@@ -280,7 +277,7 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
   keys.listen(
     'Z',
     act(() => undo()),
-    { ...list, description: 'Undo the last action' },
+    { ...list, description: 'Undo' },
   );
   keys.listen(
     'R',
@@ -293,12 +290,10 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
     { ...stay, description: 'Compose' },
   );
   keys.listen('Slash', () => startSearch(), { ...stay, description: 'Search' });
-  keys.listen('Shift+Slash', () => showHelp(), { ...stay, description: 'Keyboard shortcuts (?)' });
-  keys.listen('ControlOrMeta+Slash', () => showHelp(), {
-    ...stay,
-    description: 'Keyboard shortcuts',
-  });
-  keys.listen('Escape', () => escape(), { ...stay, description: 'Close, deselect, then quit' });
+  keys.listen('Shift+Slash', () => showHelp(), { ...stay, description: 'Keyboard shortcuts' });
+  // The same for keyboards where ? is hard to reach; without a description, the lists leave it out.
+  keys.listen('ControlOrMeta+Slash', () => showHelp(), stay);
+  keys.listen('Escape', () => escape(), { ...stay, description: 'Deselect, then quit' });
   for (const { folder: f, name, keys: seq } of FOLDERS) {
     sequences.listen(seq, (event) => ((ended = event), go(f)), {
       context: 'list',
@@ -336,6 +331,20 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
     description: 'Close',
   });
 
+  // The finish: an empty inbox.
+  const finished = { context: 'done', preventDefault: true } as const;
+
+  keys.listen('Enter', () => startUsing(), { ...finished, description: 'New mail, play again' });
+  keys.listen('Z', () => undo(), { ...finished, description: 'Undo' });
+  keys.listen('Escape', () => options.onQuit(), { ...finished, description: 'Quit' });
+
+  // For the finish: how long it took and how many keys.
+  keys.observe((_event, { phase }) => {
+    if (phase !== 'down' || keys.contexts.isActive('preview')) return;
+    startedAt ??= performance.now();
+    pressed++;
+  });
+
   // The "G …" sign: a G in the list starts a sequence; the next key (or a second) ends the wait.
   keys.observe((event, { phase, shortcut }) => {
     if (phase !== 'down' || !keys.contexts.isActive('list')) return;
@@ -363,7 +372,6 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
   }
 
   function notify(text: string, undoable = false): void {
-    last = text;
     toast.replaceChildren(text, ...(undoable ? [' · ', keycaps('Z'), ' to undo'] : []));
     toast.hidden = false;
     clearTimeout(toastTimer);
@@ -371,27 +379,8 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
   }
 
   function move(by: number): void {
-    const count = visible().length;
-
-    cursor = Math.max(0, Math.min(count - 1, cursor + by));
-    if (open !== undefined) openCurrent();
-    last = by > 0 ? 'Next' : 'Previous';
-    render();
-  }
-
-  function openCurrent(): void {
-    const m = current();
-
-    if (!m) return;
-    open = m.id;
-    m.read = true;
-    last = 'Open';
-    render();
-  }
-
-  function closeMessage(): void {
-    open = undefined;
-    last = 'Back';
+    cursor = Math.max(0, Math.min(visible().length - 1, cursor + by));
+    tried.add('move');
     render();
   }
 
@@ -401,7 +390,6 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
     if (!m) return;
     if (selected.has(m.id)) selected.delete(m.id);
     else selected.add(m.id);
-    last = `${selected.size} selected`;
     render();
   }
 
@@ -420,8 +408,8 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
 
     for (const m of list) m.folder = back ? 'inbox' : 'archive';
     selected = new Set();
-    if (open !== undefined && list.some((m) => m.id === open)) open = undefined;
-    cursor = Math.min(cursor, Math.max(0, visible().length - 1));
+    tried.add('archive');
+    if (!back && left() === 0) return finish();
     notify(
       `${list.length === 1 ? 'Conversation' : `${list.length} conversations`} ${back ? 'moved to the inbox' : 'archived'}`,
       true,
@@ -441,10 +429,37 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
     render();
   }
 
+  const left = () => messages.filter((m) => m.folder === 'inbox').length;
+
+  /** The inbox is empty: the time and the keys it took. Enter starts over, Z goes back. */
+  function finish(): void {
+    const seconds = Math.max(1, Math.round((performance.now() - (startedAt ?? 0)) / 1000));
+    const title = document.createElement('h3');
+    const result = document.createElement('p');
+    const again = document.createElement('button');
+
+    title.textContent = 'Inbox zero';
+    result.textContent = `${seconds} ${seconds === 1 ? 'second' : 'seconds'} · ${pressed} keys`;
+    again.type = 'button';
+    again.className = 'mail-again';
+    again.append('New mail ', keycaps('Enter', 'kbd-chip'));
+    again.addEventListener('click', () => {
+      startUsing();
+      stage.focus({ preventScroll: true });
+    });
+    done.replaceChildren(title, result, again);
+    done.hidden = false;
+    toast.hidden = true;
+    if (!keys.contexts.isActive('preview')) keys.contexts.activate('done');
+    render();
+  }
+
   function undo(): void {
     const step = undoStack.pop();
 
     if (!step) return;
+    done.hidden = true;
+    if (keys.contexts.isActive('done')) keys.contexts.activate('list');
     messages = JSON.parse(step.snapshot) as Message[];
     notify(`Undid: ${step.label.toLowerCase()}`);
     render();
@@ -453,18 +468,15 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
   function go(next: Folder): void {
     folder = next;
     cursor = 0;
-    open = undefined;
     selected = new Set();
     pending = '';
-    last = `Go to ${FOLDERS.find((f) => f.folder === next)!.name}`;
+    if (next === 'starred' || (next === 'inbox' && tried.has('starred'))) tried.add(next);
     render();
   }
 
   function escape(): void {
-    if (open !== undefined) closeMessage();
-    else if (selected.size) {
+    if (selected.size) {
       selected = new Set();
-      last = 'Deselect';
       render();
     } else if (query) {
       query = '';
@@ -479,7 +491,6 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
     keys.contexts.activate('search');
     search.focus();
     search.select();
-    last = 'Search: J and K just type';
     render();
   }
 
@@ -496,7 +507,6 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
     }
     keys.contexts.activate('list');
     stage.focus({ preventScroll: true });
-    last = keep ? `Results for “${query}”` : 'Search cleared';
     render();
   }
 
@@ -512,7 +522,6 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
     q<HTMLTextAreaElement>('[data-body]').value = '';
     keys.contexts.activate('compose');
     (reply ? q<HTMLTextAreaElement>('[data-body]') : q<HTMLInputElement>('[data-to]')).focus();
-    last = reply ? 'Reply' : 'Compose';
     render();
   }
 
@@ -580,14 +589,12 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
     help.hidden = false;
     toast.hidden = true;
     keys.contexts.activate('help');
-    last = 'Help';
     render();
   }
 
   function hideHelp(): void {
     help.hidden = true;
     keys.contexts.activate('list');
-    last = 'Ready';
     render();
   }
 
@@ -597,20 +604,24 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
     const items = visible();
 
     cursor = Math.min(cursor, Math.max(0, items.length - 1));
+
+    // The message under the cursor is the one being read.
+    const m = items[cursor];
+
+    if (m) m.read = true;
     q('.mail-folders').replaceChildren(
       ...FOLDERS.map(({ folder: f, name, keys: seq }) => {
         const button = document.createElement('button');
-        const unread = messages.filter(
-          (m) => (f === 'starred' ? m.starred && m.folder !== 'sent' : m.folder === f) && !m.read,
-        ).length;
+        // What is left to do; the other folders need no number.
+        const count = f === 'inbox' ? left() : 0;
 
         button.type = 'button';
         button.className = 'mail-folder';
         button.setAttribute('aria-current', String(f === folder));
         button.append(
           name,
-          ...(unread
-            ? [Object.assign(document.createElement('b'), { textContent: String(unread) })]
+          ...(count
+            ? [Object.assign(document.createElement('b'), { textContent: String(count) })]
             : []),
         );
         button.title = seq.replace(' ', ' then ');
@@ -630,13 +641,12 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
         li.toggleAttribute('data-cursor', i === cursor);
         li.toggleAttribute('data-unread', !m.read);
         li.toggleAttribute('data-selected', selected.has(m.id));
-        li.toggleAttribute('data-open', m.id === open);
         li.innerHTML = `<span class="mail-star" aria-label="${m.starred ? 'Starred' : ''}">${m.starred ? '★' : '☆'}</span><span class="mail-from"></span><span class="mail-subject"></span><span class="mail-time">${m.time}</span>`;
         li.querySelector('.mail-from')!.textContent = m.from;
         li.querySelector('.mail-subject')!.textContent = m.subject;
         li.addEventListener('click', () => {
           cursor = i;
-          openCurrent();
+          render();
         });
         return li;
       }),
@@ -652,32 +662,13 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
     q('[data-rows] [data-cursor]')?.scrollIntoView({ block: 'nearest' });
 
     const read = q<HTMLElement>('[data-read]');
-    const m = messages.find((x) => x.id === open);
 
+    read.replaceChildren();
     if (m) {
       read.innerHTML = '<h3></h3><p class="mail-meta"></p><p class="mail-body"></p>';
       read.querySelector('h3')!.textContent = m.subject;
       read.querySelector('.mail-meta')!.textContent = `${m.from} · ${m.time}`;
       read.querySelector('.mail-body')!.textContent = m.body;
-    } else {
-      read.innerHTML = '';
-      read.append(Object.assign(document.createElement('p'), { className: 'mail-hint' }));
-      read
-        .querySelector('.mail-hint')!
-        .append(
-          keycaps('J'),
-          ' ',
-          keycaps('K'),
-          ' move · ',
-          keycaps('O'),
-          ' open · ',
-          keycaps('G'),
-          ' then ',
-          keycaps('S'),
-          ' starred · ',
-          keycaps('Shift+Slash'),
-          ' all keys',
-        );
     }
     pendingEl.hidden = !pending;
     pendingEl.replaceChildren(
@@ -694,7 +685,15 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
   }
 
   function snapshot(): MailState {
-    return { folder, context: keys.contexts.active().join(', '), last, pending };
+    return {
+      folder,
+      context: keys.contexts.active().join(', '),
+      pending,
+      left: left(),
+      selected: selected.size,
+      query,
+      tried,
+    };
   }
 
   /* ---------- The preview: an autopilot triages the inbox ---------- */
@@ -702,38 +701,42 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
   type Step = { keys: string; label: string; run: () => void };
   let autopilot: ReturnType<typeof setTimeout> | undefined;
 
+  const archiveOne: Step = { keys: 'E', label: 'Archive', run: () => archive() };
   const STEPS: Step[] = [
-    { keys: 'J', label: 'Next message', run: () => move(1) },
-    { keys: 'J', label: 'Next message', run: () => move(1) },
-    { keys: 'O', label: 'Open', run: () => openCurrent() },
-    { keys: 'J', label: 'Next, still reading', run: () => move(1) },
-    { keys: 'U', label: 'Back to the list', run: () => closeMessage() },
-    { keys: 'E', label: 'Archive', run: () => archive() },
-    { keys: 'S', label: 'Star', run: () => star() },
+    archiveOne,
+    archiveOne,
     { keys: 'Z', label: 'Undo', run: () => undo() },
+    { keys: 'J', label: 'Next message', run: () => move(1) },
+    { keys: 'S', label: 'Star', run: () => star() },
     { keys: 'X', label: 'Select', run: () => toggleSelect() },
     { keys: 'J', label: 'Next message', run: () => move(1) },
     { keys: 'X', label: 'Select', run: () => toggleSelect() },
     { keys: 'E', label: 'Archive both', run: () => archive() },
     { keys: 'G S', label: 'Go to Starred', run: () => go('starred') },
-    { keys: 'G A', label: 'Go to Archive', run: () => go('archive') },
     { keys: 'G I', label: 'Go to Inbox', run: () => go('inbox') },
+    ...Array.from({ length: 6 }, () => archiveOne),
   ];
 
   function startPreview(onStep: (keys: string, label: string) => void): void {
     stopPreview();
     reset();
+    root.inert = true; // only to look at: a click anywhere opens the real one
     keys.contexts.activate('preview');
     render();
     let i = 0;
     const next = () => {
-      if (i > 0 && i % STEPS.length === 0) reset();
+      if (i % STEPS.length === 0) {
+        reset();
+        startedAt = performance.now();
+      }
       const step = STEPS[i % STEPS.length]!;
 
+      pressed += step.keys.split(' ').length;
       step.run();
       onStep(step.keys, step.label);
       i++;
-      autopilot = setTimeout(next, 1100);
+      // Time to read the finish before it starts over.
+      autopilot = setTimeout(next, i % STEPS.length === 0 ? 3500 : 1100);
     };
 
     autopilot = setTimeout(next, 700);
@@ -747,21 +750,24 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
     messages = mailbox();
     folder = 'inbox';
     cursor = 0;
-    open = undefined;
     selected = new Set();
+    tried = new Set();
+    startedAt = undefined;
+    pressed = 0;
     query = '';
     search.value = '';
     undoStack = [];
     compose.hidden = true;
     help.hidden = true;
+    done.hidden = true;
     toast.hidden = true;
-    last = 'Ready';
     render();
   }
 
   function startUsing(): void {
     stopPreview();
     reset();
+    root.inert = false;
     keys.contexts.activate('list');
     render();
   }
@@ -772,7 +778,6 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
   search.addEventListener('blur', () => {
     if (!keys.contexts.isActive('search')) return;
     keys.contexts.activate('list');
-    last = query ? `Results for “${query}”` : 'Ready';
     emit(); // not render(): new rows under a pressed mouse button would swallow the click
   });
 

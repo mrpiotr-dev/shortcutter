@@ -39,7 +39,7 @@ export const EXAMPLES: {
   {
     name: 'Inbox',
     app: 'Postbox',
-    lead: 'A mail client: J and K, G then I, search where letters type.',
+    lead: 'Clear an inbox by keyboard: E archives, J moves on, G then S for starred.',
     uses: 'Sequences, help screen, input guard',
     keys: ['G', 'I'],
     tone: 'yellow',
@@ -57,9 +57,9 @@ export const EXAMPLES: {
   {
     name: 'Settings',
     app: 'Notes',
-    lead: 'Keyboard settings: record a shortcut, catch clashes, keep it after a reload.',
+    lead: 'A notes app whose shortcuts you can change, and they stay changed.',
     uses: 'Keymap, recorder, storage',
-    keys: ['ControlOrMeta+K'],
+    keys: ['N'],
     tone: 'ink',
     href: '/examples/settings/',
   },

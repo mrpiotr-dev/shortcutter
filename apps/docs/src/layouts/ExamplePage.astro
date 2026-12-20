@@ -9,6 +9,7 @@
  * buttons before Quit, in the dialog only), `side` (extra panels under the keys).
  */
 import { Code } from 'astro-expressive-code/components';
+import Cog from '../components/Cog.astro';
 import FeatureTile from '../components/FeatureTile.astro';
 import Keys from '../components/Keys.astro';
 import { feature, SHAPES, type Shape, type Tone } from '../data/features';
@@ -36,6 +37,11 @@ interface Props {
   primary: string;
   stripTitle: string;
   stripText: string;
+  /**
+   * Puts a cog with this label, and Quit, in the bar: the dialog then opens with the example alone.
+   * The cog shows the keys column, or what the page's `onCog` says.
+   */
+  cog?: string;
   /** Under the keys column. */
   note: string;
   partsTitle: string;
@@ -62,9 +68,23 @@ const uses = p.uses.map(feature);
 
     <!-- The preview plays here; the primary button moves the whole block into the dialog below. -->
     <section class="sec ex-slot" aria-label={`The ${p.kind.toLowerCase()}`} data-slot data-pagefind-ignore>
-      <div class="ex" data-block style={`--ex-aspect: ${p.aspect}`}>
+      <div class:list={['ex', { 'has-cog': p.cog }]} data-block style={`--ex-aspect: ${p.aspect}`}>
         <div class="ex-main">
-          <div class="ex-bar" aria-live="polite"><slot name="bar" /></div>
+          <div class="ex-bar" aria-live="polite">
+            <slot name="bar" />
+            {
+              p.cog && (
+                <div class="ex-bar-buttons">
+                  <button type="button" class="ex-bar-button" data-cog aria-expanded="false" aria-label={p.cog} title={p.cog}>
+                    <Cog />
+                  </button>
+                  <button type="button" class="ex-bar-button" data-quit>
+                    Quit <Keys keys={['Esc']} size="chip" />
+                  </button>
+                </div>
+              )
+            }
+          </div>
           <div class="ex-stage" tabindex="0" role="application" aria-label={p.stageLabel} data-stage>
             <slot />
           </div>
@@ -79,7 +99,7 @@ const uses = p.uses.map(feature);
           <!-- In the dialog only: the example's switches and Quit, equal buttons above the keys. -->
           <div class="ex-actions">
             <slot name="actions" />
-            <button type="button" class="ex-action" data-quit>Quit <Keys keys={['Esc']} size="chip" /></button>
+            {!p.cog && <button type="button" class="ex-action" data-quit>Quit <Keys keys={['Esc']} size="chip" /></button>}
           </div>
           <div class="ex-panel">
             <p class="eyebrow">Held now</p>

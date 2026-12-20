@@ -1,0 +1,12 @@
+---
+/** The settings cog of Key Rush, Postbox and Notes, in the current text colour. */
+---
+
+<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+  <circle cx="12" cy="12" r="5.5" fill="none" stroke="currentColor" stroke-width="4"></circle>
+  {
+    [0, 45, 90, 135, 180, 225, 270, 315].map((angle) => (
+      <rect x="10" y="1" width="4" height="5" fill="currentColor" transform={`rotate(${angle} 12 12)`} />
+    ))
+  }
+</svg>

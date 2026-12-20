@@ -1,4 +1,5 @@
 ---
+import Cog from '../components/Cog.astro';
 import ContextsDemo from '../components/ContextsDemo.astro';
 import Keys from '../components/Keys.astro';
 import Shortcut from '../components/Shortcut.astro';
@@ -254,12 +255,7 @@ const facts = [
       <h2 id="game-title">Key Rush</h2>
       <p class="game-now"><span data-game-piece></span><strong data-game-score>0</strong></p>
       <button type="button" class="game-cog" data-game-settings aria-expanded="false" aria-controls="game-side" aria-label="Settings and details" title="Settings and details">
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-          <circle cx="12" cy="12" r="5.5" fill="none" stroke="currentColor" stroke-width="4" />
-          {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => (
-            <rect x="10" y="1" width="4" height="5" fill="currentColor" transform={`rotate(${angle} 12 12)`} />
-          ))}
-        </svg>
+        <Cog />
       </button>
       <button type="button" class="game-quit" data-game-quit>Quit <Keys keys={['Esc']} size="chip" /></button>
     </div>
