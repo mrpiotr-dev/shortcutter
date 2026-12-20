@@ -15,6 +15,8 @@ const TRAVEL = 3600;
 const HOLD_FROM = 1000;
 /** The height of a note and of the target box, in pixels. */
 const NOTE = 28;
+/** The height of the piano under the line, in pixels: `--piano` in landing.css. */
+const PIANO = 144;
 /** How far off a hit may be, in milliseconds, and what it is worth. */
 const GRADES = [
   { within: 70, name: 'perfect', points: 300 },
@@ -53,6 +55,9 @@ type Note = {
 const LANES = ['lane1', 'lane2', 'lane3', 'lane4'] as const;
 type Lane = (typeof LANES)[number];
 
+/** The songs to pick from, the game, or the game held by Space. The dialog shows one at a time. */
+type View = 'pick' | 'play' | 'paused';
+
 export type Game = { open: () => void; close: () => void };
 
 export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement): Game {
@@ -62,7 +67,12 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
   const comboEl = $<HTMLElement>('[data-game-combo]');
   const pausedEl = $<HTMLElement>('[data-game-paused]');
   const logEl = $<HTMLOListElement>('[data-game-log]');
-  const startEl = $<HTMLElement>('[data-game-start]');
+  const pickEl = $<HTMLElement>('[data-game-pick]');
+  const pauseEl = $<HTMLElement>('[data-game-pause]');
+  const sideEl = $<HTMLElement>('[data-game-side]');
+  const settingsButton = $<HTMLButtonElement>('[data-game-settings]');
+  const pieceEl = $<HTMLElement>('[data-game-piece]');
+  const howKeysEl = $<HTMLElement>('[data-game-lane-keys]');
   const field = $<HTMLElement>('[data-game-field]');
   const targets = [...dialog.querySelectorAll<HTMLElement>('[data-target]')];
   const rebindButtons = [...dialog.querySelectorAll<HTMLButtonElement>('[data-rebind]')];
@@ -79,13 +89,13 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
   let notes: Note[] = [];
   let before: string[] = [];
   let frame = 0;
-  /** When the next pass of the melody starts, and the bass notes still to play. */
   /** When the piece's first note reaches the line, and when the piece is over. */
   let songStart = 0;
   let songEnd = 0;
-  let finished = false;
+  let view: View = 'pick';
   /** Hits per grade, misses and the longest combo, for the results. */
   const stats = { perfect: 0, good: 0, ok: 0, miss: 0, best: 0 };
+  /** The bass notes still to play. */
   let bass: { at: number; pitch: number }[] = [];
   let pausedAt = 0;
   /** Whether the player started the game with Space (and has not paused it). */
@@ -157,7 +167,7 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
   }
 
   function tick(now: number): void {
-    const line = field.clientHeight - 72;
+    const line = field.clientHeight - PIANO;
     const speed = line / TRAVEL;
 
     if (now >= songEnd) {
@@ -223,6 +233,7 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
 
   function resume(): void {
     if (!pausedAt || !dialog.open) return;
+    sound.prepare();
     const paused = performance.now() - pausedAt;
 
     notes.forEach((note) => (note.at += paused));
@@ -238,32 +249,54 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
   const timeEl = $<HTMLElement>('[data-game-time]');
   const progressEl = $<HTMLElement>('[data-game-progress]');
 
-  /** Space starts the piece, pauses it and goes on; after the end, it plays the piece again. */
+  function show(next: View): void {
+    view = next;
+    dialog.dataset.view = next;
+    pickEl.hidden = next !== 'pick';
+    pauseEl.hidden = next !== 'paused';
+    // Whatever was clicked may be gone: the keys go on working from the field.
+    field.focus({ preventScroll: true });
+  }
+
+  /** Plays the selected piece from the top. The notes take a few seconds to fall to the line. */
+  function start(): void {
+    resetChart();
+    running = true;
+    playing = true;
+    pieceEl.textContent = piece.title;
+    show('play');
+    resume();
+  }
+
+  /** Space: plays the selected piece, pauses it, and goes on. */
   function togglePlay(): void {
     if (recording) return;
-    if (finished) resetChart();
+    if (view === 'pick') return start();
     running = !running;
-    playing = true;
-    startEl.hidden = running;
-    stateEl.textContent = 'Paused · Space to go on';
-    resultEl.hidden = true;
+    show(running ? 'play' : 'paused');
     if (running) resume();
     else pause();
   }
 
-  /** The end of the piece: the results, and Space to play it again or 1–4 for another. */
-  function finish(): void {
+  /** Back to the songs, from a pause or after the end. */
+  function showSongs(title = 'Pick a song'): void {
     running = false;
-    finished = true;
     pause();
-    timeEl.textContent = '0:00';
-    progressEl.style.width = '100%';
+    stateEl.textContent = title;
+    resultEl.hidden = true;
+    show('pick');
+  }
+
+  /** The end of the piece: the results, above the songs to play next. */
+  function finish(): void {
+    pause(); // ends a note still held, which counts
+
     const notesTotal = stats.perfect + stats.good + stats.ok + stats.miss;
 
-    stateEl.textContent = `Finished · ${score.toLocaleString('en')} points`;
-    resultEl.textContent = `Perfect ${stats.perfect} · Good ${stats.good} · Ok ${stats.ok} · Missed ${stats.miss} of ${notesTotal} · Best combo ${stats.best}. Space plays it again.`;
+    showSongs(`Finished · ${score.toLocaleString('en')} points`);
+    timeEl.textContent = '0:00';
+    resultEl.textContent = `Perfect ${stats.perfect} · Good ${stats.good} · Ok ${stats.ok} · Missed ${stats.miss} of ${notesTotal} · Best combo ${stats.best}`;
     resultEl.hidden = false;
-    startEl.hidden = false;
   }
 
   /* ---------- Hits ---------- */
@@ -429,13 +462,13 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
   function toggleSound(): void {
     sound.muted = !sound.muted;
     sound.silence();
+    sound.prepare();
     renderSound();
     save();
   }
 
   shortcutter.listen('Escape', () => close(), { ...inGame, description: 'Quit the game' });
   shortcutter.listen('M', toggleSound, { ...inGame, description: 'Sound on or off' });
-  shortcutter.listen('Space', togglePlay, { ...inGame, description: 'Start or pause' });
   soundButton.addEventListener('click', toggleSound);
   renderSound();
 
@@ -447,6 +480,7 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
       dialog.querySelector(`[data-lane-key="${index}"]`)!.replaceChildren(caps.cloneNode(true));
       rebindButtons[index]!.querySelector('[data-rebind-keys]')!.replaceChildren(caps);
     });
+    howKeysEl.replaceChildren(...LANES.flatMap((id) => keymap.keys(id).map((k) => keycaps(k))));
     notes.filter((note) => note.state === 'falling').forEach(noteLabel);
     rebindCode.textContent = `keymap.overrides() → ${JSON.stringify(keymap.overrides())}`;
   }
@@ -513,7 +547,7 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
 
   /* ---------- Pieces ---------- */
 
-  /** Starts the chart over, paused: no notes, the first ones fall from the top on Space. */
+  /** Starts the chart over, paused: the first notes fall from the top on start(). */
   function resetChart(): void {
     notes.forEach((note) => note.el.remove());
     notes = [];
@@ -522,11 +556,9 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
     combo = 0;
     Object.assign(stats, { perfect: 0, good: 0, ok: 0, miss: 0, best: 0 });
     playing = false;
-    finished = false;
     setScore();
     logEl.replaceChildren();
-    resultEl.hidden = true;
-    // The whole piece at once, waiting for Space: the clock starts paused.
+    // The whole piece at once, waiting for start(): the clock starts paused.
     pausedAt = performance.now();
     songStart = pausedAt + TRAVEL + piece.beatMs;
     songEnd = songStart + (piece.length + 1) * piece.beatMs;
@@ -542,45 +574,79 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
     creditEl.textContent = credit(piece);
   }
 
-  /** Picks a piece while the game is paused; the chart starts over. */
+  /** Selects a piece in the list. */
   function selectTrack(index: number): void {
     const next = TRACKS[index];
 
-    if (!next || running || recording) return;
+    if (!next || view !== 'pick' || recording) return;
     piece = next;
-    sound.silence();
-    resetChart();
-    stateEl.textContent = 'Press Space to start';
     renderTrack();
     save();
   }
 
-  trackButtons.forEach((button, index) =>
-    button.addEventListener('click', () => selectTrack(index)),
-  );
+  /** Selects a piece and plays it: a click, or its number. */
+  function playTrack(index: number): void {
+    if (!TRACKS[index] || view !== 'pick' || recording) return;
+    selectTrack(index);
+    start();
+  }
+
+  trackButtons.forEach((button, index) => button.addEventListener('click', () => playTrack(index)));
   // One wildcard shortcut for every number key; detail.shortcut says which one.
-  shortcutter.listen('Digit*', (_event, { shortcut }) => selectTrack(Number(shortcut) - 1), {
+  shortcutter.listen('Digit*', (_event, { shortcut }) => playTrack(Number(shortcut) - 1), {
     ...inGame,
-    description: `Pick a piece (1–${TRACKS.length}) while paused`,
+    description: `Play a song (1–${TRACKS.length})`,
   });
 
   /** The piece above or below the current one, wrapping around. */
   const step = (by: number) => () =>
     selectTrack((TRACKS.indexOf(piece) + by + TRACKS.length) % TRACKS.length);
 
-  shortcutter.listen('ArrowUp', step(-1), {
+  shortcutter.listen('ArrowUp', step(-1), { ...inGame, description: 'Previous song' });
+  shortcutter.listen('ArrowDown', step(1), { ...inGame, description: 'Next song' });
+
+  /**
+   * Space and Enter belong to the game, except on a button reached with Tab: there they press it.
+   * After a click the focus goes back to the field, so a clicked button does not keep them.
+   */
+  const orPressButton = (run: () => void) => () => {
+    const focused = document.activeElement;
+
+    if (focused instanceof HTMLButtonElement && dialog.contains(focused)) focused.click();
+    else run();
+  };
+
+  shortcutter.listen('Space', orPressButton(togglePlay), {
     ...inGame,
-    description: 'Previous piece while paused',
+    description: 'Play or pause',
   });
-  shortcutter.listen('ArrowDown', step(1), { ...inGame, description: 'Next piece while paused' });
-  // Enter plays the selected piece; unlike Space, it never pauses one that is playing.
+  // Enter plays the selected song; unlike Space, it never pauses one that is playing.
   shortcutter.listen(
     'Enter',
-    () => {
+    orPressButton(() => {
       if (!running) togglePlay();
-    },
-    { ...inGame, description: 'Play the selected piece' },
+    }),
+    { ...inGame, description: 'Play the selected song' },
   );
+  dialog.addEventListener('click', (event) => {
+    if (event.detail > 0 && (event.target as Element).closest('button'))
+      field.focus({ preventScroll: true });
+  });
+  $('[data-game-resume]').addEventListener('click', togglePlay);
+  $('[data-game-songs]').addEventListener('click', () => showSongs());
+
+  /* ---------- Settings and details, behind the cog ---------- */
+
+  function showSettings(on: boolean): void {
+    sideEl.hidden = !on;
+    dialog.classList.toggle('has-settings', on);
+    settingsButton.setAttribute('aria-expanded', String(on));
+  }
+
+  settingsButton.addEventListener('click', () => {
+    if (running) togglePlay(); // nobody changes keys while notes fall
+    showSettings(sideEl.hidden !== false);
+  });
 
   /* ---------- Open and close ---------- */
 
@@ -600,11 +666,10 @@ export function createGame(shortcutter: Shortcutter, dialog: HTMLDialogElement):
     rebindMsg.textContent = Object.keys(keymap.overrides()).length
       ? 'Your keys from your last visit. Reset brings back D F J K.'
       : 'Defaults: D F J K. A keymap checks every new key.';
-    stateEl.textContent = 'Press Space to start';
-    startEl.hidden = false;
+    showSettings(false);
     dialog.showModal();
-    // Focus the field, not the first button: Space starts the game instead of pressing a button.
-    field.focus({ preventScroll: true });
+    // Only the songs at first. The focus is on the field, not the first button: Space plays.
+    showSongs();
     // Only the game's shortcuts run now: C, T, ⌘K and the rest are paused, not removed.
     shortcutter.contexts.activate('game');
     laneDown.fill(false);
