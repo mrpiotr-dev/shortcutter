@@ -171,6 +171,7 @@ export function createSettings(stage: HTMLElement, options: SettingsOptions) {
   keys.listen('Escape', () => leaveNote(), {
     context: 'editor',
     ignoreInputs: false,
+    preventDefault: true, // the browser would close the dialog
     description: 'Leave the note',
   });
 
@@ -189,6 +190,8 @@ export function createSettings(stage: HTMLElement, options: SettingsOptions) {
 
   async function change(id: Id): Promise<void> {
     if (recordingId) return;
+    // Out of the note first: recording puts back the contexts it started with.
+    if (document.activeElement === note) leaveNote();
     problem = undefined;
     recordingId = id;
     recordingKeys = [];
@@ -212,7 +215,7 @@ export function createSettings(stage: HTMLElement, options: SettingsOptions) {
     render();
   }
 
-  function apply(id: Id, shortcut: string, force = false): void {
+  function apply(id: Id, shortcut: string): void {
     // Keys the browser or the OS keeps for itself: a shortcut there would never fire.
     const reserved = keymap.reserved(shortcut);
 
@@ -222,7 +225,7 @@ export function createSettings(stage: HTMLElement, options: SettingsOptions) {
       return;
     }
     try {
-      keymap.remap(id, shortcut, { force });
+      keymap.remap(id, shortcut);
       problem = undefined;
       last = `${describe(id)}: changed`;
     } catch (error) {
@@ -237,6 +240,18 @@ export function createSettings(stage: HTMLElement, options: SettingsOptions) {
       };
       last = 'Conflict';
     }
+  }
+
+  /** The other commands lose the shortcut, also in a context that only overlaps; then it is ours. */
+  function replace(id: Id, shortcut: string, conflicts: KeymapConflict[]): void {
+    for (const conflict of conflicts) {
+      const other = conflict.command as Id;
+      const rest = keymap.keys(other).filter((key) => key !== conflict.shortcut);
+
+      if (rest.length) keymap.remap(other, rest, { force: true });
+      else keymap.disable(other);
+    }
+    apply(id, shortcut);
   }
 
   function toggle(id: Id): void {
@@ -346,13 +361,14 @@ export function createSettings(stage: HTMLElement, options: SettingsOptions) {
 
       message.className = 'set-problem';
       message.append(problem.text);
-      if (problem.conflicts && problem.shortcut) {
-        const shortcut = problem.shortcut;
+      // Keys of this screen itself (the arrows, Enter) belong to no command: nothing to replace.
+      const { conflicts, shortcut } = problem;
 
+      if (conflicts?.every((c) => c.command) && shortcut) {
         message.append(
           ' ',
           button('Replace', () => {
-            apply(id, shortcut, true);
+            replace(id, shortcut, conflicts);
             render();
           }),
           button('Cancel', () => {
@@ -439,7 +455,7 @@ export function createSettings(stage: HTMLElement, options: SettingsOptions) {
     { label: 'Pin the note on ⌘S?', run: () => (apply('pin', 'ControlOrMeta+S'), render()) },
     {
       label: 'Replace: Save loses it',
-      run: () => (apply('pin', 'ControlOrMeta+S', true), render()),
+      run: () => (replace('pin', 'ControlOrMeta+S', problem?.conflicts ?? []), render()),
     },
     { label: 'All back to the defaults', run: () => reset() },
   ];

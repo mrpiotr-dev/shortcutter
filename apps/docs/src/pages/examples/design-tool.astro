@@ -34,7 +34,7 @@ keys.listen('Shift+Arrow*', (event, { shortcut }) => {
     title: 'Hold Space to pan',
     text: 'Space down picks up the hand, Space up puts it back. While drawing, Shift held right now (not when the drag began) makes a square.',
     code: `keys.listen('Space', (event, { phase }) => {
-  setPanning(phase === 'down');
+  setPanning(phase !== 'up'); // held: still panning
 }, {
   phases: ['down', 'press', 'up'],
   preventDefault: true,

@@ -9,6 +9,7 @@
 // - ? opens a help screen built from shortcuts() and sequences(): nothing is written twice.
 
 import { createShortcutter, type Shortcutter } from 'shortcutter';
+import { formatShortcut } from 'shortcutter/format';
 import { createSequences } from 'shortcutter/sequences';
 import { keycaps, mac } from '../keycaps';
 
@@ -173,7 +174,7 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
       <p class="mail-compose-head">New message</p>
       <input data-to placeholder="To" aria-label="To" />
       <input data-subject placeholder="Subject" aria-label="Subject" />
-      <textarea data-body placeholder="Write here; ⌘Enter sends" aria-label="Message"></textarea>
+      <textarea data-body placeholder="Write here; ${formatShortcut('ControlOrMeta+Enter', { mac })} sends" aria-label="Message"></textarea>
     </form>
     <div class="mail-help" data-help hidden></div>
     <p class="mail-toast" data-toast hidden></p>
@@ -614,7 +615,10 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
         );
         button.title = seq.replace(' ', ' then ');
         button.addEventListener('mousedown', (e) => e.preventDefault());
-        button.addEventListener('click', () => go(f));
+        button.addEventListener('click', () => {
+          go(f);
+          stage.focus({ preventScroll: true }); // out of search, if the field had the focus
+        });
         return button;
       }),
     );
@@ -680,6 +684,10 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
       ...(pending ? [keycaps('G'), ' then… I inbox, S starred, A archive, T sent'] : []),
     );
 
+    emit();
+  }
+
+  function emit(): void {
     const state = snapshot();
 
     listeners.forEach((listener) => listener(state));
@@ -699,10 +707,10 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
     { keys: 'J', label: 'Next message', run: () => move(1) },
     { keys: 'O', label: 'Open', run: () => openCurrent() },
     { keys: 'J', label: 'Next, still reading', run: () => move(1) },
+    { keys: 'U', label: 'Back to the list', run: () => closeMessage() },
     { keys: 'E', label: 'Archive', run: () => archive() },
     { keys: 'S', label: 'Star', run: () => star() },
     { keys: 'Z', label: 'Undo', run: () => undo() },
-    { keys: 'U', label: 'Back to the list', run: () => closeMessage() },
     { keys: 'X', label: 'Select', run: () => toggleSelect() },
     { keys: 'J', label: 'Next message', run: () => move(1) },
     { keys: 'X', label: 'Select', run: () => toggleSelect() },
@@ -761,6 +769,12 @@ export function createMail(stage: HTMLElement, options: MailOptions) {
   // The fields of search and compose take the keys while they have focus; leaving them by mouse
   // goes back to the list.
   search.addEventListener('focus', () => keys.contexts.isActive('list') && startSearch());
+  search.addEventListener('blur', () => {
+    if (!keys.contexts.isActive('search')) return;
+    keys.contexts.activate('list');
+    last = query ? `Results for “${query}”` : 'Ready';
+    emit(); // not render(): new rows under a pressed mouse button would swallow the click
+  });
 
   render();
 

@@ -145,9 +145,9 @@ export function createBoard(stage: HTMLElement, options: BoardOptions) {
   keys.listen('Delete', () => remove(), { ...stay, description: 'Delete' });
   keys.listen('Escape', () => escape(), { ...stay, description: 'Deselect, then quit' });
   // Hold Space: the hand, for as long as it is held.
-  keys.listen('Space', (_event, { phase }) => setPanning(phase === 'down'), {
+  keys.listen('Space', (_event, { phase }) => setPanning(phase !== 'up'), {
     ...stay,
-    phases: ['down', 'press', 'up'],
+    phases: ['down', 'press', 'up'], // press: preventDefault covers key repeat too
     description: 'Hold to pan',
   });
   // Hold Alt: every key, on the toolbar.
@@ -160,6 +160,7 @@ export function createBoard(stage: HTMLElement, options: BoardOptions) {
   keys.listen('Escape', () => finishText(false), {
     context: 'text',
     ignoreInputs: false,
+    preventDefault: true, // the browser would close the dialog
     description: 'Cancel',
   });
   keys.listen('Enter', () => finishText(true), {
@@ -181,6 +182,8 @@ export function createBoard(stage: HTMLElement, options: BoardOptions) {
 
   function setTool(next: Tool): void {
     tool = next;
+    // A new shape is next: a colour picked now is for it, not for the shape selected before.
+    if (next !== 'select' && next !== 'hand') selected = new Set();
     last = TOOLS.find((t) => t.tool === next)!.name;
     render();
   }
@@ -214,14 +217,16 @@ export function createBoard(stage: HTMLElement, options: BoardOptions) {
     return shape;
   }
 
+  /** The size a shape gets without dragging: Enter, or a click. */
+  const sizeOf = (kind: Kind) => (kind === 'text' ? { w: 360, h: 90 } : { w: 260, h: 260 });
+
   /** Enter: a shape tool adds one in the middle of the view; on a text, edits it. */
   function enter(): void {
     const one = selection()[0];
 
     if (one?.kind === 'text' && tool === 'select') return startText(one);
     if (tool === 'select' || tool === 'hand') return;
-    const w = tool === 'text' ? 360 : 260;
-    const h = tool === 'text' ? 90 : 260;
+    const { w, h } = sizeOf(tool);
     const cx = view.x + W / view.zoom / 2;
     const cy = view.y + H / view.zoom / 2;
     const shape = add(tool, cx - w / 2, cy - h / 2, w, h);
@@ -361,7 +366,7 @@ export function createBoard(stage: HTMLElement, options: BoardOptions) {
   /* ---------- Pointer: select, move, draw, pan ---------- */
 
   type Drag =
-    | { kind: 'move'; from: { x: number; y: number }; start: Shape[] }
+    | { kind: 'move'; from: { x: number; y: number }; start: Shape[]; moved: boolean }
     | { kind: 'draw'; shape: Shape; from: { x: number; y: number } }
     | { kind: 'pan'; from: { x: number; y: number }; view: typeof view };
   let drag: Drag | undefined;
@@ -400,8 +405,7 @@ export function createBoard(stage: HTMLElement, options: BoardOptions) {
       } else if (!selected.has(hit.id)) {
         selected = new Set([hit.id]);
       }
-      remember();
-      drag = { kind: 'move', from: at, start: selection().map((s) => ({ ...s })) };
+      drag = { kind: 'move', from: at, start: selection().map((s) => ({ ...s })), moved: false };
       render();
       return;
     }
@@ -422,6 +426,8 @@ export function createBoard(stage: HTMLElement, options: BoardOptions) {
       view.x = drag.view.x - (event.clientX - drag.from.x) * k;
       view.y = drag.view.y - (event.clientY - drag.from.y) * k;
     } else if (drag.kind === 'move') {
+      if (!drag.moved) remember(); // a click only selects: nothing to undo
+      drag.moved = true;
       for (const start of drag.start) {
         const s = byId(start.id)!;
 
@@ -450,6 +456,12 @@ export function createBoard(stage: HTMLElement, options: BoardOptions) {
   });
 
   svg.addEventListener('pointerup', () => {
+    // A click instead of a drag: the usual size, around the pointer.
+    if (drag?.kind === 'draw' && drag.shape.w <= 8 && drag.shape.h <= 8) {
+      const { w, h } = sizeOf(drag.shape.kind);
+
+      Object.assign(drag.shape, { x: drag.from.x - w / 2, y: drag.from.y - h / 2, w, h });
+    }
     if (drag?.kind === 'draw' && drag.shape.kind === 'text') startText(drag.shape);
     if (drag?.kind === 'draw')
       last = `Drew a ${drag.shape.kind === 'rect' ? 'rectangle' : drag.shape.kind}`;
@@ -544,49 +556,66 @@ export function createBoard(stage: HTMLElement, options: BoardOptions) {
 
   /* ---------- The preview: an autopilot builds a composition ---------- */
 
-  type Step = { keys: string; label: string; run: () => void };
+  /** `hold`: the key stays down, and the command repeats this many times. */
+  type Step = { keys: string; label: string; run: () => void; hold?: number };
   let autopilot: ReturnType<typeof setTimeout> | undefined;
 
-  function steps(): Step[] {
-    const pick = (id: number) => () => {
-      selected = new Set([id]);
-      tool = 'select';
-    };
+  /** Builds the starter composition's left half, next to what is already there. */
+  const STEPS: Step[] = [
+    { keys: 'R', label: 'Rectangle', run: () => setTool('rect') },
+    { keys: 'Digit2', label: 'Cobalt', run: () => setFill('cobalt') },
+    { keys: 'Enter', label: 'Add it', run: () => enter() },
+    {
+      keys: 'Shift+ArrowLeft',
+      label: 'Hold: nudge by 10',
+      run: () => nudge('shift+arrowleft', 10),
+      hold: 40,
+    },
+    {
+      keys: 'Shift+ArrowUp',
+      label: 'Hold: nudge by 10',
+      run: () => nudge('shift+arrowup', 10),
+      hold: 20,
+    },
+    { keys: 'O', label: 'Ellipse', run: () => setTool('ellipse') },
+    { keys: 'Digit1', label: 'Red', run: () => setFill('red') },
+    { keys: 'Enter', label: 'Add it', run: () => enter() },
+    {
+      keys: 'Shift+ArrowLeft',
+      label: 'Hold: nudge by 10',
+      run: () => nudge('shift+arrowleft', 10),
+      hold: 20,
+    },
+    { keys: 'ControlOrMeta+D', label: 'Duplicate', run: () => duplicate() },
+    { keys: 'Digit3', label: 'Yellow', run: () => setFill('yellow') },
+    { keys: 'ControlOrMeta+Z', label: 'Undo', run: () => undo() },
+    { keys: 'ControlOrMeta+Shift+Z', label: 'Redo', run: () => redo() },
+    { keys: 'Escape', label: 'Deselect', run: () => escape() },
+  ];
 
-    return [
-      { keys: 'R', label: 'Rectangle', run: () => setTool('rect') },
-      { keys: 'Digit2', label: 'Cobalt', run: () => setFill('cobalt') },
-      { keys: 'Enter', label: 'Add it', run: () => enter() },
-      { keys: 'Shift+ArrowRight', label: 'Nudge by 10', run: () => nudge('shift+arrowright', 10) },
-      { keys: 'Shift+ArrowRight', label: 'Nudge by 10', run: () => nudge('shift+arrowright', 10) },
-      { keys: 'O', label: 'Ellipse', run: () => setTool('ellipse') },
-      { keys: 'Digit1', label: 'Red', run: () => setFill('red') },
-      { keys: 'Enter', label: 'Add it', run: () => enter() },
-      { keys: 'ControlOrMeta+D', label: 'Duplicate', run: () => duplicate() },
-      { keys: 'Digit3', label: 'Yellow', run: () => setFill('yellow') },
-      { keys: 'ControlOrMeta+Z', label: 'Undo', run: () => undo() },
-      { keys: 'ControlOrMeta+Z', label: 'Undo', run: () => undo() },
-      { keys: 'V', label: 'Select', run: pick(3) },
-      { keys: 'ArrowUp', label: 'Nudge', run: () => nudge('arrowup', 10) },
-      { keys: 'ControlOrMeta+Shift+Z', label: 'Redo', run: () => redo() },
-      { keys: 'Escape', label: 'Deselect', run: () => escape() },
-    ];
+  /** The autopilot's canvas: room on the left for the shapes it adds. */
+  function clear(): void {
+    reset();
+    shapes = shapes.filter((s) => s.id > 2);
+    render();
   }
 
   function startPreview(onStep: (keys: string, label: string) => void): void {
     stopPreview();
-    reset();
+    clear();
     keys.contexts.activate('preview');
-    const list = steps();
     let i = 0;
     const next = () => {
-      const step = list[i % list.length]!;
+      const step = STEPS[i % STEPS.length]!;
 
-      if (i > 0 && i % list.length === 0) reset();
-      step.run();
+      if (i > 0 && i % STEPS.length === 0) clear();
       onStep(step.keys, step.label);
       i++;
-      autopilot = setTimeout(next, 1100);
+      repeat(step.run, step.hold ?? 1);
+    };
+    const repeat = (run: () => void, left: number) => {
+      run();
+      autopilot = left > 1 ? setTimeout(repeat, 30, run, left - 1) : setTimeout(next, 1100);
     };
 
     autopilot = setTimeout(next, 600);
