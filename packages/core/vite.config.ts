@@ -6,7 +6,7 @@ const pack = libraryPack(pkg);
 
 export default defineConfig({
   pack: [
-    // sequences, format, record and keymap are optional entries: apps that do not import them do
+    // sequences, format, record, keymap and storage are optional entries: apps that do not import them do
     // not ship them, and the core <script> build stays small.
     {
       ...pack,
@@ -16,6 +16,7 @@ export default defineConfig({
         'src/format.ts',
         'src/record.ts',
         'src/keymap.ts',
+        'src/storage.ts',
       ],
     },
     {
@@ -91,6 +92,23 @@ export default defineConfig({
       entry: ['src/keymap.ts'],
       format: ['iife'],
       globalName: 'ShortcutterKeymap',
+      minify: true,
+      // PURE annotations only help bundlers; a <script> build is never bundled again.
+      outputOptions: {
+        comments: { legal: false, annotation: false },
+        generatedCode: { symbols: false },
+      },
+      dts: false,
+      exports: false,
+      publint: false,
+      attw: false,
+    },
+    {
+      ...pack,
+      // <script>-tag build of the optional storage entry: window.ShortcutterStorage
+      entry: ['src/storage.ts'],
+      format: ['iife'],
+      globalName: 'ShortcutterStorage',
       minify: true,
       // PURE annotations only help bundlers; a <script> build is never bundled again.
       outputOptions: {
