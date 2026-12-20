@@ -13,7 +13,7 @@ description: >-
 
 Tiny, dependency-free keyboard shortcuts for the browser. One instance listens on a target (by default `window`); every shortcut has a context, phases and an optional description. Docs: https://www.shortcutter.dev/docs/ (the whole site as one file: https://www.shortcutter.dev/llms-full.txt).
 
-Read the installed type definitions for exact signatures: `node_modules/shortcutter/dist/index.d.ts` and the entries `sequences`, `format`, `record`, `keymap`.
+Read the installed type definitions for exact signatures: `node_modules/shortcutter/dist/index.d.ts` and the entries `sequences`, `format`, `record`, `keymap`, `storage`.
 
 ## Install
 
@@ -127,7 +127,7 @@ shortcutter.subscribe((held) => render(held)); // ['a', 'shift'] whenever it cha
 
 ## Customizable shortcuts
 
-Commands as data, the user's changes as JSON, conflict checks and a recorder: see [references/customizable-shortcuts.md](references/customizable-shortcuts.md).
+Commands as data, the user's changes as JSON and saved between visits, conflict checks and a recorder: see [references/customizable-shortcuts.md](references/customizable-shortcuts.md).
 
 ## Frameworks
 

@@ -9,6 +9,8 @@
  * @example
  * const keymap = createKeymap(shortcutter, commands);
  * persistKeymap(keymap, fromLocalStorage('my-app:shortcuts'));
+ *
+ * @module shortcutter/storage
  */
 import type { Keymap, KeymapOverrides } from './keymap';
 

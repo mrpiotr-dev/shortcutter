@@ -790,7 +790,7 @@ function Settings() {
     guides: [
       ['Declare commands', '/docs/guides/customizable-shortcuts/#declare-commands'],
       ['Let users change them', '/docs/guides/customizable-shortcuts/#let-users-change-them'],
-      ['Save and restore', '/docs/guides/customizable-shortcuts/#save-and-restore'],
+      ['Saving shortcuts', '/docs/guides/saving-shortcuts/'],
       ['The settings screen', '/docs/guides/customizable-shortcuts/#the-settings-screen'],
       ['WCAG 2.1.4: turn off and remap', '/docs/guides/accessibility/#turn-off-and-remap-a-keymap'],
     ],

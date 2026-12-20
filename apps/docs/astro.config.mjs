@@ -145,6 +145,7 @@ export default defineConfig({
             { slug: 'docs/guides/websites' },
             { slug: 'docs/guides/keyboard-layouts' },
             { slug: 'docs/guides/customizable-shortcuts' },
+            { slug: 'docs/guides/saving-shortcuts' },
             { slug: 'docs/guides/accessibility' },
           ],
         },
