@@ -104,7 +104,7 @@ shortcutter.shortcuts({ active: true });
 
 `keys` are resolved for the current platform (`meta` on macOS, `control` elsewhere for `ControlOrMeta`) with modifiers first, ready to render as keycaps.
 
-`shortcutter/format` turns them into the labels people expect on each platform. It is an optional entry (about 0.7 kB gzipped), so apps that do not use it do not ship it:
+`shortcutter/format` turns them into the labels people expect on each platform. It is an optional entry (about 0.8 kB gzipped), so apps that do not use it do not ship it:
 
 ```ts
 import { formatKeys, formatShortcut } from 'shortcutter/format';
@@ -203,7 +203,7 @@ Returns:
 
 ## Sequences (optional)
 
-Vim-style sequences such as <kbd>G</kbd> then <kbd>I</kbd> live in a separate entry, so apps that do not use them do not ship them (about 0.7 kB gzipped):
+Vim-style sequences such as <kbd>G</kbd> then <kbd>I</kbd> live in a separate entry, so apps that do not use them do not ship them (about 0.6 kB gzipped):
 
 ```ts
 import { createShortcutter } from 'shortcutter';

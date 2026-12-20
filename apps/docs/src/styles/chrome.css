@@ -1,0 +1,467 @@
+/*
+ * The site's chrome, the same on the landing pages and in the docs: tokens, the header, the
+ * search-and-commands dialog (⌘K), the help dialog and the Alt hint bar. Loaded by landing.css
+ * and by the docs' Header override (src/components/overrides/Header.astro).
+ */
+:root {
+  --bg: #141414;
+  --bg-2: #1e1e1e;
+  --bg-3: #2c2c2c;
+  --fg: #eeeae1;
+  --fg-2: #aaa496;
+  --line: #eeeae1;
+  --line-soft: #3a3a3a;
+  --red: #e4462f;
+  --cobalt: #4f7be0;
+  --yellow: #f2be1a;
+  --on-cobalt: #000000;
+  --on-red: #000000;
+  --border: 2px;
+  --page: min(75rem, 100% - 2.5rem);
+  --font: 'Jost Variable', 'Jost', ui-sans-serif, system-ui, sans-serif;
+  --mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --bg: #eeeae1;
+  --bg-2: #e3ded2;
+  --bg-3: #d3cdbe;
+  --fg: #141414;
+  --fg-2: #4f4c45;
+  --line: #141414;
+  --line-soft: #bdb8ad;
+  --red: #d7351f;
+  --cobalt: #2551b5;
+  --on-cobalt: #ffffff;
+  --on-red: #ffffff;
+  color-scheme: light;
+}
+
+/* While the game, the palette or the help dialog is open, the page behind does not scroll. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+/* Drawn ⌘ ⇧ ⌥ ⌃ ↩ ⇥ ⌫: the height of a capital, the weight of the font (src/data/key-icons.ts). */
+.key-icon {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.14em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A shortcut chip inside buttons, like the one in the docs search bar. */
+.kbd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15em;
+  height: 1.5rem;
+  padding: 0 0.4rem;
+  border: 1px solid currentColor;
+  font: 500 0.75rem var(--mono);
+  opacity: 0.8;
+}
+
+/* Touch devices usually have no keyboard to press it with. */
+@media (pointer: coarse) {
+  .kbd-chip {
+    display: none;
+  }
+}
+
+/* Keycaps in the header and dialogs; the landing pages and the docs style their own content's. */
+:is(.site-header, .palette, .hint-bar) .keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15em;
+  min-width: 2em;
+  height: 2em;
+  padding: 0 0.5em;
+  border: var(--border) solid var(--line);
+  border-bottom-width: 4px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 600 0.85em var(--mono);
+}
+
+:is(.palette, .help) .keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* ---------- Header ---------- */
+
+/* Same height as Starlight's docs header, so the logo does not move between the pages. */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2rem;
+  height: 4rem;
+  padding: 0 1.5rem;
+  background: var(--bg);
+  border-bottom: var(--border) solid var(--line);
+}
+
+.brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+  color: var(--fg);
+  font-weight: 600;
+  font-size: 1.375rem;
+  text-decoration: none;
+}
+
+.brand-logo svg {
+  display: block;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.version {
+  display: inline-flex;
+  align-items: center;
+  height: 1.75rem;
+  padding: 0 0.5rem;
+  border: var(--border) solid var(--line);
+  color: var(--fg-2);
+  font: 0.75rem var(--mono);
+  text-decoration: none;
+}
+
+.version:hover {
+  border-color: var(--cobalt);
+  color: var(--cobalt);
+}
+
+.site-nav {
+  display: flex;
+  gap: 2rem;
+}
+
+.site-nav a {
+  color: var(--fg);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.site-nav a:hover,
+.site-nav a[aria-current='page'] {
+  color: var(--cobalt);
+}
+
+.header-actions {
+  grid-column: 3;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.hl {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 2.5rem;
+  padding: 0 0.875rem;
+  border: var(--border) solid var(--line);
+  background: transparent;
+  color: var(--fg);
+  font: 500 0.9375rem var(--font);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.hl:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.hl-search {
+  min-width: 9.5rem;
+  justify-content: space-between;
+}
+
+.hl-square {
+  width: 2.5rem;
+  padding: 0;
+  font-size: 1.125rem;
+}
+
+/* ---------- Dialogs: palette and help ---------- */
+
+.palette {
+  padding: 0;
+  border: var(--border) solid var(--line);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.palette::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+
+/* `hidden` wins over the display rules below (commands a page lacks, empty groups). */
+.palette [hidden] {
+  display: none !important;
+}
+
+.palette {
+  /* Centred, also in the docs, whose CSS reset removes the dialog's default margin. */
+  margin: auto;
+  width: min(40rem, 100% - 2rem);
+  box-shadow: 12px 12px 0 var(--red);
+}
+
+.palette input {
+  width: 100%;
+  height: 3.5rem;
+  padding: 0 1rem;
+  border: 0;
+  border-bottom: var(--border) solid var(--line);
+  background: transparent;
+  color: var(--fg);
+  font: 1.0625rem var(--font);
+}
+
+.palette input:focus-visible {
+  outline: none;
+}
+
+/* Commands, then pages: one list, scrolled as a whole. */
+.palette-list {
+  max-height: min(60vh, 30rem);
+  overflow-y: auto;
+  padding: 0.5rem;
+}
+
+.palette ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.palette-group {
+  display: flex;
+  align-items: center;
+  height: 2rem;
+  margin: 0;
+  padding: 0 0.75rem;
+  color: var(--fg-2);
+  font: 500 0.75rem/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.palette ul + .palette-group,
+.palette ul:not([hidden]) + [data-palette-pages] > .palette-group:first-child {
+  margin-top: 0.5rem;
+}
+
+.palette-status {
+  margin: 0;
+  padding: 0.75rem;
+  color: var(--fg-2);
+}
+
+.palette li {
+  display: flex;
+  align-items: center;
+  height: 2.75rem;
+  padding: 0 0.75rem;
+  cursor: pointer;
+}
+
+.palette li[aria-selected='true'] {
+  background: var(--cobalt);
+  color: var(--on-cobalt);
+}
+
+/* A page: its title (and section), then one line of the matching text. Every row the same height. */
+.palette li.palette-page {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0.125rem;
+  height: 3.75rem;
+}
+
+.palette-page-title,
+.palette-page-excerpt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-page-title {
+  font-weight: 500;
+}
+
+.palette-page-excerpt {
+  color: var(--fg-2);
+  font-size: 0.875rem;
+}
+
+.palette-page-excerpt mark {
+  background: none;
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.palette li[aria-selected='true'] .palette-page-excerpt,
+.palette li[aria-selected='true'] mark {
+  color: inherit;
+}
+
+.palette-help {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-top: var(--border) solid var(--line);
+  color: var(--fg-2);
+  font-size: 0.875rem;
+}
+
+/* The help list keeps its narrower width. */
+.palette.help {
+  width: min(32rem, 100% - 2rem);
+}
+
+/* The same type in the docs, where the landing page's base styles are not loaded. */
+.palette {
+  font: 400 1.0625rem/1.6 var(--font);
+}
+
+.palette code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+}
+
+.help h2 {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.05;
+  padding: 1rem;
+  border-bottom: var(--border) solid var(--line);
+  font-size: 1.5rem;
+}
+
+.help-list {
+  display: grid;
+  gap: 1.25rem;
+  max-height: min(60vh, 32rem);
+  overflow-y: auto;
+  padding: 1rem;
+}
+
+.help-list h3 {
+  margin: 0 0 0.5rem;
+  color: var(--fg-2);
+  font: 500 0.75rem var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.help-list dl {
+  display: grid;
+  /* Same key column in every group, so descriptions line up across the whole list. */
+  grid-template-columns: 8rem 1fr;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin: 0;
+}
+
+.help-list dd {
+  margin: 0;
+}
+
+.help-list:focus-visible {
+  outline-offset: -3px;
+}
+
+/* While Alt is held: a bar listing the page's shortcuts, wherever you scrolled. */
+.hint-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.25rem;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  padding: 0.75rem 1.25rem;
+  border: var(--border) solid #000000;
+  background: var(--yellow);
+  color: #000000;
+  font-weight: 500;
+  transform: translate(-50%, calc(100% + 2rem));
+  transition: transform 0.15s linear;
+}
+
+.hint-bar .keycap {
+  --line: #000000;
+  background: #ffffff;
+  color: #000000;
+}
+
+.show-hints .hint-bar {
+  transform: translate(-50%, 0);
+}
+
+/* ---------- Smaller screens ---------- */
+
+@media (width < 72rem) {
+  .site-nav {
+    gap: 1.25rem;
+  }
+
+  .hl-search {
+    min-width: 0;
+  }
+}
+
+@media (width < 60rem) {
+  .site-nav,
+  .header-actions .hl:not(.hl-search, .hl-square) {
+    display: none;
+  }
+
+  .site-header {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+}
+
+@media (width < 36rem) {
+  .site-header {
+    gap: 1rem;
+    padding: 0 1rem;
+  }
+
+  .version,
+  .hl-search .kbd-chip {
+    display: none;
+  }
+}

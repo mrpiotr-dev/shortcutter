@@ -63,7 +63,7 @@ shortcutter.listen(
 
 ## Shortcuts per panel
 
-Give each part of the app its own context and activate the ones that apply. Several contexts can be active at once, in priority order:
+Give each part of the app its own context and activate the ones that apply. Several contexts can be active at once; a key that two of them use runs in both, in the order they were activated:
 
 ```ts
 shortcutter.listen('Delete', deleteSelection, { context: 'canvas' });

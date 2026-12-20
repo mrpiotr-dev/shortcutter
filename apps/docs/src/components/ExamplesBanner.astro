@@ -1,0 +1,68 @@
+---
+/**
+ * "See these features in action": each example with links to the features it uses, from the
+ * `examples` of each feature in features.ts. Features every example uses are left out, so a card
+ * shows what makes its example different; the most specific features come first.
+ */
+import { FEATURES } from '../data/features';
+import { EXAMPLES } from '../data/home';
+import Shortcut from './Shortcut.astro';
+
+const ROWS = 5;
+const usage = (slug: string) => FEATURES.find((f) => f.slug === slug)!.examples.length;
+const cards = EXAMPLES.map((e) => {
+  const used = FEATURES.filter((f) => f.examples.includes(e.name) && f.examples.length < EXAMPLES.length)
+    .sort((a, b) => usage(a.slug) - usage(b.slug))
+    .map((f) => ({ name: f.name, href: `/features/${f.slug}/` }));
+
+  return { ...e, shown: used.slice(0, ROWS), more: Math.max(0, used.length - ROWS) };
+});
+---
+
+<section class="sec band examples-band" aria-labelledby="in-action-title">
+  <div class="band-inner">
+    <div class="head">
+      <div>
+        <p class="eyebrow">Examples</p>
+        <h2 id="in-action-title">See these features in action</h2>
+      </div>
+      <a class="more" href="/docs/guides/apps/">Guides →</a>
+    </div>
+    <div class="grid4 in-action">
+      {
+        cards.map((c) => (
+          <article class="action-card">
+            <a class="action-head" href={c.href}>
+              <span class={`example-art tone-${c.tone}`}>
+                {c.keys.map((shortcut) => (
+                  <Shortcut shortcut={shortcut} />
+                ))}
+              </span>
+              <strong>{c.name}</strong>
+            </a>
+            <ul class="action-features" aria-label={`Features in the ${c.name.toLowerCase()} example`}>
+              {Array.from({ length: ROWS }, (_, i) => c.shown[i]).map((f) =>
+                f ? (
+                  <li>
+                    <a href={f.href}>
+                      {f.name}
+                      <span aria-hidden="true">→</span>
+                    </a>
+                  </li>
+                ) : (
+                  <li aria-hidden="true" />
+                ),
+              )}
+              <li>
+                <a class="action-open" href={c.href}>
+                  {c.more ? `Open it, and ${c.more} more ${c.more === 1 ? 'feature' : 'features'}` : 'Open the example'}
+                  <span aria-hidden="true">→</span>
+                </a>
+              </li>
+            </ul>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>

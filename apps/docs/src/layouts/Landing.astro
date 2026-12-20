@@ -2,10 +2,12 @@
 import '@fontsource-variable/jost';
 import '@fontsource-variable/jetbrains-mono';
 import '../styles/landing.css';
-import logo from '../assets/logo.svg?raw';
+import SiteDialogs from '../components/site/SiteDialogs.astro';
+import SiteHeader from '../components/site/SiteHeader.astro';
+import { GITHUB, NPM } from '../data/links';
 import { SPONSOR_URL } from '../data/sponsors';
 import { coverageOrFail, formatPercent } from '../data/coverage';
-import { CHANGELOG_URL, VERSION } from '../data/version';
+import { CHANGELOG_URL } from '../data/version';
 
 interface Props {
   title: string;
@@ -15,16 +17,14 @@ interface Props {
 const { title, description } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 
-const GITHUB = 'https://github.com/mrpiotr-dev/shortcutter';
-const NPM = 'https://www.npmjs.com/package/shortcutter';
 const coverage = coverageOrFail();
 
 const columns = [
   {
     title: 'Product',
     links: [
-      { label: 'Features', href: '/#features' },
-      { label: 'Examples', href: '/#examples' },
+      { label: 'Features', href: '/features/' },
+      { label: 'Examples', href: '/examples/' },
       { label: 'Migrate', href: '/docs/migrate/' },
       { label: 'Changelog', href: CHANGELOG_URL },
     ],
@@ -95,6 +95,8 @@ const quality = [
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
+    <!-- The title site search shows for this page; its <main> is indexed (data-pagefind-body). -->
+    <meta data-pagefind-meta="title[content]" content={Astro.url.pathname === '/' ? 'Home' : title.replace(/: shortcutter$/, '')} />
     <!-- Same storage key as Starlight, so the theme follows you between the landing page and the docs. -->
     <script is:inline>
       (() => {
@@ -108,32 +110,9 @@ const quality = [
     </script>
   </head>
   <body>
-    <header class="site-header">
-      <div class="brand-wrap">
-        <a class="brand" href="/" aria-label="shortcutter home">
-          <span class="brand-logo" set:html={logo} />
-          <span>shortcutter</span>
-        </a>
-        <a class="version" href={CHANGELOG_URL} aria-label={`Version ${VERSION}, see the changelog`}>v{VERSION}</a>
-      </div>
-      <nav class="site-nav" aria-label="Main">
-        <a href="/#features">Features</a>
-        <a href="/#examples">Examples</a>
-        <a href="/docs/migrate/">Migrate</a>
-        <a href="/docs/">Docs</a>
-      </nav>
-      <div class="header-actions">
-        <button type="button" class="hl hl-search" data-open-palette>
-          Search <kbd class="kbd-chip" data-chip-shortcut="ControlOrMeta+K">Ctrl K</kbd>
-        </button>
-        <a class="hl" href={GITHUB} rel="external noopener" target="_blank">GitHub</a>
-        <a class="hl" href={NPM} rel="external noopener" target="_blank">npm</a>
-        <button type="button" class="hl hl-square" data-theme-toggle aria-label="Toggle colour theme" title="Toggle colour theme (T)">
-          <span aria-hidden="true">◐</span>
-        </button>
-      </div>
-    </header>
+    <SiteHeader />
     <slot />
+    <SiteDialogs />
     <footer class="site-footer">
       <div class="footer-cols">
         {

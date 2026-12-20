@@ -1,0 +1,128 @@
+---
+title: Saving shortcuts
+description: Keep the shortcuts your users changed in localStorage, IndexedDB or on your server with shortcutter/storage.
+---
+
+When users can [change shortcuts](/docs/guides/customizable-shortcuts/), their changes should still be there on the next visit. `shortcutter/storage` saves them, loads them back and keeps open tabs in step.
+
+It is an optional entry for a keymap (`shortcutter/keymap`): 1.14 kB gzipped with localStorage, 1.72 kB with every storage, and nothing for apps that do not import it.
+
+## Save in the browser
+
+Create the keymap, then hand it to `persistKeymap()` with a storage:
+
+```ts
+import { createShortcutter } from 'shortcutter';
+import { createKeymap } from 'shortcutter/keymap';
+import { fromLocalStorage, persistKeymap } from 'shortcutter/storage';
+
+const shortcutter = createShortcutter();
+
+const keymap = createKeymap(shortcutter, {
+  palette: { keys: 'ControlOrMeta+K', description: 'Command palette', run: openPalette },
+  save: { keys: 'ControlOrMeta+S', description: 'Save', run: save },
+});
+
+persistKeymap(keymap, fromLocalStorage('my-app:shortcuts'));
+```
+
+That is all: the saved shortcuts apply right away, and every `remap()`, `disable()` and `reset()` from now on is saved. Only what the user changed is stored, as plain JSON, so new defaults still reach everyone who never touched a command:
+
+```json
+{ "palette": ["ControlOrMeta+Shift+P"], "save": [] }
+```
+
+`[]` is a command the user turned off. With nothing changed, nothing is stored.
+
+## Pick a storage
+
+| Storage | Keeps the changes | Loads | Other tabs follow |
+| --- | --- | --- | --- |
+| `fromLocalStorage(key)` | in this browser | at once, before the first key press | yes |
+| `fromIndexedDB({ database, key })` | in this browser, in a database of its own | a moment later | yes |
+| `fromURL(url, { init, fetch })` | on your server, for every device | after the request | no, on the next load |
+
+Start with localStorage, unless your app already keeps its settings elsewhere.
+
+### IndexedDB
+
+```ts
+import { fromIndexedDB, persistKeymap } from 'shortcutter/storage';
+
+persistKeymap(keymap, fromIndexedDB({ database: 'my-app-shortcuts', key: 'main' }));
+```
+
+Use a database name your app does not use for anything else: the storage creates it, with one object store named `keymaps`. Give each keymap its own `key`.
+
+### Your server
+
+```ts
+import { fromURL, persistKeymap } from 'shortcutter/storage';
+
+const saved = persistKeymap(
+  keymap,
+  fromURL('/api/settings/shortcuts', { init: { credentials: 'include' } }),
+);
+
+await saved.ready; // loaded and applied
+```
+
+The server needs two requests on that address:
+
+- **`GET`** answers with the saved JSON, or with 404 or an empty body if there is none.
+- **`PUT`** stores the JSON body. `{}` means the user went back to the defaults.
+
+`init` goes to both requests, for example for an `Authorization` header.
+
+## When something goes wrong
+
+Pass `onError` to tell the user; without it, problems go to `console.warn`:
+
+```ts
+const saved = persistKeymap(keymap, storage, {
+  onError(error, id) {
+    if (id) showMessage(`The saved shortcut for "${id}" no longer works.`);
+    else showMessage('Your shortcuts could not be saved or loaded.');
+  },
+});
+
+retryButton.addEventListener('click', () => saved.flush());
+```
+
+- **A failed save is not lost.** The change is saved with the next one, or when you call `flush()`. There is no automatic retry.
+- **Bad data is skipped.** A saved shortcut that `remap()` rejects (a character such as `Control+/`, another library's name such as `mod+K`) is left out and reported with its command's `id`; the rest still apply. Other key names are not checked: a misspelled one such as `Escpe` applies, but never fires.
+- **Commands that are gone are ignored**, and so is data that is not a keymap's overrides at all.
+- **After a failed load**, the defaults apply. If the user then changes a shortcut, that save replaces whatever the storage holds, since it could not be read.
+
+## Slow storages and several tabs
+
+- **Changes are saved together.** IndexedDB and `fromURL` wait 400 ms, so a burst of changes is saved once. Change it with `debounce`, in milliseconds.
+- **Save before leaving.** `flush()` saves a waiting change now, for example when the settings screen closes.
+- **The user's change wins.** A change made before a slow storage has loaded, or not saved yet when another tab saves, is kept on top of the saved ones and saved with them.
+- **Stop** with `stop()`, for example when the user signs out: nothing is saved or followed any more, and the keymap keeps its shortcuts. Call `await saved.flush()` first if a change may still be waiting.
+
+## Write your own storage
+
+Any object with `load()` and `save(overrides)` works, and both may return a promise. This one keeps the changes for the current tab only:
+
+```ts
+import { persistKeymap, type KeymapStorage } from 'shortcutter/storage';
+
+const forThisTab: KeymapStorage = {
+  load: () => JSON.parse(sessionStorage.getItem('shortcuts') ?? '{}'),
+  save: (overrides) => sessionStorage.setItem('shortcuts', JSON.stringify(overrides)),
+};
+
+persistKeymap(keymap, forThisTab);
+```
+
+Two optional fields:
+
+- `slow: true` turns on the 400 ms wait, for a storage that takes a while.
+- `watch(listener)` calls `listener` with the new overrides when they change elsewhere, and returns a function that stops watching.
+
+## See it work
+
+The [Settings example](/examples/settings/) saves to localStorage: change a shortcut, reload the page, or open it in two tabs.
+
+Every function and type is in the [API reference](/docs/api/shortcutter/storage/functions/persistkeymap/).

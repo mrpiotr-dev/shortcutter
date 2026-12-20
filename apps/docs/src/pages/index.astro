@@ -1,17 +1,21 @@
 ---
+import Cog from '../components/Cog.astro';
+import ContextsDemo from '../components/ContextsDemo.astro';
 import Keys from '../components/Keys.astro';
 import Shortcut from '../components/Shortcut.astro';
-import { EXAMPLES, FEATURES, FRAMEWORKS, INSTALL } from '../data/home';
+import { FEATURES } from '../data/features';
+import { EXAMPLES, FRAMEWORKS, INSTALL } from '../data/home';
 import { LIBRARIES } from '../data/libraries';
 import { clock, TRACKS } from '../scripts/music';
 import { coreSize } from '../data/size';
 import { SPONSOR_URL, sponsors } from '../data/sponsors';
 import { CHANGELOG_URL, VERSION } from '../data/version';
+import FeatureTile from '../components/FeatureTile.astro';
 import Landing from '../layouts/Landing.astro';
 
 const GITHUB = 'https://github.com/mrpiotr-dev/shortcutter';
 const NPM = 'https://www.npmjs.com/package/shortcutter';
-const size = coreSize() ?? '~3 kB';
+const size = coreSize();
 
 const facts = [
   { label: 'Version', value: `v${VERSION}`, href: CHANGELOG_URL, external: false },
@@ -22,27 +26,14 @@ const facts = [
   { label: 'License', value: 'MIT', href: `${GITHUB}/blob/main/LICENSE`, external: true },
 ];
 
-/** The contexts demo: rows top to bottom are the activation order, so the first one wins a key. */
-const contexts = [
-  { name: 'palette', keys: ['ControlOrMeta+K', 'ArrowUp', 'ArrowDown'], on: true },
-  { name: 'editor', keys: ['ControlOrMeta+K', 'ControlOrMeta+B', 'Tab'], on: true },
-  { name: 'dialog', keys: ['Escape', 'Enter', 'ControlOrMeta+S'], on: false },
-  { name: 'default', keys: ['Shift+Slash', 'ControlOrMeta+S', 'ControlOrMeta+W'], on: true },
-];
 
-const shape = {
-  square: '<rect x="3" y="3" width="30" height="30"/>',
-  circle: '<circle cx="18" cy="18" r="15"/>',
-  triangle: '<polygon points="18,3 33,33 3,33"/>',
-  bar: '<rect x="2" y="13" width="32" height="10"/>',
-};
 ---
 
 <Landing
   title="shortcutter: keyboard shortcuts with contexts and phases"
   description="Tiny, dependency-free keyboard shortcuts for the browser. Contexts, key phases, sequences, conflict checks and rebindable keys, with React, Vue, Svelte and Solid adapters."
 >
-  <main>
+  <main data-pagefind-body>
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
         <h1 id="hero-title">Keyboard shortcuts, <span class="accent">in context</span>.</h1>
@@ -70,7 +61,7 @@ const shape = {
           </div>
           <div class="install-row" role="tabpanel" aria-live="polite">
             <code data-install-command>{INSTALL[0].command}</code>
-            <button type="button" class="copy" data-copy>
+            <button type="button" class="install-copy" data-copy>
               <span data-copy-label>Copy</span>
               <kbd class="kbd-chip" data-chip-shortcut="C">C</kbd>
             </button>
@@ -83,7 +74,7 @@ const shape = {
 
         <div class="actions">
           <a class="btn btn-primary" href="/docs/">Get started</a>
-          <a class="btn btn-outline" href="#features">All features</a>
+          <a class="btn btn-outline" href="/features/">All features</a>
         </div>
 
         <dl class="facts">
@@ -147,16 +138,12 @@ const shape = {
           <p class="eyebrow">Features</p>
           <h2 id="features-title">Everything a keyboard needs</h2>
         </div>
-        <a class="more" href="/docs/">Read the docs →</a>
+        <a class="more" href="/features/">All features →</a>
       </div>
       <div class="grid4">
         {
           FEATURES.map((f) => (
-            <a class="tile" href={f.href}>
-              <svg class={`shape tone-${f.tone}`} viewBox="0 0 36 36" aria-hidden="true" set:html={shape[f.shape]} />
-              <strong>{f.name}</strong>
-              <span>{f.line.replace('{size}', size)}</span>
-            </a>
+            <FeatureTile feature={f} size={size} />
           ))
         }
       </div>
@@ -171,31 +158,7 @@ const shape = {
           </div>
           <a class="more" href="/docs/#contexts">How contexts work →</a>
         </div>
-        <div class="ctx-grid" data-ctx-demo>
-          <fieldset class="ctx-list">
-            <legend class="visually-hidden">Active contexts, first one wins a shared key</legend>
-            {
-              contexts.map((c) => (
-                <label class="ctx">
-                  <input type="checkbox" checked={c.on} data-ctx={c.name} />
-                  <strong>{c.name}</strong>
-                  <span class="ctx-keys">
-                    {c.keys.map((shortcut) => (
-                      <span class="ctx-key" data-ctx-key={`${c.name}:${shortcut}`}>
-                        <Shortcut shortcut={shortcut} />
-                      </span>
-                    ))}
-                  </span>
-                </label>
-              ))
-            }
-            <p class="ctx-hint">Top to bottom is the order they are activated in: the first one wins a shared key.</p>
-          </fieldset>
-          <div class="ctx-side">
-            <pre class="ctx-code"><code data-ctx-code></code></pre>
-            <div class="ctx-status" role="status" data-ctx-status></div>
-          </div>
-        </div>
+        <ContextsDemo />
       </div>
     </section>
 
@@ -205,7 +168,7 @@ const shape = {
           <p class="eyebrow">Examples</p>
           <h2 id="examples-title">Built for real apps</h2>
         </div>
-        <a class="more" href="/docs/guides/apps/">Guides →</a>
+        <a class="more" href="/examples/">All examples →</a>
       </div>
       <div class="grid4 examples">
         {
@@ -237,7 +200,7 @@ const shape = {
           LIBRARIES.map((l) => (
             <a class="tile tile-row" href={`/docs/migrate/${l.slug}/`}>
               <strong>{l.name}</strong>
-              <span>{l.gzip.toFixed(2)} kB · guide →</span>
+              <span>migration guide →</span>
             </a>
           ))
         }
@@ -287,76 +250,41 @@ const shape = {
     </section>
   </main>
 
-  <dialog class="palette" data-palette aria-label="Command palette">
-    <input type="search" placeholder="Type a command…" aria-label="Search commands" data-palette-input />
-    <ul role="listbox" data-palette-list>
-      <li role="option" data-command="docs">Open the docs</li>
-      <li role="option" data-command="game">See shortcutter in action</li>
-      <li role="option" data-command="features">Show all features</li>
-      <li role="option" data-command="migrate">Migrate from another library</li>
-      <li role="option" data-command="github">Open GitHub</li>
-      <li role="option" data-command="theme">Toggle the theme</li>
-      <li role="option" data-command="copy">Copy the install command</li>
-      <li role="option" data-command="help">Show keyboard shortcuts</li>
-      <li role="option" data-command="sponsor">Sponsor Shortcutter</li>
-    </ul>
-    <p class="palette-help">
-      <Keys keys={['↑', '↓']} /> move · <Shortcut shortcut="Enter" /> run · <Keys keys={['Esc']} /> close
-    </p>
-  </dialog>
-
-  <!-- Filled from shortcutter.shortcuts({ active: true }) while Alt is held. -->
-  <aside class="hint-bar" aria-hidden="true" data-hint-bar></aside>
-
-  <dialog class="palette help" data-help aria-labelledby="help-title">
-    <h2 id="help-title">Keyboard shortcuts</h2>
-    <div class="help-list" data-help-list></div>
-    <p class="palette-help">
-      Generated from <code>shortcutter.shortcuts()</code> · <Keys keys={['Esc']} /> close
-    </p>
-  </dialog>
-
-  <dialog class="game" data-game aria-labelledby="game-title">
+  <dialog class="game" data-game data-view="pick" aria-labelledby="game-title">
     <div class="game-bar">
-      <div class="stat"><h2 id="game-title">Key Rush</h2></div>
-      <div class="stat"><span class="eyebrow">score</span><strong data-game-score>0</strong></div>
-      <div class="stat"><span class="eyebrow">combo</span><strong class="combo" data-game-combo>×0</strong></div>
-      <div class="stat"><span class="eyebrow">time left</span><strong data-game-time>0:00</strong></div>
-      <div class="stat"><span class="eyebrow">context</span><span class="mono">game · page keys paused</span></div>
-      <button type="button" class="game-sound" data-game-sound aria-pressed="true">
-        <span data-sound-label>Sound on</span> <Keys keys={['M']} size="chip" />
+      <h2 id="game-title">Key Rush</h2>
+      <p class="game-now"><span data-game-piece></span><strong data-game-score>0</strong></p>
+      <button type="button" class="game-cog" data-game-settings aria-expanded="false" aria-controls="game-side" aria-label="Settings and details" title="Settings and details">
+        <Cog />
       </button>
       <button type="button" class="game-quit" data-game-quit>Quit <Keys keys={['Esc']} size="chip" /></button>
     </div>
     <div class="game-field" data-game-field tabindex="-1">
-      <div class="game-progress" aria-hidden="true"><span data-game-progress></span></div>
-      <div class="game-lanes" data-game-lanes>
-        <div class="lane" data-lane="0"></div>
-        <div class="lane" data-lane="1"></div>
-        <div class="lane" data-lane="2"></div>
-        <div class="lane" data-lane="3"></div>
+      <div class="game-play">
+        <div class="game-progress" aria-hidden="true"><span data-game-progress></span></div>
+        <div class="game-lanes" data-game-lanes>
+          <div class="lane" data-lane="0"></div>
+          <div class="lane" data-lane="1"></div>
+          <div class="lane" data-lane="2"></div>
+          <div class="lane" data-lane="3"></div>
+        </div>
+        <div class="rush-line"></div>
+        <div class="game-targets" aria-hidden="true">
+          {[0, 1, 2, 3].map(() => (
+            <span class="target" data-target><span class="grade" data-grade /></span>
+          ))}
+        </div>
+        <div class="piano">
+          <span class="piano-key" data-lane-key="0"><Keys keys={['D']} /></span>
+          <span class="piano-key" data-lane-key="1"><Keys keys={['F']} /></span>
+          <span class="piano-key" data-lane-key="2"><Keys keys={['J']} /></span>
+          <span class="piano-key" data-lane-key="3"><Keys keys={['K']} /></span>
+        </div>
       </div>
-      <div class="rush-line"></div>
-      <div class="game-targets" aria-hidden="true">
-        {[0, 1, 2, 3].map(() => (
-          <span class="target" data-target><span class="grade" data-grade /></span>
-        ))}
-      </div>
-      <div class="game-keys">
-        <span data-lane-key="0"><Keys keys={['D']} /></span>
-        <span data-lane-key="1"><Keys keys={['F']} /></span>
-        <span data-lane-key="2"><Keys keys={['J']} /></span>
-        <span data-lane-key="3"><Keys keys={['K']} /></span>
-      </div>
-      <div class="game-start" data-game-start>
-        <p class="game-state" data-game-state>Press Space to start</p>
+      <div class="game-pick" data-game-pick>
+        <p class="game-state" data-game-state>Pick a song</p>
         <p class="game-result" data-game-result hidden></p>
-        <p>
-          Press a lane's key when its note fills the box on the yellow line: the box lights up when it is time. Hold the
-          key on long notes while they burn down. You play the melody; the bass keeps the time. Pick a piece with 1–4
-          or ↑ ↓, then Enter.
-        </p>
-        <ol class="tracks" aria-label="Music">
+        <ol class="tracks" aria-label="Songs">
           {
             TRACKS.map((t, i) => (
               <li>
@@ -371,10 +299,23 @@ const shape = {
             ))
           }
         </ol>
-        <p class="game-credit" data-game-credit></p>
+        <p class="game-how"><span data-game-lane-keys></span> Press a key when its note lands on the line, hold the long ones.</p>
+      </div>
+      <div class="game-paused" data-game-pause hidden>
+        <p class="game-state">Paused</p>
+        <button type="button" data-game-resume>Play on <Keys keys={['Space']} size="chip" /></button>
+        <button type="button" data-game-songs>Other songs</button>
       </div>
     </div>
-    <div class="game-side">
+    <div class="game-side" id="game-side" data-game-side hidden>
+      <dl class="game-stats">
+        <div><dt class="eyebrow">combo</dt><dd class="combo" data-game-combo>×0</dd></div>
+        <div><dt class="eyebrow">time left</dt><dd data-game-time>0:00</dd></div>
+        <div><dt class="eyebrow">context</dt><dd>game</dd></div>
+      </dl>
+      <button type="button" class="game-sound" data-game-sound aria-pressed="true">
+        <span data-sound-label>Sound on</span> <Keys keys={['M']} size="chip" />
+      </button>
       <div class="blk">
         <p class="eyebrow">Your keys · click to change</p>
         <div class="rebind">
@@ -401,9 +342,10 @@ const shape = {
         <p class="eyebrow">Event log</p>
         <ol class="game-log" data-game-log></ol>
       </div>
+      <p class="game-credit" data-game-credit></p>
       <a class="game-link" href="/docs/guides/games/">How games use shortcutter <span aria-hidden="true">→</span></a>
     </div>
   </dialog>
 
-  <script src="../scripts/landing.ts"></script>
+  <script src="../scripts/home.ts"></script>
 </Landing>

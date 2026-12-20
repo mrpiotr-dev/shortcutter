@@ -1,4 +1,4 @@
-/** GitHub Sponsors page: the "Sponsor" buttons, footers and the command palette link here. */
+/** GitHub Sponsors page: the "Sponsor" buttons, footers and the ⌘K dialog link here. */
 export const SPONSOR_URL = 'https://github.com/sponsors/mrpiotr-dev';
 
 export type Sponsor = {

@@ -3,7 +3,7 @@ title: Getting started
 description: Install shortcutter and register your first keyboard shortcut.
 ---
 
-import { Tabs, TabItem } from '@astrojs/starlight/components';
+import Install from '../../../components/Install.astro';
 import TrustBadges from '../../../components/TrustBadges.astro';
 
 shortcutter is a tiny, dependency-free library for keyboard shortcuts in the browser. Shortcuts live in **contexts** and fire in **phases**, so a modal, an editor and the rest of your app can each have their own keys.
@@ -12,29 +12,13 @@ shortcutter is a tiny, dependency-free library for keyboard shortcuts in the bro
 
 ## Install
 
-<Tabs syncKey="pkg">
-  <TabItem label="pnpm">
+<Install>
 
-    ```sh
-    pnpm add shortcutter
-    ```
+```sh
+pnpm add shortcutter
+```
 
-  </TabItem>
-  <TabItem label="npm">
-
-    ```sh
-    npm install shortcutter
-    ```
-
-  </TabItem>
-  <TabItem label="yarn">
-
-    ```sh
-    yarn add shortcutter
-    ```
-
-  </TabItem>
-</Tabs>
+</Install>
 
 ## Your first shortcut
 

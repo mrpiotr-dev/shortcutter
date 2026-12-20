@@ -1,0 +1,85 @@
+---
+import ExamplePage, { type Part } from '../../layouts/ExamplePage.astro';
+
+/** How the mail client reads the keyboard, one technique per panel. Lines fit the column (≤ 58 characters). */
+const parts: Part[] = [
+  {
+    title: 'Going places: G, then a letter',
+    text: 'Two keys in a row, as in Gmail: G then I for the inbox, G then S for starred. shortcutter/sequences waits a second for the second key, and only in the list.',
+    code: `const sequences = createSequences(keys);
+
+sequences.listen('G I', () => go('inbox'), {
+  context: 'list',
+  description: 'Go to Inbox',
+});
+sequences.listen('G S', () => go('starred'), {
+  context: 'list',
+  description: 'Go to Starred',
+});`,
+  },
+  {
+    title: 'Letters for actions, J and K to move',
+    text: 'One letter per action on the message under the cursor. J and K repeat while held, so holding J runs down the list.',
+    code: `const list = { context: 'list' };
+
+keys.listen('J', () => move(1), {
+  ...list,
+  phases: ['down', 'press'], // held: keeps going
+});
+keys.listen('E', archive, { ...list });
+keys.listen('Z', undo, { ...list });`,
+  },
+  {
+    title: 'Search that types, compose that sends',
+    text: 'Slash jumps into search. There, J, K and E are letters again: the input guard skips list shortcuts while typing, and search has only Enter and Escape.',
+    code: `keys.listen('Slash', () => {
+  keys.contexts.activate('search');
+  searchField.focus();
+}, { context: 'list', preventDefault: true });
+
+keys.listen('Escape', leaveSearch, {
+  context: 'search',
+  ignoreInputs: false, // works while typing
+});`,
+  },
+  {
+    title: 'A help screen that writes itself',
+    text: 'The ? screen lists every shortcut and sequence with its keys and description, straight from shortcuts() and sequences(). Add a shortcut and it shows up.',
+    code: `const rows = [
+  ...keys.shortcuts({ context: 'list' }),
+  ...sequences.sequences({ context: 'list' }),
+];
+
+for (const row of rows) {
+  addRow(row.keys ?? row.steps, row.description);
+}`,
+  },
+];
+---
+
+<ExamplePage
+  name="Postbox"
+  kind="Inbox"
+  description="A mail client on the keyboard: G then I sequences, J and K that repeat, search where letters type, compose and help as contexts, a help screen built from shortcuts()."
+  lead="Clear an inbox without touching the mouse. E archives, J moves on, and Postbox tells you the next key as you go."
+  shape="bar"
+  tone="yellow"
+  aspect={1.6}
+  stageLabel="Postbox preview: press Enter or click to open the mail client"
+  primary="Open Postbox"
+  stripTitle="Autopilot"
+  stripText="Watch it clear the inbox, or take over"
+  cog="Keys and details"
+  note="Press ? in Postbox for the help screen, sequences included."
+  partsTitle="Four things the keyboard does"
+  parts={parts}
+  guide={['Websites guide', '/docs/guides/websites/']}
+  uses={['sequences', 'help-screens', 'input-guard', 'contexts']}
+>
+  <Fragment slot="bar">
+    <span class="mail-bar-name">Postbox</span>
+    <span class="ex-status" data-mail-left>9 to go</span>
+  </Fragment>
+</ExamplePage>
+
+<script src="../../scripts/examples/mail-page.ts"></script>

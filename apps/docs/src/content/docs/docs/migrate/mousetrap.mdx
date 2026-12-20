@@ -5,6 +5,7 @@ sidebar:
   label: mousetrap
 ---
 
+import Install from '../../../../components/Install.astro';
 import MigrateSummary from '../../../../components/MigrateSummary.astro';
 
 `Mousetrap.bind` becomes `shortcutter.listen`, and sequences move to the optional `shortcutter/sequences` entry. Most of the mousetrap plugins are options in shortcutter: global binds, pausing and recording.
@@ -13,10 +14,14 @@ import MigrateSummary from '../../../../components/MigrateSummary.astro';
 
 ## Install
 
+<Install>
+
 ```sh
 pnpm remove mousetrap
 pnpm add shortcutter
 ```
+
+</Install>
 
 ## Before and after
 

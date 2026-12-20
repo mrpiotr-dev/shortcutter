@@ -5,6 +5,7 @@ sidebar:
   label: hotkeys-js
 ---
 
+import Install from '../../../../components/Install.astro';
 import MigrateSummary from '../../../../components/MigrateSummary.astro';
 
 hotkeys-js and shortcutter share most ideas: a shortcut string, a handler, scopes (contexts here) and a query for held keys. The work is moving options from the call into an object, and one `listen()` per shortcut instead of comma lists.
@@ -13,10 +14,14 @@ hotkeys-js and shortcutter share most ideas: a shortcut string, a handler, scope
 
 ## Install
 
+<Install>
+
 ```sh
 pnpm remove hotkeys-js
 pnpm add shortcutter
 ```
+
+</Install>
 
 ## Before and after
 
@@ -79,7 +84,7 @@ shortcutter.contexts.activate('files', 'default');
 
 ## Scopes become contexts
 
-In hotkeys-js, the `all` scope is always on and `setScope()` picks one more. In shortcutter, `'default'` is the context active from the start, and `contexts.activate()` sets the whole list, so `setScope('issues')` is `activate('issues', 'default')`. The order is the priority: when two active contexts have the same shortcut, the first one runs.
+In hotkeys-js, the `all` scope is always on and `setScope()` picks one more. In shortcutter, `'default'` is the context active from the start, and `contexts.activate()` sets the whole list, so `setScope('issues')` is `activate('issues', 'default')`. When two active contexts have the same shortcut, both handlers run, in that order.
 
 Several scopes can be on at once, which hotkeys-js cannot do:
 

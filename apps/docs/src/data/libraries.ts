@@ -60,8 +60,8 @@ const ALL = (support: Support): Record<Feature, Support> =>
 export const SHORTCUTTER: Library = {
   slug: '',
   name: 'shortcutter',
-  version: '0.5',
-  gzip: 2.82,
+  version: '0.6',
+  gzip: 3.32,
   altTab: 5,
   matches: "physical key by default; printed letter with `match: 'key'`",
   features: ALL(true),

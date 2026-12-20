@@ -5,6 +5,7 @@ import starlight from '@astrojs/starlight';
 import svelte from '@astrojs/svelte';
 import vue from '@astrojs/vue';
 import { defineConfig } from 'astro/config';
+import { pagefindInDev } from './src/pagefind-dev.mjs';
 import starlightChangelogs, { makeChangelogsSidebarLinks } from 'starlight-changelogs';
 import starlightLlmsTxt from 'starlight-llms-txt';
 import starlightTypeDoc, {
@@ -65,6 +66,8 @@ export default defineConfig({
     ],
   },
   integrations: [
+    // Site search (⌘K) in `astro dev`, from the index of the last build.
+    pagefindInDev(),
     starlight({
       title: 'shortcutter',
       description:
@@ -87,10 +90,11 @@ export default defineConfig({
           frames: { frameBoxShadowCssValue: 'none' },
         },
       },
-      // Footer: Privacy, llms.txt, GitHub and Sponsor links under every docs page. SiteTitle: adds the version.
+      // Footer: Privacy, llms.txt, GitHub and Sponsor links under every docs page. Header: the site's
+      // own header, search-and-commands dialog and shortcuts, the same as on the landing pages.
       components: {
         Footer: './src/components/overrides/Footer.astro',
-        SiteTitle: './src/components/overrides/SiteTitle.astro',
+        Header: './src/components/overrides/Header.astro',
       },
       customCss: [
         '@fontsource-variable/jost',
@@ -141,6 +145,7 @@ export default defineConfig({
             { slug: 'docs/guides/websites' },
             { slug: 'docs/guides/keyboard-layouts' },
             { slug: 'docs/guides/customizable-shortcuts' },
+            { slug: 'docs/guides/saving-shortcuts' },
             { slug: 'docs/guides/accessibility' },
           ],
         },

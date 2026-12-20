@@ -164,11 +164,6 @@ h3,
   font-weight: 600;
 }
 
-/* Header rule: 2px ink, the same as on the landing page. */
-header.header {
-  border-bottom: var(--sc-border) solid var(--sl-color-white);
-}
-
 /*
  * Live demo on the framework pages: a counter and the keys held right now. Its root has the
  * `not-content` class, so Starlight's spacing between content elements does not move the keycaps.

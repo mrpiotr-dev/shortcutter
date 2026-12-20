@@ -24,7 +24,7 @@ pnpm --filter docs run preview  # serves dist/ with wrangler, like production
    - Root directory: `/`
    - Build command: `pnpm install && pnpm run build`
    - Deploy command: `pnpm --filter docs exec wrangler deploy`
-   - Non-production branch deploy command: `pnpm --filter docs exec wrangler versions upload` (preview URLs per branch)
+   - Non-production branch deploy command: Workers Builds runs `wrangler preview` (Cloudflare Previews, a URL per branch), which needs the `previews` block in `wrangler.jsonc`
    - Production branch: `main` (the site matches the released packages; `develop` gets a preview URL)
    - Build variables: `ASTRO_TELEMETRY_DISABLED=1`
 2. The first deploy attaches `www.shortcutter.dev` and `shortcutter.dev` as custom domains (DNS records and certificates are created automatically).
