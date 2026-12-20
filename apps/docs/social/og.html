@@ -1,0 +1,99 @@
+<!doctype html>
+<!-- The link preview (public/og.png, 1200×630). Render it with `node social/render.mjs`. -->
+<meta charset="utf-8" />
+<link rel="stylesheet" href="../node_modules/@fontsource-variable/jost/index.css" />
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+  }
+  body {
+    position: relative;
+    width: 1200px;
+    height: 630px;
+    overflow: hidden;
+    background: #f2be1a;
+    color: #141414;
+    font-family: 'Jost Variable';
+    font-weight: 600;
+  }
+  .keyboard {
+    position: absolute;
+    inset: 0;
+  }
+  .brand {
+    position: absolute;
+    top: 56px;
+    left: 64px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-size: 44px;
+  }
+  .brand svg {
+    width: 66px;
+    height: 68px;
+  }
+  h1 {
+    position: absolute;
+    bottom: 56px;
+    left: 64px;
+    width: 600px;
+    font-size: 96px;
+    font-weight: 600;
+    line-height: 0.98;
+    letter-spacing: -0.02em;
+  }
+</style>
+<!-- A keyboard of Bauhaus shapes; the red key is pressed. -->
+<svg class="keyboard" viewBox="0 0 1200 630">
+  <rect x="676" y="90" width="150" height="18" fill="#141414" />
+  <rect x="676" y="-60" width="150" height="150" fill="#eeeae1" />
+  <path d="M751 -21L791 49H711Z" fill="#141414" />
+  <rect x="842" y="90" width="150" height="18" fill="#141414" />
+  <rect x="842" y="-60" width="150" height="150" fill="#2551b5" />
+  <circle cx="917" cy="15" r="36" fill="#eeeae1" />
+  <rect x="1008" y="90" width="150" height="18" fill="#141414" />
+  <rect x="1008" y="-60" width="150" height="150" fill="#eeeae1" />
+  <rect x="1051" y="-17" width="64" height="64" fill="#141414" />
+  <rect x="1174" y="90" width="150" height="18" fill="#141414" />
+  <rect x="1174" y="-60" width="150" height="150" fill="#eeeae1" />
+  <path d="M1209 35A40 40 0 0 1 1289 35Z" fill="#141414" />
+  <rect x="718" y="274" width="150" height="18" fill="#141414" />
+  <rect x="718" y="124" width="150" height="150" fill="#eeeae1" />
+  <path d="M759 233V165A68 68 0 0 1 827 233Z" fill="#141414" />
+  <rect x="884" y="142" width="150" height="150" fill="#e4462f" />
+  <circle cx="959" cy="217" r="36" fill="#141414" />
+  <rect x="1050" y="274" width="150" height="18" fill="#141414" />
+  <rect x="1050" y="124" width="150" height="150" fill="#eeeae1" />
+  <path d="M1085 219A40 40 0 0 1 1165 219Z" fill="#141414" />
+  <rect x="1216" y="274" width="150" height="18" fill="#141414" />
+  <rect x="1216" y="124" width="150" height="150" fill="#eeeae1" />
+  <path d="M1291 163L1331 233H1251Z" fill="#141414" />
+  <rect x="676" y="458" width="150" height="18" fill="#141414" />
+  <rect x="676" y="308" width="150" height="150" fill="#eeeae1" />
+  <rect x="719" y="351" width="64" height="64" fill="#141414" />
+  <rect x="842" y="458" width="150" height="18" fill="#141414" />
+  <rect x="842" y="308" width="150" height="150" fill="#eeeae1" />
+  <path d="M917 347L957 417H877Z" fill="#141414" />
+  <rect x="1008" y="458" width="150" height="18" fill="#141414" />
+  <rect x="1008" y="308" width="150" height="150" fill="#2551b5" />
+  <path d="M1049 417V349A68 68 0 0 1 1117 417Z" fill="#eeeae1" />
+  <rect x="1174" y="458" width="150" height="18" fill="#141414" />
+  <rect x="1174" y="308" width="150" height="150" fill="#eeeae1" />
+  <circle cx="1249" cy="383" r="36" fill="#141414" />
+  <rect x="718" y="642" width="500" height="18" fill="#141414" />
+  <rect x="718" y="492" width="500" height="150" fill="#eeeae1" />
+  <rect x="838" y="559" width="260" height="16" fill="#141414" />
+</svg>
+<p class="brand">
+  <!-- The logo, with paper for its yellow part: the background is yellow. -->
+  <svg viewBox="3 3 26 27">
+    <rect x="3" y="3" width="17" height="17" fill="#2551b5" />
+    <circle cx="20" cy="20" r="8" fill="#e4462f" />
+    <path d="M3 27 V20 A7 7 0 0 1 10 27 Z" fill="#eeeae1" />
+    <rect x="3" y="27" width="26" height="3" fill="#141414" />
+  </svg>
+  shortcutter
+</p>
+<h1>Keyboard shortcuts for your web app.</h1>

@@ -8,6 +8,7 @@ import { GITHUB, NPM } from '../data/links';
 import { SPONSOR_URL } from '../data/sponsors';
 import { coverageOrFail, formatPercent } from '../data/coverage';
 import { CHANGELOG_URL } from '../data/version';
+import { SOCIAL_IMAGE } from '../social.mjs';
 
 interface Props {
   title: string;
@@ -90,11 +91,16 @@ const quality = [
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content="en" />
+    <meta property="og:site_name" content="shortcutter" />
+    {SOCIAL_IMAGE.map((attrs) => <meta {...attrs} />)}
+    <meta name="twitter:card" content="summary_large_image" />
     <!-- The title site search shows for this page; its <main> is indexed (data-pagefind-body). -->
     <meta data-pagefind-meta="title[content]" content={Astro.url.pathname === '/' ? 'Home' : title.replace(/: shortcutter$/, '')} />
     <!-- Same storage key as Starlight, so the theme follows you between the landing page and the docs. -->
