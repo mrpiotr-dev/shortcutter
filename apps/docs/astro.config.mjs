@@ -82,6 +82,8 @@ export default defineConfig({
       // same for the pages outside the docs.
       head: [
         ...SOCIAL_IMAGE.map((attrs) => ({ tag: /** @type {const} */ ('meta'), attrs })),
+        // Starlight adds the SVG icon (`favicon` above); this one is for old browsers and feed readers.
+        { tag: 'link', attrs: { rel: 'icon', href: '/favicon.ico', sizes: '32x32' } },
         { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } },
       ],
       routeMiddleware: './src/changelog-head.ts',
