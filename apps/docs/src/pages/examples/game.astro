@@ -1,0 +1,97 @@
+---
+import Keys from '../../components/Keys.astro';
+import ExamplePage, { type Part } from '../../layouts/ExamplePage.astro';
+
+/** How the game reads the keyboard, one technique per panel. Lines fit the column (≤ 58 characters). */
+const parts: Part[] = [
+  {
+    title: 'Running: held keys, every frame',
+    text: 'Running is not a shortcut. Each frame asks which keys are held right now and speeds the climber up toward them. Letters are physical keys, so A and D stay in place on AZERTY.',
+    code: `const keys = createShortcutter({ target: game });
+
+function frame(dt) {
+  const right = keys.isPressed('ArrowRight')
+    || keys.isPressed('D');
+  const left = keys.isPressed('ArrowLeft')
+    || keys.isPressed('A');
+  const dir = Number(right) - Number(left);
+
+  climber.vx += dir * RUN_ACCEL * dt;
+  requestAnimationFrame(frame);
+}`,
+  },
+  {
+    title: 'Jumping while running: whatever else is held',
+    text: 'The climber jumps with → held, so Space is part of → + Space, never Space alone. subscribe() reports every change of the held keys, whatever else is down: the moment Space joins them, the climber jumps, as high as its speed allows.',
+    code: `let jumping = false;
+
+keys.subscribe((held) => {
+  const down = held.includes('space');
+
+  if (down === jumping) return;
+  jumping = down;
+  // Twice the run's speed, upward:
+  // full speed jumps four times as high.
+  if (down) climber.vy = Math.max(JUMP, 2 * speed);
+});`,
+  },
+  {
+    title: 'Demo, playing, paused: contexts',
+    text: 'Each state of the game has its own keys. Space plays in the demo, jumps while playing and resumes when paused, and only one of them is ever active.',
+    code: `keys.listen('Space', play, { context: 'demo' });
+keys.listen('P', pause, { context: 'playing' });
+keys.listen('P', resume, { context: 'paused' });
+
+function pause() {
+  keys.contexts.activate('paused');
+}`,
+  },
+  {
+    title: 'Leaving the game: no stuck keys',
+    text: 'Alt-tab away mid-run and the keyup never arrives. shortcutter lets go of every key when the game loses focus, so the climber stops and the game pauses.',
+    code: `// Keys held when the game lost focus are
+// released: isPressed() is false again.
+game.addEventListener('blur', pause);
+
+keys.subscribe((pressed) => {
+  heldKeys.textContent = pressed.join(' + ');
+});`,
+  },
+];
+---
+
+<ExamplePage
+  name="Ascent"
+  kind="Game"
+  description="A platform climber on the keyboard: running on held keys every frame, jumping while running, contexts for each state of the game, and no stuck keys."
+  lead="Run flat out, bounce off the walls and jump: the faster you run, the higher you fly. Chain big jumps into combos and stay ahead of the screen as it rises faster and faster."
+  shape="square"
+  tone="red"
+  aspect={1}
+  stageLabel="Ascent demo: press Space or click to play"
+  primary="Play"
+  stripTitle="Demo"
+  stripText="Watch, or climb yourself"
+  note="Click outside the game while running: the climber stops."
+  partsTitle="Four things the keyboard does"
+  parts={parts}
+  guide={['Games guide', '/docs/guides/games/']}
+  uses={['pressed-keys', 'keyboard-layouts', 'contexts', 'no-stuck-keys']}
+>
+  <Fragment slot="bar">
+    <span class="ex-stat">Floor <strong data-floor>0</strong></span>
+    <span class="ex-status" data-status>Demo</span>
+    <span class="ex-stat is-score"><strong data-score>0</strong> Score</span>
+  </Fragment>
+  <canvas data-canvas></canvas>
+  <Fragment slot="actions">
+    <button type="button" class="ex-action" data-sound aria-pressed="true">
+      Sound <Keys keys={['M']} size="chip" />
+    </button>
+    <button type="button" class="ex-action" data-music aria-pressed="false">
+      Music <Keys keys={['N']} size="chip" />
+    </button>
+  </Fragment>
+</ExamplePage>
+
+<script src="../../scripts/examples/game-page.ts"></script>

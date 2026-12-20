@@ -64,7 +64,7 @@ function toPhases(phases: Phases): Phase[] {
 
   for (const phase of list) {
     if (!PHASE_NAMES.includes(phase as Phase)) {
-      throw new Error(`Unknown phase "${String(phase)}". Expected "down", "press" or "up".`);
+      throw new Error(`Unknown phase "${String(phase)}": use down, press or up.`);
     }
   }
 
@@ -91,8 +91,25 @@ export function createShortcutter(options: ShortcutterOptions = {}): Shortcutter
   const registry = new Map<string, Map<string, Binding>>();
   /** context → wildcard bindings, checked when no exact shortcut matches */
   const wildcards = new Map<string, Set<Binding>>();
+  /** context → `exact: false` bindings, which fire whatever else is held */
+  const loose = new Map<string, Set<Binding>>();
+  /** `exact: false` bindings whose keys are all held: they had `down` and wait for their `up`. */
+  const looseHeld = new Set<Binding>();
   const registrations = new Set<Registration>();
   const pressed = new Set<string>();
+  /**
+   * The combination that got `down` and has not had its `up` yet, or `''`. Only it gets `press` and
+   * `up`, once.
+   */
+  let current = '';
+  /** Whether `current`'s `down` ran a handler with `preventDefault`: its key repeats are blocked too. */
+  let blocked = false;
+  /**
+   * Combinations another key interrupted while they were held (Space, then Shift joined). Releasing
+   * that key brings the combination back with a new `down`; keys left after any other release
+   * (Control lifted before K) do not start anything.
+   */
+  let interrupted: string[] = [];
   /** `event.code` → the name it was pressed as, so its keyup releases the same name. */
   const names = new Map<string, string>();
   /** `match: 'key'`: the letter each physical key printed last time, for presses that print none. */
@@ -116,21 +133,99 @@ export function createShortcutter(options: ShortcutterOptions = {}): Shortcutter
     for (const listener of subscribers) listener(keys, event);
   }
 
+  /** Ends the current combination with `up`, once. */
+  function release(event: KeyboardEvent | Event): void {
+    const keys = current;
+
+    current = '';
+    blocked = false;
+    dispatch(keys, 'up', event);
+  }
+
+  /** Starts a combination with `down`. */
+  function start(keys: string, event: KeyboardEvent | Event): void {
+    current = keys;
+    dispatch(keys, 'down', event);
+  }
+
+  /** After a release: the keys still held come back if another key had interrupted them. */
+  function resume(event: KeyboardEvent | Event): void {
+    const keys = combination(pressed);
+    const index = interrupted.lastIndexOf(keys);
+
+    if (!pressed.size) interrupted = [];
+    else if (index >= 0) {
+      interrupted.length = index;
+      if ([...pressed].some((key) => !isModifier(key))) start(keys, event);
+    }
+  }
+
+  /** Ends the current combination if the held keys changed under it (e.g. a lost keyup). */
+  function releaseIfChanged(event: KeyboardEvent | Event): void {
+    if (current !== combination(pressed)) release(event);
+  }
+
+  /** Runs a handler unless the input guard stops it. Returns whether it called preventDefault. */
+  function runBinding(
+    binding: Binding,
+    context: string,
+    phase: Phase,
+    keys: string,
+    event: KeyboardEvent | Event,
+  ): boolean {
+    if (binding.ignoreInputs && event.type.startsWith('key') && isTyping(event as KeyboardEvent)) {
+      return false;
+    }
+    if (binding.preventDefault) event.preventDefault();
+
+    const { pattern, description } = binding.registration;
+
+    binding.handler(event, { phase, shortcut: keys, pattern, context, description });
+    return binding.preventDefault;
+  }
+
+  /**
+   * `exact: false` bindings after the held keys changed: `down` once all their keys are held (`key`
+   * just went down and is one of them), `press` on repeats of their keys, `up` once one is gone.
+   * Handlers run only while their context is active.
+   */
+  function syncLoose(event: KeyboardEvent | Event, key = '', repeat = false): void {
+    for (const [context, set] of loose) {
+      for (const binding of set) {
+        const { keys, phases } = binding.registration;
+        const all = keys.every((name) => pressed.has(name));
+        const on = active.includes(context);
+        let phase: Phase | undefined;
+
+        if (looseHeld.has(binding)) {
+          if (!all) {
+            looseHeld.delete(binding);
+            phase = 'up';
+          } else if (repeat && keys.includes(key)) phase = 'press';
+        } else if (all && on && !repeat && keys.includes(key)) {
+          looseHeld.add(binding);
+          phase = 'down';
+        }
+
+        if (phase && on && phases.includes(phase)) {
+          runBinding(binding, context, phase, combination(pressed), event);
+        } else if (phase === 'press' && binding.preventDefault) {
+          event.preventDefault();
+        }
+      }
+    }
+  }
+
   function dispatch(keys: string, phase: Phase, event: KeyboardEvent | Event): void {
     if (keys === '') return;
 
     for (const observer of observers) observer(event, { phase, shortcut: keys });
 
-    const typing = event.type.startsWith('key') && isTyping(event as KeyboardEvent);
     const held = keys.split('+');
 
     const run = (binding: Binding, context: string) => {
-      if (typing && binding.ignoreInputs) return;
-      if (binding.preventDefault) event.preventDefault();
-
-      const { pattern, description } = binding.registration;
-
-      binding.handler(event, { phase, shortcut: keys, pattern, context, description });
+      // A held key the page took over stays taken: its repeats are blocked, press handler or not.
+      if (runBinding(binding, context, phase, keys, event) && phase === 'down') blocked = true;
     };
 
     // activate() replaces `active`, so a handler switching contexts does not affect this loop.
@@ -218,25 +313,36 @@ export function createShortcutter(options: ShortcutterOptions = {}): Shortcutter
     const before = combination(pressed);
 
     syncModifiers(event, key);
+    syncLoose(event);
 
     if (isAltGraph(event) && (key === 'control' || key === 'alt')) {
       notify(before, event);
+      releaseIfChanged(event);
       return;
     }
 
-    const previous = combination(pressed);
-
     if (pressed.has(key)) {
       notify(before, event);
-      dispatch(previous, 'press', event);
+      syncLoose(event, key, true);
+      releaseIfChanged(event);
+      if (!current) {
+        resume(event);
+        return;
+      }
+      // Key repeat: only for the combination that went down.
+      dispatch(current, 'press', event);
+      if (blocked) event.preventDefault();
       return;
     }
 
     pressed.add(key);
     names.set(event.code, key);
     notify(before, event);
-    dispatch(previous, 'up', event);
-    dispatch(combination(pressed), 'down', event);
+    // Another key joined: the combination before it ends, the new one goes down.
+    if (current) interrupted.push(current);
+    release(event);
+    start(combination(pressed), event);
+    syncLoose(event, key);
   }
 
   function onKeyUp(event: KeyboardEvent): void {
@@ -247,10 +353,10 @@ export function createShortcutter(options: ShortcutterOptions = {}): Shortcutter
 
     if (!pressed.has(key)) {
       notify(before, event);
+      syncLoose(event);
+      releaseIfChanged(event);
       return;
     }
-
-    const previous = combination(pressed);
 
     pressed.delete(key);
 
@@ -263,7 +369,9 @@ export function createShortcutter(options: ShortcutterOptions = {}): Shortcutter
 
     forget();
     notify(before, event);
-    dispatch(previous, 'up', event);
+    release(event);
+    syncLoose(event);
+    resume(event);
   }
 
   /**
@@ -277,26 +385,31 @@ export function createShortcutter(options: ShortcutterOptions = {}): Shortcutter
 
     pressed.clear();
     names.clear();
+    interrupted = [];
     notify(previous, event);
-    dispatch(previous, 'up', event);
+    release(event);
+    syncLoose(event);
   }
 
   const listeners = new AbortController();
-  const listenerOptions: AddEventListenerOptions = { signal: listeners.signal };
+  const on = (on: EventTarget | undefined, type: string, listener: EventListener) =>
+    on?.addEventListener(type, listener, { signal: listeners.signal });
 
-  target?.addEventListener('keydown', onKeyDown as EventListener, listenerOptions);
-  target?.addEventListener('keyup', onKeyUp as EventListener, listenerOptions);
-  target?.addEventListener('blur', onRelease, listenerOptions);
+  on(target, 'keydown', onKeyDown as EventListener);
+  on(target, 'keyup', onKeyUp as EventListener);
+  on(target, 'blur', onRelease);
 
   if (target && typeof window !== 'undefined') {
-    window.addEventListener('pagehide', onRelease, listenerOptions);
-    document.addEventListener('visibilitychange', onRelease, listenerOptions);
+    on(window, 'pagehide', onRelease);
+    on(document, 'visibilitychange', onRelease);
   }
 
   function destroy(): void {
     listeners.abort();
     pressed.clear();
     names.clear();
+    looseHeld.clear();
+    current = '';
     subscribers.clear();
     observers.clear();
     watchers.clear();
@@ -305,7 +418,7 @@ export function createShortcutter(options: ShortcutterOptions = {}): Shortcutter
   if (options.signal?.aborted) {
     destroy();
   } else {
-    options.signal?.addEventListener('abort', destroy, listenerOptions);
+    on(options.signal, 'abort', destroy);
   }
 
   function isPressed(shortcut: string): boolean {
@@ -333,6 +446,8 @@ export function createShortcutter(options: ShortcutterOptions = {}): Shortcutter
     if (registration.phases.length === 0) {
       registrations.delete(registration);
       wildcards.get(context)?.delete(binding);
+      loose.get(context)?.delete(binding);
+      looseHeld.delete(binding);
     }
     changed();
   }
@@ -343,15 +458,22 @@ export function createShortcutter(options: ShortcutterOptions = {}): Shortcutter
     }
 
     const keys = parseShortcutKeys(shortcut, mac);
+    const exact = opts.exact ?? true;
+    // `exact: false` bindings live under their own keys: they never match a whole combination.
     const pattern = combination(keys);
+    const slot = (exact ? '' : '~') + pattern;
     const phases = toPhases(opts.phases ?? 'down');
     const context = opts.context ?? defaultContext;
     const bindings = registry.get(context) ?? new Map<string, Binding>();
 
+    if (!exact && keys.some(isWildcard)) {
+      throw new Error(`Shortcut "${shortcut}": exact: false does not take wildcards.`);
+    }
+
     for (const phase of phases) {
-      if (bindings.has(`${pattern}|${phase}`)) {
+      if (bindings.has(`${slot}|${phase}`)) {
         throw new Error(
-          `Shortcut "${shortcut}" is already registered for the "${phase}" phase in the "${context}" context.`,
+          `Shortcut "${shortcut}" is already registered for "${phase}" in the "${context}" context.`,
         );
       }
     }
@@ -373,7 +495,7 @@ export function createShortcutter(options: ShortcutterOptions = {}): Shortcutter
     };
 
     registry.set(context, bindings);
-    phases.forEach((phase) => bindings.set(`${pattern}|${phase}`, binding));
+    phases.forEach((phase) => bindings.set(`${slot}|${phase}`, binding));
     registrations.add(registration);
 
     if (binding.matches) {
@@ -381,16 +503,18 @@ export function createShortcutter(options: ShortcutterOptions = {}): Shortcutter
 
       wildcards.set(context, set.add(binding));
     }
+    if (!exact) loose.set(context, (loose.get(context) ?? new Set<Binding>()).add(binding));
     changed();
 
     return () => {
       // `only`: leave it alone if someone registered the shortcut again in the meantime.
-      for (const phase of phases) remove(context, `${pattern}|${phase}`, phase, binding);
+      for (const phase of phases) remove(context, `${slot}|${phase}`, phase, binding);
     };
   }
 
   function unlisten(shortcut: string, opts: UnlistenOptions = {}): void {
-    const pattern = combination(parseShortcutKeys(shortcut, mac));
+    const pattern =
+      (opts.exact === false ? '~' : '') + combination(parseShortcutKeys(shortcut, mac));
     const context = opts.context ?? defaultContext;
 
     for (const phase of toPhases(opts.phases ?? 'down'))
@@ -403,8 +527,8 @@ export function createShortcutter(options: ShortcutterOptions = {}): Shortcutter
     for (const { shortcut, keys, context, phases, description } of registrations) {
       const isActive = active.includes(context);
 
-      if (filter.active !== undefined && filter.active !== isActive) continue;
-      if (filter.context !== undefined && filter.context !== context) continue;
+      if ((filter.active ?? isActive) !== isActive || (filter.context ?? context) !== context)
+        continue;
 
       list.push({
         shortcut,

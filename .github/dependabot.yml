@@ -43,3 +43,6 @@ updates:
         update-types: ['version-update:semver-major']
       - dependency-name: solid-js
         update-types: ['version-update:semver-major']
+      # @astrojs/solid-js 8 needs Solid 2, so it moves together with solid-js.
+      - dependency-name: '@astrojs/solid-js'
+        update-types: ['version-update:semver-major']

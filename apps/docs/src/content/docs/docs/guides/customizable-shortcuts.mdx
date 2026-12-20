@@ -15,6 +15,7 @@ Apps that do not import them do not ship them.
 ```ts
 import { createShortcutter } from 'shortcutter';
 import { createKeymap } from 'shortcutter/keymap';
+import { fromLocalStorage, persistKeymap } from 'shortcutter/storage';
 
 const shortcutter = createShortcutter({ match: 'key' });
 
@@ -26,8 +27,10 @@ const keymap = createKeymap(
     bold: { keys: 'ControlOrMeta+B', description: 'Bold', context: 'editor', run: toggleBold },
     focusSearch: { keys: 'Slash', description: 'Focus search', run: focusSearch },
   },
-  { overrides: JSON.parse(localStorage.getItem('shortcuts') ?? '{}') },
 );
+
+// The user's changes from last time, and every change from now on (see Save and restore).
+persistKeymap(keymap, fromLocalStorage('my-app:shortcuts'));
 ```
 
 Each command is registered on the shortcutter like a `listen()` call, with the same options (`context`, `phases`, `preventDefault`, `ignoreInputs`, `description`), so help screens built from `shortcuts()` list them too. A command can have several shortcuts, or none (`keys: []`) until the user adds one.
@@ -52,8 +55,7 @@ async function change(id: 'undo' | 'palette' | 'bold' | 'focusSearch') {
     // error.conflicts: [{ shortcut, context, command?, description? }]
     if (await confirmReplace(error.conflicts)) keymap.remap(id, shortcut, { force: true });
   }
-
-  localStorage.setItem('shortcuts', JSON.stringify(keymap.overrides()));
+  // Saved by persistKeymap: nothing to do here.
 }
 ```
 
@@ -74,11 +76,21 @@ createKeymap(shortcutter, commands, {
 
 ## Save and restore
 
-`overrides()` returns only what the user changed: the new shortcuts per command, and `[]` for a disabled command. It is plain JSON, so store it wherever your settings live: `localStorage`, IndexedDB or your server. Pass it back as `overrides` when the app starts. Commands that no longer exist are ignored, so old saved settings do not break a new version.
+`overrides()` returns only what the user changed: the new shortcuts per command, and `[]` for a disabled command. It is plain JSON:
 
 ```json
 { "palette": ["ControlOrMeta+Shift+P"], "focusSearch": [] }
 ```
+
+`shortcutter/storage` keeps it for you. `persistKeymap()` loads the saved overrides when the app starts, saves after every change and follows changes made in another tab:
+
+```ts
+import { fromLocalStorage, persistKeymap } from 'shortcutter/storage';
+
+persistKeymap(keymap, fromLocalStorage('my-app:shortcuts'));
+```
+
+[Saving shortcuts](/docs/guides/saving-shortcuts/) covers IndexedDB, your own server, failed saves and writing your own storage. You can also store `overrides()` yourself and pass it back as the `overrides` option of `createKeymap()`.
 
 ## The settings screen
 

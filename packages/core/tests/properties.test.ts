@@ -183,6 +183,44 @@ describe('properties: key state', () => {
     );
   });
 
+  it('reports press and up only for the combination that went down, and up once', () => {
+    fc.assert(
+      fc.property(steps, (sequence: Step[]) => {
+        const target = new EventTarget();
+        const sc = createShortcutter({ mac: false, target });
+        const kb = keyboard(target);
+        let down = '';
+
+        sc.observe((_event, { phase, shortcut }) => {
+          if (phase === 'down') {
+            expect(down).toBe(''); // the previous combination ended first
+            down = shortcut;
+          } else {
+            expect(shortcut).toBe(down);
+            if (phase === 'up') down = '';
+          }
+        });
+
+        const held = new Set<string>();
+
+        for (const step of sequence) {
+          if (step.type === 'blur') {
+            kb.blur();
+            held.clear();
+          } else if (step.type === 'down') {
+            // A keydown for a key already held is the system's key repeat, as in browsers.
+            kb.down(step.code, { repeat: held.has(step.code) });
+            held.add(step.code);
+          } else {
+            kb.up(step.code);
+            held.delete(step.code);
+          }
+        }
+        sc.destroy();
+      }),
+    );
+  });
+
   it('calls a handler at most once per keydown, and never after destroy()', () => {
     fc.assert(
       fc.property(steps, (sequence: Step[]) => {

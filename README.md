@@ -13,6 +13,20 @@
 
 Tiny, dependency-free keyboard shortcuts for the browser, with **contexts** and **key phases**. Framework-agnostic and SSR-safe, with adapters for React, Vue, Svelte and Solid.
 
+## Packages
+
+| Package                                                                    | For                                                                                                                                  | Guide                                                               | Reference                                                             |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| [`shortcutter`](https://www.npmjs.com/package/shortcutter)                 | the core: any page, any framework                                                                                                    | [Getting started](https://www.shortcutter.dev/docs/)                | [API](https://www.shortcutter.dev/docs/api/readme/)                   |
+| [`@shortcutter/react`](https://www.npmjs.com/package/@shortcutter/react)   | React hooks, React 18+ ([README](https://github.com/mrpiotr-dev/shortcutter/tree/main/packages/react#readme))                        | [React guide](https://www.shortcutter.dev/docs/frameworks/react/)   | [API](https://www.shortcutter.dev/docs/frameworks/react/api/readme/)  |
+| [`@shortcutter/vue`](https://www.npmjs.com/package/@shortcutter/vue)       | Vue composables, Vue 3.3+ ([README](https://github.com/mrpiotr-dev/shortcutter/tree/main/packages/vue#readme))                       | [Vue guide](https://www.shortcutter.dev/docs/frameworks/vue/)       | [API](https://www.shortcutter.dev/docs/frameworks/vue/api/readme/)    |
+| [`@shortcutter/svelte`](https://www.npmjs.com/package/@shortcutter/svelte) | Svelte helpers and attachments, Svelte 5.29+ ([README](https://github.com/mrpiotr-dev/shortcutter/tree/main/packages/svelte#readme)) | [Svelte guide](https://www.shortcutter.dev/docs/frameworks/svelte/) | [API](https://www.shortcutter.dev/docs/frameworks/svelte/api/readme/) |
+| [`@shortcutter/solid`](https://www.npmjs.com/package/@shortcutter/solid)   | Solid primitives, Solid 1.8+ ([README](https://github.com/mrpiotr-dev/shortcutter/tree/main/packages/solid#readme))                  | [Solid guide](https://www.shortcutter.dev/docs/frameworks/solid/)   | [API](https://www.shortcutter.dev/docs/frameworks/solid/api/readme/)  |
+
+Using a coding agent? `npx skills add mrpiotr-dev/shortcutter` installs the official [shortcutter skill](https://github.com/mrpiotr-dev/shortcutter/tree/develop/skills/shortcutter), and [llms-full.txt](https://www.shortcutter.dev/llms-full.txt) has the whole documentation in one file.
+
+Coming from hotkeys-js, react-hotkeys-hook, @tanstack/hotkeys, tinykeys, mousetrap, keymaster or @github/hotkey? The [migration guides](https://www.shortcutter.dev/docs/migrate/) map every call to its shortcutter version.
+
 ## Getting started
 
 ```sh
@@ -63,7 +77,7 @@ shortcutter.listen('Ctlr+K', save); // error: Unknown key "Ctlr" in shortcut "Ct
 shortcutter.listen('Control+/', help); // error: the key is "Slash"
 ```
 
-A shortcut held in a `string` variable is not checked. Use `ShortcutString<S>` to check shortcuts in your own functions, and `KeyName` for the list of accepted names.
+A shortcut held in a `string` variable is not checked when compiling. At runtime, `listen()` throws for a key with characters other than letters and digits (`?`, `/`, `$mod`) and for other libraries' names (`mod`, `plus`, `super`, `win`); a typo made of letters, such as `Ctlr`, still registers a shortcut that never fires. Use `ShortcutString<S>` to check shortcuts in your own functions, and `KeyName` for the list of accepted names.
 
 ### Wildcards
 
@@ -90,7 +104,7 @@ shortcutter.shortcuts({ active: true });
 
 `keys` are resolved for the current platform (`meta` on macOS, `control` elsewhere for `ControlOrMeta`) with modifiers first, ready to render as keycaps.
 
-`shortcutter/format` turns them into the labels people expect on each platform. It is an optional entry (about 0.7 kB gzipped), so apps that do not use it do not ship it:
+`shortcutter/format` turns them into the labels people expect on each platform. It is an optional entry (about 0.8 kB gzipped), so apps that do not use it do not ship it:
 
 ```ts
 import { formatKeys, formatShortcut } from 'shortcutter/format';
@@ -121,6 +135,8 @@ shortcutter.listen('Alt', (_event, { phase }) => toggleHints(phase === 'down'), 
   phases: ['down', 'up'],
 });
 ```
+
+A held shortcut that another key interrupted comes back: hold <kbd>Space</kbd>, press and release <kbd>Shift</kbd>, and Space goes `'down'` again. With `preventDefault`, its key repeats are blocked too, so a held Space never scrolls the page, also without a `'press'` handler.
 
 ## Contexts
 
@@ -187,7 +203,7 @@ Returns:
 
 ## Sequences (optional)
 
-Vim-style sequences such as <kbd>G</kbd> then <kbd>I</kbd> live in a separate entry, so apps that do not use them do not ship them (about 0.7 kB gzipped):
+Vim-style sequences such as <kbd>G</kbd> then <kbd>I</kbd> live in a separate entry, so apps that do not use them do not ship them (about 0.6 kB gzipped):
 
 ```ts
 import { createShortcutter } from 'shortcutter';
@@ -207,27 +223,26 @@ Steps are separated by spaces and each step is a shortcut (modifiers and wildcar
 
 ## Customizable shortcuts (optional)
 
-Two more optional entries let users change shortcuts: `shortcutter/keymap` (about 2 kB gzipped) declares commands as data, applies the user's changes, checks conflicts and returns the changes as plain JSON; `shortcutter/record` (about 1 kB) captures a combination from the keyboard.
+Three more optional entries let users change shortcuts: `shortcutter/keymap` (about 2 kB gzipped) declares commands as data, applies the user's changes, checks conflicts and returns the changes as plain JSON; `shortcutter/record` (about 1 kB) captures a combination from the keyboard; `shortcutter/storage` (1.14 kB with localStorage, 1.72 kB with all its storages) keeps the changes in localStorage, IndexedDB or on your server, and in sync across tabs.
 
 ```ts
 import { createKeymap, KeymapConflictError } from 'shortcutter/keymap';
 import { recordShortcut } from 'shortcutter/record';
+import { fromLocalStorage, persistKeymap } from 'shortcutter/storage';
 
-const keymap = createKeymap(
-  shortcutter,
-  {
-    undo: { keys: 'ControlOrMeta+Z', description: 'Undo', run: undo },
-    palette: { keys: 'ControlOrMeta+K', description: 'Command palette', run: openPalette },
-  },
-  { overrides: JSON.parse(localStorage.getItem('shortcuts') ?? '{}') },
-);
+const keymap = createKeymap(shortcutter, {
+  undo: { keys: 'ControlOrMeta+Z', description: 'Undo', run: undo },
+  palette: { keys: 'ControlOrMeta+K', description: 'Command palette', run: openPalette },
+});
+
+// Last visit's changes now, every change saved, other tabs follow. Or fromIndexedDB(), fromURL().
+persistKeymap(keymap, fromLocalStorage('my-app:shortcuts'));
 
 const shortcut = await recordShortcut(shortcutter); // 'ControlOrMeta+Shift+P', or null on Escape
 
 if (shortcut) {
   keymap.reserved(shortcut); // 'Closes the tab' for Ctrl+W: the browser keeps it
   keymap.remap('palette', shortcut); // throws KeymapConflictError if in use; { force: true } takes it over
-  localStorage.setItem('shortcuts', JSON.stringify(keymap.overrides()));
 }
 
 keymap.disable('undo'); // or reset('undo') / reset()
@@ -239,6 +254,8 @@ While recording, the shortcutter's shortcuts are paused, so pressing a combinati
 ## Frameworks
 
 Install the adapter next to the core, e.g. `pnpm add shortcutter @shortcutter/react`. Each adapter registers the shortcut after mount and removes it on unmount. It uses a shared instance on `window` unless you provide your own.
+
+Each adapter has a guide with recipes for modals, help screens, server rendering and tests: [React](https://www.shortcutter.dev/docs/frameworks/react/), [Vue](https://www.shortcutter.dev/docs/frameworks/vue/), [Svelte](https://www.shortcutter.dev/docs/frameworks/svelte/), [Solid](https://www.shortcutter.dev/docs/frameworks/solid/).
 
 ```tsx
 // React: the latest handler is always called, no need to memoize it
@@ -308,7 +325,7 @@ For help and settings screens, the adapters also keep `shortcuts()`, a keymap's 
 | `setActiveContext(name)` / `getActiveContext()`        | `contexts.activate(...names)` / `contexts.active()`             |
 | listeners removed on `unload`                          | `destroy()` or `signal`                                         |
 
-Also new: shortcuts are ignored while typing in inputs, `'down'` no longer fires again for keys left after a release, and stuck keys after <kbd>⌘</kbd> on macOS are fixed.
+Also new: shortcuts are ignored while typing in inputs, `'down'` no longer fires again for keys left after a release (only for a shortcut another key interrupted), and stuck keys after <kbd>⌘</kbd> on macOS are fixed.
 
 ## Versioning
 

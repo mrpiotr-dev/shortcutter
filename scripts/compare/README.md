@@ -1,6 +1,6 @@
 # Comparison measurements
 
-The numbers on [shortcutter.dev/docs/comparison](https://www.shortcutter.dev/docs/comparison/) come from these scripts.
+The numbers in [`apps/docs/src/data/libraries.ts`](../../apps/docs/src/data/libraries.ts) and on the internal comparison page ([`comparison.mdx`](../../apps/docs/src/content/docs/docs/comparison.mdx), a draft that only `astro dev` renders) come from these scripts. The migration guides at [shortcutter.dev/docs/migrate](https://www.shortcutter.dev/docs/migrate/) show them.
 
 ```sh
 pnpm run build                                  # shortcutter is measured from this repository's builds

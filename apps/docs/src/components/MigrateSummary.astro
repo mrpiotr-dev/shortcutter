@@ -1,0 +1,122 @@
+---
+/**
+ * The top of a migration guide: both sizes, what carries over and what shortcutter adds,
+ * from the shared library data (src/data/libraries.ts).
+ */
+import { FEATURES, type Feature, library, SHORTCUTTER } from '../data/libraries';
+
+interface Props {
+  /** Slug of the library in src/data/libraries.ts, e.g. `hotkeys-js`. */
+  lib: string;
+}
+
+const from = library(Astro.props.lib);
+const features = Object.keys(FEATURES) as Feature[];
+const kept = features.filter((f) => from.features[f]);
+const gained = features.filter((f) => !from.features[f]);
+const size = (kB: number) => `${kB.toFixed(2)} kB`;
+---
+
+<section class="migrate-summary not-content" aria-label={`${from.name} and shortcutter at a glance`}>
+  <div class="cell">
+    <span class="label">{from.name} {from.version}</span>
+    <strong class="size">{size(from.gzip)}</strong>
+  </div>
+  <div class="cell">
+    <span class="label">shortcutter {SHORTCUTTER.version}, core</span>
+    <strong class="size">{size(SHORTCUTTER.gzip)}</strong>
+  </div>
+  <div class="cell">
+    <span class="label">Carries over</span>
+    {
+      kept.length ? (
+        <ul>
+          {kept.map((f) => (
+            <li>
+              {FEATURES[f].label}
+              {typeof from.features[f] === 'string' && <span class="note"> ({from.features[f]})</span>}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>Plain shortcuts</p>
+      )
+    }
+  </div>
+  <div class="cell">
+    <span class="label">New with shortcutter</span>
+    {
+      gained.length ? (
+        <ul>
+          {gained.map((f) => (
+            <li>{FEATURES[f].gain}</li>
+          ))}
+        </ul>
+      ) : (
+        <p>Every feature in the list carries over: see the differences below.</p>
+      )
+    }
+  </div>
+  <p class="foot">
+    Sizes: all exports, minified and gzipped, measured with the scripts in{' '}
+    <a href="https://github.com/mrpiotr-dev/shortcutter/tree/main/scripts/compare">scripts/compare</a>.
+    shortcutter's sequences, labels, recorder and keymap are optional entries on top of the core.
+  </p>
+</section>
+
+<style>
+  .migrate-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-block: 1.5rem;
+    border: var(--sc-border) solid var(--sl-color-gray-1);
+  }
+  .cell {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1rem 1.25rem;
+    border-bottom: var(--sc-border) solid var(--sl-color-gray-1);
+  }
+  .cell:nth-child(odd) {
+    border-right: var(--sc-border) solid var(--sl-color-gray-1);
+  }
+  .label {
+    font-family: var(--sl-font-mono);
+    font-size: var(--sl-text-xs);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--sl-color-gray-3);
+  }
+  .size {
+    font-size: var(--sl-text-3xl);
+    line-height: 1;
+  }
+  ul {
+    margin: 0;
+    padding-left: 1.1rem;
+  }
+  li + li {
+    margin-top: 0.25rem;
+  }
+  p {
+    margin: 0;
+  }
+  .note {
+    color: var(--sl-color-gray-3);
+  }
+  .foot {
+    grid-column: 1 / -1;
+    padding: 0.75rem 1.25rem;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+  @media (max-width: 40rem) {
+    .migrate-summary {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .cell:nth-child(odd) {
+      border-right: 0;
+    }
+  }
+</style>

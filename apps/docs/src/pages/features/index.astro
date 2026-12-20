@@ -1,0 +1,41 @@
+---
+import ExamplesBanner from '../../components/ExamplesBanner.astro';
+import { FEATURES, SHAPES } from '../../data/features';
+import { coreSize } from '../../data/size';
+import FeatureTile from '../../components/FeatureTile.astro';
+import Landing from '../../layouts/Landing.astro';
+import '../../styles/feature.css';
+
+const size = coreSize();
+---
+
+<Landing
+  title="Features: shortcutter"
+  description="Contexts, key phases, sequences, wildcards, help screens, key labels, rebindable keys, conflict checks, a recorder, held keys, keyboard layouts, typed strings and more, each with a live demo."
+>
+  <main class="feature" data-pagefind-body>
+    <section class="sec feature-title" aria-labelledby="features-title">
+      <svg class="shape feature-icon tone-cobalt" viewBox="0 0 36 36" aria-hidden="true" set:html={SHAPES.square} />
+      <div>
+        <p class="eyebrow">{FEATURES.length} features</p>
+        <h1 id="features-title">Everything a keyboard needs</h1>
+        <p class="lead">
+          Each page has a live demo you can press, the code in TypeScript, React, Vue, Svelte and Solid, the API it uses,
+          and how other libraries compare. The core is {size} gzipped; the larger features are optional entries, tagged with what they add.
+        </p>
+      </div>
+    </section>
+
+    <section class="sec" aria-label="All features">
+      <div class="grid4">
+        {
+          FEATURES.map((f) => (
+            <FeatureTile feature={f} size={size} />
+          ))
+        }
+      </div>
+    </section>
+
+    <ExamplesBanner />
+  </main>
+</Landing>

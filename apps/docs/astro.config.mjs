@@ -5,6 +5,7 @@ import starlight from '@astrojs/starlight';
 import svelte from '@astrojs/svelte';
 import vue from '@astrojs/vue';
 import { defineConfig } from 'astro/config';
+import { pagefindInDev } from './src/pagefind-dev.mjs';
 import starlightChangelogs, { makeChangelogsSidebarLinks } from 'starlight-changelogs';
 import starlightLlmsTxt from 'starlight-llms-txt';
 import starlightTypeDoc, {
@@ -65,6 +66,8 @@ export default defineConfig({
     ],
   },
   integrations: [
+    // Site search (⌘K) in `astro dev`, from the index of the last build.
+    pagefindInDev(),
     starlight({
       title: 'shortcutter',
       description:
@@ -87,10 +90,11 @@ export default defineConfig({
           frames: { frameBoxShadowCssValue: 'none' },
         },
       },
-      // Footer: Privacy, llms.txt, GitHub and Sponsor links under every docs page. SiteTitle: adds the version.
+      // Footer: Privacy, llms.txt, GitHub and Sponsor links under every docs page. Header: the site's
+      // own header, search-and-commands dialog and shortcuts, the same as on the landing pages.
       components: {
         Footer: './src/components/overrides/Footer.astro',
-        SiteTitle: './src/components/overrides/SiteTitle.astro',
+        Header: './src/components/overrides/Header.astro',
       },
       customCss: [
         '@fontsource-variable/jost',
@@ -108,6 +112,7 @@ export default defineConfig({
             '../../packages/core/src/format.ts',
             '../../packages/core/src/record.ts',
             '../../packages/core/src/keymap.ts',
+            '../../packages/core/src/storage.ts',
           ],
           tsconfig: '../../packages/core/tsconfig.build.json',
           output: 'docs/api',
@@ -140,6 +145,7 @@ export default defineConfig({
             { slug: 'docs/guides/websites' },
             { slug: 'docs/guides/keyboard-layouts' },
             { slug: 'docs/guides/customizable-shortcuts' },
+            { slug: 'docs/guides/saving-shortcuts' },
             { slug: 'docs/guides/accessibility' },
           ],
         },
@@ -151,7 +157,20 @@ export default defineConfig({
             items: [{ label: 'Guide', slug: `docs/frameworks/${name}` }, sidebarGroup],
           })),
         },
-        { label: 'Comparison', slug: 'docs/comparison' },
+        {
+          label: 'Migrate from',
+          items: [
+            { slug: 'docs/migrate' },
+            { slug: 'docs/migrate/hotkeys-js' },
+            { slug: 'docs/migrate/react-hotkeys-hook' },
+            { slug: 'docs/migrate/tanstack-hotkeys' },
+            { slug: 'docs/migrate/tinykeys' },
+            { slug: 'docs/migrate/mousetrap' },
+            { slug: 'docs/migrate/keymaster' },
+            { slug: 'docs/migrate/github-hotkey' },
+          ],
+        },
+        // docs/comparison is a draft: built by `astro dev` for us, left out of production builds.
         { label: 'Feedback and support', slug: 'docs/support' },
         {
           label: 'Changelog',
@@ -163,7 +182,7 @@ export default defineConfig({
         typeDocSidebarGroup,
       ],
     }),
-    // Live adapter demos on the landing page. React and Solid both use JSX, so each owns a folder.
+    // Live adapter playgrounds in the framework guides. React and Solid both use JSX, so each owns a folder.
     react({ include: [/\/demos\/react\//] }),
     solid({ include: [/\/demos\/solid\//] }),
     vue(),

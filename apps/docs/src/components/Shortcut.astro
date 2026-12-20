@@ -1,0 +1,18 @@
+---
+/**
+ * Keycaps for a shortcut whose labels depend on the platform, e.g. `ControlOrMeta+K`. The server
+ * renders the Windows and Linux labels; the landing script re-renders every `[data-shortcut]` with
+ * the visitor's (⌘ and drawn symbols on macOS).
+ */
+import { formatKeys } from 'shortcutter/format';
+import Keys from './Keys.astro';
+
+interface Props {
+  shortcut: string;
+  size?: 'chip' | 'cap';
+}
+
+const { shortcut, size = 'cap' } = Astro.props;
+---
+
+<span class="keys" data-shortcut={shortcut} data-size={size}><Keys keys={formatKeys(shortcut, { mac: false })} size={size} /></span>

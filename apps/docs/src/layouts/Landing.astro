@@ -2,9 +2,12 @@
 import '@fontsource-variable/jost';
 import '@fontsource-variable/jetbrains-mono';
 import '../styles/landing.css';
-import logo from '../assets/logo.svg?raw';
+import SiteDialogs from '../components/site/SiteDialogs.astro';
+import SiteHeader from '../components/site/SiteHeader.astro';
+import { GITHUB, NPM } from '../data/links';
 import { SPONSOR_URL } from '../data/sponsors';
-import { CHANGELOG_URL, VERSION } from '../data/version';
+import { coverageOrFail, formatPercent } from '../data/coverage';
+import { CHANGELOG_URL } from '../data/version';
 
 interface Props {
   title: string;
@@ -13,6 +16,69 @@ interface Props {
 
 const { title, description } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
+
+const coverage = coverageOrFail();
+
+const columns = [
+  {
+    title: 'Product',
+    links: [
+      { label: 'Features', href: '/features/' },
+      { label: 'Examples', href: '/examples/' },
+      { label: 'Migrate', href: '/docs/migrate/' },
+      { label: 'Changelog', href: CHANGELOG_URL },
+    ],
+  },
+  {
+    title: 'Docs',
+    links: [
+      { label: 'Getting started', href: '/docs/' },
+      { label: 'Guides', href: '/docs/guides/apps/' },
+      { label: 'Frameworks', href: '/docs/frameworks/react/' },
+      { label: 'API reference', href: '/docs/api/readme/' },
+    ],
+  },
+  {
+    title: 'Project',
+    links: [
+      { label: 'GitHub', href: GITHUB },
+      { label: 'npm', href: NPM },
+      { label: 'Support', href: '/docs/support/' },
+      { label: 'Sponsor ♥', href: SPONSOR_URL },
+    ],
+  },
+  {
+    title: 'More',
+    links: [
+      { label: 'Use with AI', href: '/docs/ai/' },
+      { label: 'llms.txt', href: '/llms.txt' },
+      { label: 'Privacy', href: '/privacy/' },
+      { label: 'License', href: `${GITHUB}/blob/main/LICENSE` },
+    ],
+  },
+];
+
+const quality = [
+  {
+    label: 'coverage',
+    value: coverage ? formatPercent(coverage.percent) : 'n/a',
+    href: `${GITHUB}/actions/workflows/ci.yml`,
+    title: coverage ? `Line coverage: ${coverage.covered} of ${coverage.total} lines` : 'Line coverage',
+  },
+  { label: 'provenance', value: 'signed', href: NPM, title: 'Published from CI with npm provenance' },
+  {
+    label: 'OpenSSF',
+    value: 'Scorecard',
+    href: 'https://scorecard.dev/viewer/?uri=github.com/mrpiotr-dev/shortcutter',
+    title: 'Security practices, rated by OpenSSF Scorecard',
+  },
+  {
+    label: 'best practices',
+    value: 'passing',
+    href: 'https://www.bestpractices.dev/projects/17003',
+    title: 'OpenSSF Best Practices badge',
+  },
+];
 ---
 
 <!doctype html>
@@ -29,6 +95,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
+    <!-- The title site search shows for this page; its <main> is indexed (data-pagefind-body). -->
+    <meta data-pagefind-meta="title[content]" content={Astro.url.pathname === '/' ? 'Home' : title.replace(/: shortcutter$/, '')} />
     <!-- Same storage key as Starlight, so the theme follows you between the landing page and the docs. -->
     <script is:inline>
       (() => {
@@ -42,32 +110,44 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     </script>
   </head>
   <body>
-    <header class="site-header">
-      <div class="brand-wrap">
-        <a class="brand" href="/" aria-label="shortcutter home">
-          <span class="brand-logo" set:html={logo} />
-          <span>shortcutter</span>
-        </a>
-        <a class="version" href={CHANGELOG_URL} aria-label={`Version ${VERSION}, see the changelog`}>v{VERSION}</a>
-      </div>
-      <nav aria-label="Main">
-        <a href="/docs/">Docs</a>
-        <a href="https://github.com/mrpiotr-dev/shortcutter" rel="external noopener" target="_blank">
-          GitHub
-        </a>
-        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Toggle colour theme">
-          <span aria-hidden="true">◐</span>
-          <kbd class="kbd-chip" data-chip-shortcut="T">T</kbd>
-        </button>
-      </nav>
-    </header>
+    <SiteHeader />
     <slot />
+    <SiteDialogs />
     <footer class="site-footer">
-      <p>
+      <div class="footer-cols">
+        {
+          columns.map((column) => (
+            <nav aria-label={column.title}>
+              <p class="eyebrow">{column.title}</p>
+              <ul>
+                {column.links.map((link) => (
+                  <li>
+                    <a href={link.href} rel={link.href.startsWith('http') ? 'external noopener' : undefined}>
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))
+        }
+      </div>
+      <ul class="quality" aria-label="Quality">
+        {
+          quality.map((q) => (
+            <li>
+              <a href={q.href} rel="external noopener" title={q.title}>
+                <span class="eyebrow">{q.label}</span>
+                <strong>{q.value}</strong>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="legal">
         MIT License · © 2021-present SLAVICTECH PIOTR LASZCZKOWSKI · Made by{' '}
         <a href="https://www.mrpiotr.dev/" rel="external noopener" target="_blank">mrpiotr.dev</a>
       </p>
-      <p><a href="/docs/">Docs</a> · <a href="/privacy/">Privacy</a> · <a href="/llms.txt">llms.txt</a> · <a href="https://www.npmjs.com/package/shortcutter" rel="external noopener" target="_blank">npm</a> · <a href={SPONSOR_URL} rel="external noopener" target="_blank">Sponsor ♥</a></p>
     </footer>
   </body>
 </html>

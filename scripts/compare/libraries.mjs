@@ -1,6 +1,7 @@
 /**
  * The libraries on the comparison page (apps/docs/src/content/docs/docs/comparison.mdx), pinned.
- * Bump a version here and run `node scripts/compare/size.mjs <dir>` to re-measure.
+ * Bump a version here and run `node scripts/compare/size.mjs <dir>` to re-measure, then update
+ * apps/docs/src/data/libraries.ts, which the migration guides read.
  * Versions newer than a day are skipped on purpose (pnpm's minimum release age).
  */
 export const LIBRARIES = {
@@ -10,7 +11,7 @@ export const LIBRARIES = {
   mousetrap: '1.6.5',
   'react-hotkeys-hook': '5.4.0',
   'hotkeys-js': '4.1.3',
-  '@tanstack/hotkeys': '0.33.0',
+  '@tanstack/hotkeys': '0.33.1',
 };
 
 /**

@@ -45,13 +45,14 @@ pnpm --filter docs run build    # full static build into apps/docs/dist/, the sa
 
 ### Where things are
 
-| Path in `apps/docs/`                              | What                                                                           |
-| ------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `src/content/docs/docs/`                          | the docs pages (`.mdx`): getting started, `guides/`, `frameworks/`, comparison |
-| `astro.config.mjs`                                | sidebar, API reference, llms.txt and changelog setup                           |
-| `src/pages/index.astro`, `src/scripts/landing.ts` | the landing page and its interactive demos                                     |
-| `src/components/demos/{react,vue,svelte,solid}/`  | live framework islands, used by the landing and the framework pages            |
-| `src/styles/theme.css`, `src/code-themes.mjs`     | Bauhaus theme and code-block colours                                           |
+| Path in `apps/docs/`                              | What                                                                                                    |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `src/content/docs/docs/`                          | the docs pages (`.mdx`): getting started, `guides/`, `frameworks/`, `migrate/`; `comparison` is a draft |
+| `astro.config.mjs`                                | sidebar, API reference, llms.txt and changelog setup                                                    |
+| `src/pages/index.astro`, `src/scripts/landing.ts` | the home page; `src/scripts/` also holds its game and contexts demo                                     |
+| `src/data/home.ts`, `src/data/libraries.ts`       | home page grids, and the compared libraries for the migration guides                                    |
+| `src/components/demos/{react,vue,svelte,solid}/`  | live framework playgrounds in the framework guides                                                      |
+| `src/styles/theme.css`, `src/code-themes.mjs`     | Bauhaus theme and code-block colours                                                                    |
 
 ### Adding or changing a page
 
@@ -89,7 +90,7 @@ Every pull request that changes a published package adds a changeset (`pnpm chan
 
 To release:
 
-1. Branch `release/vX.Y.Z` from `develop` and run `pnpm run version-packages`. It bumps the versions, writes `CHANGELOG.md` in every package and removes the used changesets. Commit and merge it into `develop`.
+1. Branch `release/vX.Y.Z` from `develop` and run `pnpm run version-packages`. It bumps the versions, writes `CHANGELOG.md` in every package and removes the used changesets. It also notes today as the release date for the changelog on the site; if the release goes out later, run `node scripts/release-date.mjs YYYY-MM-DD`. Commit and merge it into `develop`.
 2. Open a pull request from `develop` into `main` and merge it with a merge commit. That runs the Release workflow, which builds the packages and **stages** every version that is not on npm yet, with provenance (npm Trusted Publishing with the "stage publish" permission, no token). Staged versions are not public: CI alone can never publish.
 3. Make them public from your machine, logged in to npm (`pnpm login`), with a one-time password:
 

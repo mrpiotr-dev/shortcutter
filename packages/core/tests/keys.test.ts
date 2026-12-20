@@ -28,9 +28,10 @@ describe('keyFromCode', () => {
 });
 
 describe('parseShortcut', () => {
-  it('treats Object.prototype names as plain keys', () => {
+  it('treats Object.prototype names as plain keys, and rejects them when they are no key name', () => {
     expect(parseShortcut('constructor', false)).toBe('constructor');
-    expect(parseShortcut('Control+__proto__', false)).toBe('__proto__+control');
+    expect(parseShortcut('Control+valueOf', false)).toBe('control+valueof');
+    expect(() => parseShortcut('Control+__proto__', false)).toThrow('Unknown key "__proto__"');
   });
 
   it('is case- and order-insensitive', () => {
