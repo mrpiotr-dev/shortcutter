@@ -1,5 +1,31 @@
 # @shortcutter/react
 
+## 0.6.0
+
+### Minor Changes
+
+- 83223d3: `listen()` takes `exact: false` for actions used while other keys are held, such as kicking or jumping while running: `listen('Space', jump, { exact: false })` fires with W, Shift or arrows held too, where the default, exact matching, sees `W+Space`. `down` runs when the last of its keys goes down, `press` on that key's repeats, `up` when one of its keys is released or every key is let go on blur. The adapters' hooks take the option too.
+- 8cb087b: New optional entry `shortcutter/storage` keeps a keymap's changes between visits. `persistKeymap(keymap, storage)` loads the saved overrides when the app starts, saves after every change and follows changes made in another tab. Storages for `localStorage` (synchronous, so saved shortcuts apply before the first key press), IndexedDB and your own server (`fromURL`: GET loads, PUT saves) are included, and any object with `load()` and `save()` works. Saved shortcuts that `remap()` rejects are skipped and reported to `onError`; a change that could not be saved is saved with the next one, or at `flush()`; a change the user makes before a slow storage has loaded is kept on top of the saved ones. 1.14 kB gzipped with localStorage, 1.72 kB with every storage, and nothing for apps that do not import it.
+
+### Patch Changes
+
+- 6995795: Fix: holding a key stays reliable. Both cases showed with hold-to-pan on Space, `listen('Space', pan, { phases: ['down', 'up'], preventDefault: true })`:
+
+  - `preventDefault` now covers key repeat. Once a combination's `down` ran a handler with `preventDefault`, its repeats are blocked too, also without a `press` handler. They used to reach the browser, so a held Space scrolled the page while panning.
+  - A combination another key interrupted comes back when that key is released. Holding Space, pressing Shift and releasing it again now fires `down` for Space a second time (and `up` once when Space is released), so panning resumes and Space stays blocked. Before, Space was still held but ran nothing, and its repeats scrolled the page. Only an interrupted combination comes back: lifting Control before K after Control+K starts nothing, and keys left that are all modifiers (⌘ after ⌘K) do not fire again.
+
+- 175c61c: `listen()`, `unlisten()`, `isPressed()` and `resolve()` throw for key names that could never fire: keys written as characters (`'?'`, `'Shift+/'`, `'$mod+K'`) and other libraries' names (`mod`, `plus`, `super`, `win`). These shortcuts used to register without an error in plain JavaScript and never match; TypeScript already rejected them. The error names the key and suggests the right kind of name: `Unknown key "?" in "?": use names like Slash or ControlOrMeta.`
+
+  The core is now 3.32 kB gzipped (2.82 kB in 0.5.0), with everything in this release. Also: the `<script>` builds drop the `Symbol.toStringTag` marker, event listeners share one helper, and two error messages are shorter (`Shortcut "K" is already registered for "down" in the "default" context.`, `Unknown phase "x": use down, press or up.`).
+
+- a10b7c2: Fix: a combination gets `press` and `up` only after its own `down`, and `up` only once. Holding F, pressing J, releasing J and then F used to fire `up` for F twice (when J joined, and again on release). When a lost keyup drops a modifier (for example Control released in another window), the combination that went down, such as `Control+K`, now gets its `up`, instead of a combination that never went down. `observe()` reports the same: every combination as `down`, `press`, `up`.
+- Updated dependencies [6995795]
+- Updated dependencies [83223d3]
+- Updated dependencies [8cb087b]
+- Updated dependencies [175c61c]
+- Updated dependencies [a10b7c2]
+  - shortcutter@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes
