@@ -11,7 +11,7 @@ pnpm --filter docs run preview  # serves dist/ with wrangler, like production
 ## URLs
 
 - Canonical host is `https://www.shortcutter.dev/` (`site` in `astro.config.mjs`).
-- Every URL ends with `/`: Astro `trailingSlash: 'always'`, and Cloudflare redirects `/docs` → `/docs/` (`html_handling: "force-trailing-slash"`).
+- Every URL ends with `/`: Astro `trailingSlash: 'always'`, and Cloudflare redirects `/docs` → `/docs/` (a redirect rule, see below, with `html_handling: "force-trailing-slash"` behind it).
 
 ## Telemetry
 
@@ -31,5 +31,9 @@ pnpm --filter docs run preview  # serves dist/ with wrangler, like production
 3. **shortcutter.dev → Rules → Redirect Rules → Create rule** ("Redirect from root to WWW" template):
    - When hostname equals `shortcutter.dev`
    - Dynamic redirect to `concat("https://www.shortcutter.dev", http.request.uri.path)`, status 301, preserve query string.
+4. A second redirect rule there, **"Add trailing slash"**, sends `/docs` to `/docs/` before the request reaches the site:
+   - Expression: `(http.host eq "www.shortcutter.dev" and not ends_with(http.request.uri.path, "/") and not http.request.uri.path contains "." and not starts_with(http.request.uri.path, "/cdn-cgi/"))`
+   - Dynamic redirect to `concat("https://www.shortcutter.dev", http.request.uri.path, "/")`, status 301, preserve query string.
+   - Keep the `/cdn-cgi/` part: Web Analytics sends its data to `/cdn-cgi/rum`, and a redirect loses it. To check, load a page and look for a 204 from `/cdn-cgi/rum` in the network panel.
 
 `wrangler.jsonc` holds no account ID or secrets; Workers Builds deploys with the connected account.
