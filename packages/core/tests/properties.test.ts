@@ -2,7 +2,7 @@
  * Property-based tests (fast-check): random shortcuts and random key sequences instead of
  * hand-picked examples. They also count as fuzzing for OpenSSF Scorecard.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { parseShortcut, parseShortcutKeys, wildcardMatcher } from '../src/keys';
 import { createShortcutter } from '../src/index';
@@ -67,8 +67,8 @@ const shortcutParts = fc
   .map(([modifiers, key]) => [...modifiers, key]);
 
 describe('properties: parsing', () => {
-  it('ignores the order and the case of the keys', () => {
-    fc.assert(
+  it('ignores the order and the case of the keys', async () => {
+    await fc.assert(
       fc.property(
         shortcutParts.chain((parts) =>
           fc.tuple(
@@ -88,8 +88,8 @@ describe('properties: parsing', () => {
     );
   });
 
-  it('lists modifiers before the other keys, without duplicates', () => {
-    fc.assert(
+  it('lists modifiers before the other keys, without duplicates', async () => {
+    await fc.assert(
       fc.property(shortcutParts, fc.boolean(), (parts, mac) => {
         const keys = parseShortcutKeys(parts.join('+'), mac);
         const firstOther = keys.findIndex((k) => !['control', 'meta', 'alt', 'shift'].includes(k));
@@ -104,8 +104,8 @@ describe('properties: parsing', () => {
     );
   });
 
-  it('either parses any string or throws a plain Error', () => {
-    fc.assert(
+  it('either parses any string or throws a plain Error', async () => {
+    await fc.assert(
       fc.property(fc.string(), fc.boolean(), (input, mac) => {
         try {
           expect(typeof parseShortcut(input, mac)).toBe('string');
@@ -119,11 +119,11 @@ describe('properties: parsing', () => {
 });
 
 describe('properties: wildcards', () => {
-  it('match exactly like the regex they replaced, where * is any run of characters', () => {
+  it('match exactly like the regex they replaced, where * is any run of characters', async () => {
     const name = fc.stringMatching(/^[ab]{1,12}$/);
     const pattern = fc.stringMatching(/^[ab*]{0,8}\*[ab*]{0,8}$/);
 
-    fc.assert(
+    await fc.assert(
       fc.property(pattern, name, (wildcard, key) => {
         const regex = new RegExp(`^${wildcard.split('*').join('.*')}$`);
 
@@ -151,8 +151,8 @@ const layouts = fc.constantFrom(QWERTY, QWERTZ, AZERTY, RUSSIAN, DVORAK);
 const matches = fc.constantFrom('code' as const, 'key' as const);
 
 describe('properties: key state', () => {
-  it('never lists a key twice, and releasing everything leaves nothing pressed', () => {
-    fc.assert(
+  it('never lists a key twice, and releasing everything leaves nothing pressed', async () => {
+    await fc.assert(
       fc.property(steps, layouts, matches, (sequence: Step[], layout, match) => {
         const target = new EventTarget();
         const sc = createShortcutter({ mac: false, match, target });
@@ -183,8 +183,8 @@ describe('properties: key state', () => {
     );
   });
 
-  it('reports press and up only for the combination that went down, and up once', () => {
-    fc.assert(
+  it('reports press and up only for the combination that went down, and up once', async () => {
+    await fc.assert(
       fc.property(steps, (sequence: Step[]) => {
         const target = new EventTarget();
         const sc = createShortcutter({ mac: false, target });
@@ -221,8 +221,8 @@ describe('properties: key state', () => {
     );
   });
 
-  it('calls a handler at most once per keydown, and never after destroy()', () => {
-    fc.assert(
+  it('calls a handler at most once per keydown, and never after destroy()', async () => {
+    await fc.assert(
       fc.property(steps, (sequence: Step[]) => {
         const target = new EventTarget();
         const sc = createShortcutter({ mac: false, target });
