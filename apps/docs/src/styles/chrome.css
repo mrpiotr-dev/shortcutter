@@ -3,6 +3,51 @@
  * search-and-commands dialog (⌘K), the help dialog and the Alt hint bar. Loaded by landing.css
  * and by the docs' Header override (src/components/overrides/Header.astro).
  */
+/*
+ * What shows until the web fonts load: Arial and Courier New, scaled to take the same space as Jost and
+ * JetBrains Mono, so nothing moves when the fonts swap. Bold is fitted to the headings: the home page headline fills
+ * its column, and a wider fallback would wrap it onto a third line.
+ */
+@font-face {
+  font-family: 'Jost Fallback';
+  font-weight: 100 500;
+  src: local('Arial'), local('Liberation Sans');
+  size-adjust: 95.37%;
+  ascent-override: 112.19%;
+  descent-override: 39.32%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Jost Fallback';
+  font-weight: 600 900;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold');
+  size-adjust: 92.5%;
+  ascent-override: 115.68%;
+  descent-override: 40.54%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono Fallback';
+  font-weight: 100 500;
+  src: local('Courier New'), local('Liberation Mono');
+  size-adjust: 100%;
+  ascent-override: 102%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono Fallback';
+  font-weight: 600 900;
+  src: local('Courier New Bold'), local('CourierNewPS-BoldMT'), local('Liberation Mono Bold');
+  size-adjust: 100%;
+  ascent-override: 102%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
+
 :root {
   --bg: #141414;
   --bg-2: #1e1e1e;
@@ -18,8 +63,8 @@
   --on-red: #000000;
   --border: 2px;
   --page: min(75rem, 100% - 2.5rem);
-  --font: 'Jost Variable', 'Jost', ui-sans-serif, system-ui, sans-serif;
-  --mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --font: 'Jost Variable', 'Jost', 'Jost Fallback', ui-sans-serif, system-ui, sans-serif;
+  --mono: 'JetBrains Mono Variable', 'JetBrains Mono Fallback', ui-monospace, monospace;
   color-scheme: dark;
 }
 
