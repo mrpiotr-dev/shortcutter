@@ -18,8 +18,8 @@
   --sc-yellow: #f2be1a;
   --sc-border: 2px;
 
-  --sl-font: 'Jost Variable', 'Jost', ui-sans-serif, system-ui, sans-serif;
-  --sl-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --sl-font: 'Jost Variable', 'Jost', 'Jost Fallback', ui-sans-serif, system-ui, sans-serif;
+  --sl-font-mono: 'JetBrains Mono Variable', 'JetBrains Mono Fallback', ui-monospace, monospace;
 }
 
 /* Ink: Starlight's default (dark) theme, the same system printed in reverse. */
