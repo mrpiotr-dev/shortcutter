@@ -2,6 +2,8 @@
 import '@fontsource-variable/jost';
 import '@fontsource-variable/jetbrains-mono';
 import '../styles/landing.css';
+import jost from '@fontsource-variable/jost/files/jost-latin-wght-normal.woff2?url';
+import jetbrainsMono from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
 import SiteDialogs from '../components/site/SiteDialogs.astro';
 import SiteHeader from '../components/site/SiteHeader.astro';
 import { GITHUB, NPM } from '../data/links';
@@ -90,6 +92,8 @@ const quality = [
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    {/* The two fonts every page uses, fetched with the CSS instead of after it. */}
+    {[jost, jetbrainsMono].map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

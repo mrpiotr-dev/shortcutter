@@ -796,11 +796,14 @@ main > section.band {
 .ctx-key .keycap {
   transition:
     background 0.15s linear,
-    opacity 0.15s linear;
+    color 0.15s linear;
 }
 
+/* Off, but still readable: a dashed, softer key instead of a faded one. */
 .ctx-key.is-off .keycap {
-  opacity: 0.35;
+  border-style: dashed;
+  border-color: var(--line-soft);
+  color: var(--fg-2);
 }
 
 .ctx-key.is-conflict .keycap {
