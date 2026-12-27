@@ -240,24 +240,21 @@ describe.runIf(chromium)('layouts and input methods (Chromium only)', () => {
     other.destroy();
   });
 
-  it('skips keys pressed while an input method composes text, and marks them for the rest', async () => {
-    const guarded = vi.fn();
-    const composing: boolean[] = [];
+  it('ignores the Enter that confirms composed text, and runs on the next one', async () => {
+    const send = vi.fn();
     const field = add<HTMLInputElement>('<input />');
 
-    create().listen('Enter', guarded);
-    // Without the guard the handler runs, and can tell this Enter from one that submits.
-    sc.listen('Enter', (event) => composing.push((event as KeyboardEvent).isComposing), {
-      context: 'chat',
-      ignoreInputs: false,
-    });
-    sc.contexts.activate('default', 'chat');
+    create().listen('Enter', send, { ignoreInputs: false });
     field.focus();
     await commands.insertComposition('に');
     await press('Enter');
-
     expect(field.value).toContain('に');
-    expect(guarded).not.toHaveBeenCalled();
-    expect(composing).toEqual([true]);
+    expect(send).not.toHaveBeenCalled();
+
+    field.value = '';
+    field.blur();
+    field.focus();
+    await press('Enter');
+    expect(send).toHaveBeenCalledOnce();
   });
 });

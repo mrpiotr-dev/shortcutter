@@ -63,7 +63,7 @@ tableKeys.listen('J', nextRow);
 
 ## Typing is safe by default
 
-Shortcuts do not fire while users type in `<input>`, `<textarea>`, `<select>` or a contenteditable element, or while an IME composes text. Keep this default (`ignoreInputs: true`) for character keys. Turn it off only for shortcuts that are meant to work in fields, such as `Escape` to close or `ControlOrMeta+Enter` to submit.
+Shortcuts do not fire while users type in `<input>`, `<textarea>`, `<select>` or a contenteditable element, or while an IME composes text. Keep this default (`ignoreInputs: true`) for character keys. Turn it off only for shortcuts that are meant to work in fields, such as `Escape` to close or `ControlOrMeta+Enter` to submit. Even then they skip the keys an IME uses to compose text, so the `Enter` that confirms a Japanese word does not send the message.
 
 ## Tell users which shortcuts exist
 

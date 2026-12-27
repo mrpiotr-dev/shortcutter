@@ -857,6 +857,32 @@ describe('createShortcutter', () => {
       expect(handler).toHaveBeenCalledTimes(1);
     });
 
+    it.each([
+      ['while composing', { isComposing: true }],
+      ['on the Enter that confirms the text in Safari', { keyCode: 229, key: 'Enter' }],
+    ])('ignores IME composition even with ignoreInputs: false, %s', (_name, init) => {
+      const input = document.createElement('input');
+      const { sc, kb, handler } = inDocument(input);
+
+      sc.listen('Enter', handler, { ignoreInputs: false });
+      kb.down('Enter', init, input);
+      kb.up('Enter', init, input);
+      expect(handler).not.toHaveBeenCalled();
+
+      kb.down('Enter', { key: 'Enter' }, input);
+      expect(handler).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not take a dead key for IME composition', () => {
+      const input = document.createElement('input');
+      const { sc, kb, handler } = inDocument(input);
+
+      sc.listen('Alt+E', handler, { ignoreInputs: false });
+      kb.down('AltLeft', {}, input);
+      kb.down('KeyE', { keyCode: 229, key: 'Dead' }, input);
+      expect(handler).toHaveBeenCalledTimes(1);
+    });
+
     it('ignores shortcuts during IME composition', () => {
       const { sc, kb, handler } = setup();
 
