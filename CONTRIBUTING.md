@@ -30,6 +30,8 @@ pnpm install          # also installs the pre-commit hook (vp staged)
 pnpm run dev          # playground on http://localhost:5173
 pnpm run check        # format, lint & type-check
 pnpm run test         # unit tests
+pnpm --filter shortcutter run test:browser   # real key presses in Chromium, Firefox and WebKit
+                                             # (once: pnpm --filter shortcutter exec playwright install chromium firefox webkit)
 pnpm run build        # library build (+ publint, attw) and playground build
 ```
 

@@ -35,3 +35,24 @@ jobs:
 
       - name: Test
         run: vp run -r test:coverage
+
+  # Real key presses, focus and typing in Chromium, Firefox and WebKit.
+  browsers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
+        with:
+          version-file: pnpm-workspace.yaml
+          node-version: lts
+          cache: true
+          run-install: true
+
+      - name: Install the browsers
+        run: vp exec playwright install --with-deps chromium firefox webkit
+        working-directory: packages/core
+
+      - name: Test in browsers
+        run: vp run test:browser
+        working-directory: packages/core
