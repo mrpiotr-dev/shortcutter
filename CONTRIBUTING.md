@@ -31,6 +31,7 @@ pnpm run dev          # playground on http://localhost:5173
 pnpm run check        # format, lint & type-check
 pnpm run test         # unit tests
 pnpm --filter shortcutter run test:browser   # real key presses in Chromium, Firefox and WebKit
+pnpm --filter adapter-tests run test:browser # React, Vue, Svelte and Solid: hydration and remounting
                                              # (once: pnpm --filter shortcutter exec playwright install chromium firefox webkit)
 pnpm run build        # library build (+ publint, attw) and playground build
 ```

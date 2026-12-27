@@ -1,0 +1,30 @@
+{
+  "name": "adapter-tests",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Hydration and remount tests of the framework adapters in real browsers.",
+  "type": "module",
+  "scripts": {
+    "test:browser": "vp test run"
+  },
+  "devDependencies": {
+    "@shortcutter/react": "workspace:*",
+    "@shortcutter/solid": "workspace:*",
+    "@shortcutter/svelte": "workspace:*",
+    "@shortcutter/vue": "workspace:*",
+    "@sveltejs/vite-plugin-svelte": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
+    "playwright": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "shortcutter": "workspace:*",
+    "solid-js": "catalog:",
+    "svelte": "catalog:",
+    "typescript": "catalog:",
+    "vite-plugin-solid": "catalog:",
+    "vite-plus": "catalog:",
+    "vue": "catalog:"
+  }
+}
