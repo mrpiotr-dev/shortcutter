@@ -4,6 +4,7 @@ import {
   detectMac,
   isModifier,
   isModifierHeld,
+  isComposing,
   isTyping,
   isWildcard,
   keyFromCode,
@@ -173,7 +174,11 @@ export function createShortcutter(options: ShortcutterOptions = {}): Shortcutter
     keys: string,
     event: KeyboardEvent | Event,
   ): boolean {
-    if (binding.ignoreInputs && event.type.startsWith('key') && isTyping(event as KeyboardEvent)) {
+    if (
+      event.type.startsWith('key') &&
+      isTyping(event as KeyboardEvent) &&
+      (binding.ignoreInputs || isComposing(event as KeyboardEvent))
+    ) {
       return false;
     }
     if (binding.preventDefault) event.preventDefault();

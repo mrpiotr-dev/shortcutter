@@ -131,6 +131,21 @@ describe('createSequences', () => {
     expect(last.defaultPrevented).toBe(true);
   });
 
+  it('does not count keys that compose IME text, even with ignoreInputs: false', () => {
+    const input = document.createElement('input');
+    document.body.append(input);
+    const sequences = createSequences(createShortcutter({ target: document, mac: false }));
+    const kb = keyboard(document);
+    const handler = vi.fn();
+
+    sequences.listen('G O', handler, { ignoreInputs: false });
+    kb.down('KeyG', { isComposing: true }, input);
+    kb.up('KeyG', { isComposing: true }, input);
+    kb.down('KeyO', {}, input);
+    kb.up('KeyO', {}, input);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
   it('lists sequences with platform keys and drops removed ones', () => {
     const target = new EventTarget();
     const sequences = createSequences(createShortcutter({ target, mac: true }));

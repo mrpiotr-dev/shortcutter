@@ -59,7 +59,7 @@ A shortcut is `+`-separated keys, case-insensitive, order free. Keys are named a
 
 ## Defaults that surprise
 
-- **Typing is safe:** shortcuts do not run while focus is in an input, textarea, select, contenteditable or during IME composition. Pass `ignoreInputs: false` to shortcuts that must work there (Escape in a search box, ⌘S in an editor, arrow keys in a combobox).
+- **Typing is safe:** shortcuts do not run while focus is in an input, textarea, select, contenteditable or during IME composition. Pass `ignoreInputs: false` to shortcuts that must work there (Escape in a search box, ⌘S in an editor, arrow keys in a combobox). Keys that compose IME text are skipped even then.
 - **The browser's action stays:** `preventDefault` is off. Set `{ preventDefault: true }` per shortcut or on the instance. A handler's return value is ignored; there is no `stopPropagation` option: call `event.stopPropagation()` in the handler.
 - **Holding fires once:** the default phase is `'down'`. Key repeat is the `'press'` phase (`phases: ['down', 'press']` for undo or arrow keys that should repeat). Release is `'up'`, which also fires when the window loses focus, the tab is hidden or the page is left, so nothing stays stuck.
 - **Exact combinations:** a shortcut fires when exactly its keys are held. With Shift held, `W` does not fire (`Shift+W` does). Holding F and pressing J fires neither `F` nor `J` again, and ends `F` with an `'up'`.

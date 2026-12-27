@@ -54,8 +54,9 @@ export type ShortcutterOptions = {
   /** Context that is active from the start and used when `listen()` gets none. Defaults to `'default'`. */
   defaultContext?: string;
   /**
-   * Skip handlers while typing in `<input>`, `<textarea>`, `<select>`, a contenteditable element,
-   * or during IME composition. Defaults to `true`. Can be overridden per shortcut.
+   * Skip handlers while typing in `<input>`, `<textarea>`, `<select>` or a contenteditable element.
+   * Defaults to `true`. Can be overridden per shortcut. Keys that compose IME text (Japanese, Chinese,
+   * Korean…) are always skipped, so the Enter that confirms a word never submits.
    */
   ignoreInputs?: boolean;
   /** Call `event.preventDefault()` when a handler runs. Defaults to `false`. Can be overridden per shortcut. */

@@ -177,15 +177,15 @@ This only matters when the shortcutter listens on an element and something above
 
 ### `createShortcutter(options?)`
 
-| Option           | Default     | Description                                                                                           |
-| ---------------- | ----------- | ----------------------------------------------------------------------------------------------------- |
-| `target`         | `window`    | Where keyboard events are listened to. Without one (e.g. on the server) nothing is attached.          |
-| `signal`         | none        | Aborting it is the same as calling `destroy()`.                                                       |
-| `defaultContext` | `'default'` | Context active from the start and used when `listen()` gets none.                                     |
-| `ignoreInputs`   | `true`      | Skip shortcuts while typing in inputs, textareas, selects, contenteditable or during IME composition. |
-| `preventDefault` | `false`     | Call `event.preventDefault()` when a handler runs.                                                    |
-| `mac`            | detected    | Treat the platform as macOS (`ControlOrMeta` = Meta).                                                 |
-| `match`          | `'code'`    | `'code'`: physical keys. `'key'`: letters match the printed letter (see Keyboard layouts).            |
+| Option           | Default     | Description                                                                                                      |
+| ---------------- | ----------- | ---------------------------------------------------------------------------------------------------------------- |
+| `target`         | `window`    | Where keyboard events are listened to. Without one (e.g. on the server) nothing is attached.                     |
+| `signal`         | none        | Aborting it is the same as calling `destroy()`.                                                                  |
+| `defaultContext` | `'default'` | Context active from the start and used when `listen()` gets none.                                                |
+| `ignoreInputs`   | `true`      | Skip shortcuts while typing in inputs, textareas, selects or contenteditable. IME composition is always skipped. |
+| `preventDefault` | `false`     | Call `event.preventDefault()` when a handler runs.                                                               |
+| `mac`            | detected    | Treat the platform as macOS (`ControlOrMeta` = Meta).                                                            |
+| `match`          | `'code'`    | `'code'`: physical keys. `'key'`: letters match the printed letter (see Keyboard layouts).                       |
 
 Returns:
 

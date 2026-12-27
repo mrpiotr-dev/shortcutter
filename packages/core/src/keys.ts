@@ -212,3 +212,13 @@ export function isTyping(event: KeyboardEvent): boolean {
     (target.isContentEditable === true || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName ?? ''))
   );
 }
+
+/**
+ * Whether a key event from {@link isTyping} belongs to unfinished IME text (Japanese, Chinese, Korean…),
+ * so the key goes to the input method and not to the app. Safari ends the composition before the
+ * keydown that confirms it, which leaves only `keyCode` 229. Dead keys (Option+E on a Mac) have it too,
+ * but are not IME text.
+ */
+export function isComposing(event: KeyboardEvent): boolean {
+  return event.isComposing || (event.keyCode === 229 && event.key !== 'Dead');
+}

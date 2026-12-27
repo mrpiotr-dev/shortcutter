@@ -5,7 +5,14 @@
  * @packageDocumentation
  * @module shortcutter/sequences
  */
-import { combination, isModifier, isTyping, isWildcard, wildcardMatcher } from './keys';
+import {
+  combination,
+  isComposing,
+  isModifier,
+  isTyping,
+  isWildcard,
+  wildcardMatcher,
+} from './keys';
 import type { SequenceString } from './shortcut-types';
 import type { Shortcutter } from './types';
 
@@ -24,7 +31,10 @@ export type SequenceOptions = {
   description?: string;
   /** Context to register in. Defaults to `'default'`. */
   context?: string;
-  /** Skip while typing in form fields or contenteditable. Defaults to `true`. */
+  /**
+   * Skip while typing in form fields or contenteditable. Defaults to `true`. Keys that compose IME text
+   * are always skipped.
+   */
   ignoreInputs?: boolean;
   /** Call `preventDefault()` on the keydown that completes the sequence. Defaults to `false`. */
   preventDefault?: boolean;
@@ -114,13 +124,17 @@ export function createSequences(
 
     if (longest === 0) return;
 
+    const typing = isTyping(event as KeyboardEvent);
+
+    // Keys that compose IME text are not steps, also with `ignoreInputs: false`.
+    if (typing && isComposing(event as KeyboardEvent)) return;
+
     const now = Date.now();
 
     if (history.length > 0 && now - history[history.length - 1]!.time > timeout) history = [];
     history.push({ held, time: now });
     if (history.length > longest) history = history.slice(-longest);
 
-    const typing = isTyping(event as KeyboardEvent);
     let matched = false;
 
     for (const registration of registrations) {
