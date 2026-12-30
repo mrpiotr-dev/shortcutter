@@ -7,16 +7,16 @@ catalogMode: prefer
 catalog:
   '@changesets/cli': ^3.2.0
   astro: ^7.5.2
-  '@vitest/coverage-v8': 5.1.0
-  '@vitest/browser-playwright': 5.1.0
+  '@vitest/coverage-v8': 5.1.2
+  '@vitest/browser-playwright': 5.1.2
   playwright: 1.65.1
   publint: ^0.3.25
   '@arethetypeswrong/core': ^0.18.5
   happy-dom: ^21.0.4
   fast-check: ~5.0.1
   typescript: ^7.0.2
-  vite: npm:@voidzero-dev/vite-plus-core@1.6.0
-  vite-plus: 1.6.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
+  vite-plus: 1.12.0
   '@astrojs/react': ^7.1.10
   '@astrojs/solid-js': ^7.1.6
   '@astrojs/starlight': ^0.43.3
@@ -42,7 +42,7 @@ catalog:
   wrangler: ^4.175.0
 overrides:
   vite@*: 'catalog:'
-  minimatch@>=7.0.0 <11.0.10: ^11.0.10
+  minimatch@>=7.0.0 <11.0.25: ^11.0.25
   ws@>=8.0.0 <8.23.0: ^8.23.0
   css-what@>=2.0.0 <8.1.0: ^8.1.0
   domutils@>=1.0.0 <4.1.0: ^4.1.0
@@ -54,17 +54,6 @@ peerDependencyRules:
     vite: '*'
     # starlight-changelogs uses @ascorbic/loader-utils, which declares astro 4/5 only but works with 7.
     '@ascorbic/loader-utils>astro': '*'
-minimumReleaseAgeExclude:
-  - '@voidzero-dev/vite-plus-core@1.6.0'
-  - '@voidzero-dev/vite-plus-darwin-arm64@1.6.0'
-  - '@voidzero-dev/vite-plus-darwin-x64@1.6.0'
-  - '@voidzero-dev/vite-plus-linux-arm64-gnu@1.6.0'
-  - '@voidzero-dev/vite-plus-linux-arm64-musl@1.6.0'
-  - '@voidzero-dev/vite-plus-linux-x64-gnu@1.6.0'
-  - '@voidzero-dev/vite-plus-linux-x64-musl@1.6.0'
-  - '@voidzero-dev/vite-plus-win32-arm64-msvc@1.6.0'
-  - '@voidzero-dev/vite-plus-win32-x64-msvc@1.6.0'
-  - vite-plus@1.6.0
 
 # Install scripts allowed to run (wrangler needs these for local preview).
 allowBuilds:
