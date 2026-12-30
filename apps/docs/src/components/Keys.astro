@@ -16,10 +16,8 @@ const { keys, size = 'cap' } = Astro.props;
 const className = size === 'chip' ? 'kbd-chip' : 'keycap';
 ---
 
-{
-  keys.map((key) => {
-    const svg = keyIconSvg(key);
+{keys.map((key) => {
+  const svg = keyIconSvg(key);
 
-    return svg ? <kbd class={className} set:html={svg} /> : <kbd class={className}>{key}</kbd>;
-  })
-}
+  return svg ? <kbd class={className} set:html={svg} /> : <kbd class={className}>{key}</kbd>;
+})}

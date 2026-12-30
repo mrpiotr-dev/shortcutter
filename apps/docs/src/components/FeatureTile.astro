@@ -17,15 +17,18 @@ const extra = optional(f);
 ---
 
 <a class="tile" href={`/features/${f.slug}/`}>
-  <svg class={`shape tone-${f.tone}`} viewBox="0 0 36 36" aria-hidden="true" set:html={SHAPES[f.shape]} />
-  {
-    extra && (
-      <span class="optional-tag" title={`Optional: import ${extra.entry}`}>
-        +{extra.size}
-        <span class="visually-hidden"> gzipped, an optional entry: {extra.entry}</span>
-      </span>
-    )
-  }
+  <svg
+    class={`shape tone-${f.tone}`}
+    viewBox="0 0 36 36"
+    aria-hidden="true"
+    set:html={SHAPES[f.shape]}
+  />
+  {extra && (
+    <span class="optional-tag" title={`Optional: import ${extra.entry}`}>
+      +{extra.size}
+      <span class="visually-hidden"> gzipped, an optional entry: {extra.entry}</span>
+    </span>
+  )}
   <strong>{f.name}</strong>
   <span set:html={withKeyIcons(f.line.replace('{size}', size))} />
 </a>

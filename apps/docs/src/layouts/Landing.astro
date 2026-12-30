@@ -66,9 +66,16 @@ const quality = [
     label: 'coverage',
     value: coverage ? formatPercent(coverage.percent) : 'n/a',
     href: `${GITHUB}/actions/workflows/ci.yml`,
-    title: coverage ? `Line coverage: ${coverage.covered} of ${coverage.total} lines` : 'Line coverage',
+    title: coverage
+      ? `Line coverage: ${coverage.covered} of ${coverage.total} lines`
+      : 'Line coverage',
   },
-  { label: 'provenance', value: 'signed', href: NPM, title: 'Published from CI with npm provenance' },
+  {
+    label: 'provenance',
+    value: 'signed',
+    href: NPM,
+    title: 'Published from CI with npm provenance',
+  },
   {
     label: 'OpenSSF',
     value: 'Scorecard',
@@ -93,7 +100,9 @@ const quality = [
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     {/* The two fonts every page uses, fetched with the CSS instead of after it. */}
-    {[jost, jetbrainsMono].map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
+    {[jost, jetbrainsMono].map((href) => (
+      <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />
+    ))}
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -104,10 +113,15 @@ const quality = [
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content="en" />
     <meta property="og:site_name" content="shortcutter" />
-    {SOCIAL_IMAGE.map((attrs) => <meta {...attrs} />)}
+    {SOCIAL_IMAGE.map((attrs) => (
+      <meta {...attrs} />
+    ))}
     <meta name="twitter:card" content="summary_large_image" />
     <!-- The title site search shows for this page; its <main> is indexed (data-pagefind-body). -->
-    <meta data-pagefind-meta="title[content]" content={Astro.url.pathname === '/' ? 'Home' : title.replace(/: shortcutter$/, '')} />
+    <meta
+      data-pagefind-meta="title[content]"
+      content={Astro.url.pathname === '/' ? 'Home' : title.replace(/: shortcutter$/, '')}
+    />
     <!-- Same storage key as Starlight, so the theme follows you between the landing page and the docs. -->
     <script is:inline>
       (() => {
@@ -116,7 +130,8 @@ const quality = [
           stored = localStorage.getItem('starlight-theme') ?? '';
         } catch {}
         const system = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-        document.documentElement.dataset.theme = stored === 'light' || stored === 'dark' ? stored : system;
+        document.documentElement.dataset.theme =
+          stored === 'light' || stored === 'dark' ? stored : system;
       })();
     </script>
   </head>
@@ -126,38 +141,39 @@ const quality = [
     <SiteDialogs />
     <footer class="site-footer">
       <div class="footer-cols">
-        {
-          columns.map((column) => (
-            <nav aria-label={column.title}>
-              <p class="eyebrow">{column.title}</p>
-              <ul>
-                {column.links.map((link) => (
-                  <li>
-                    <a href={link.href} rel={link.href.startsWith('http') ? 'external noopener' : undefined}>
-                      {link.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          ))
-        }
+        {columns.map((column) => (
+          <nav aria-label={column.title}>
+            <p class="eyebrow">{column.title}</p>
+            <ul>
+              {column.links.map((link) => (
+                <li>
+                  <a
+                    href={link.href}
+                    rel={link.href.startsWith('http') ? 'external noopener' : undefined}
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
       </div>
       <ul class="quality" aria-label="Quality">
-        {
-          quality.map((q) => (
-            <li>
-              <a href={q.href} rel="external noopener" title={q.title}>
-                <span class="eyebrow">{q.label}</span>
-                <strong>{q.value}</strong>
-              </a>
-            </li>
-          ))
-        }
+        {quality.map((q) => (
+          <li>
+            <a href={q.href} rel="external noopener" title={q.title}>
+              <span class="eyebrow">{q.label}</span>
+              <strong>{q.value}</strong>
+            </a>
+          </li>
+        ))}
       </ul>
       <p class="legal">
         MIT License · © 2021-present SLAVICTECH PIOTR LASZCZKOWSKI · Made by{' '}
-        <a href="https://www.mrpiotr.dev/" rel="external noopener" target="_blank">mrpiotr.dev</a>
+        <a href="https://www.mrpiotr.dev/" rel="external noopener" target="_blank">
+          mrpiotr.dev
+        </a>
       </p>
     </footer>
   </body>

@@ -6,7 +6,7 @@ import { TOOLS } from '../../scripts/examples/board';
 const parts: Part[] = [
   {
     title: 'Tools on the letters people see',
-    text: 'Designers reach for V and R by the letter printed on the key. match: \'key\' follows the printed letter, so V selects on AZERTY too, while ⌘Z stays undo everywhere.',
+    text: "Designers reach for V and R by the letter printed on the key. match: 'key' follows the printed letter, so V selects on AZERTY too, while ⌘Z stays undo everywhere.",
     code: `const keys = createShortcutter({
   target: editor,
   match: 'key', // the printed letter
@@ -79,33 +79,49 @@ keys.listen('Enter', finishText, {
 >
   <Fragment slot="bar">
     <div class="board-tools" role="toolbar" aria-label="Tools">
-      {
-        TOOLS.map(({ tool, key, name }) => (
-          <button type="button" class="board-tool" data-tool={tool} title={`${name} (${key})`} aria-pressed="false">
-            <span class={`board-icon is-${tool}`} aria-hidden="true" />
-            <span class="board-hint" data-hint={key}>{key}</span>
-            <span class="visually-hidden">{name}</span>
-          </button>
-        ))
-      }
+      {TOOLS.map(({ tool, key, name }) => (
+        <button
+          type="button"
+          class="board-tool"
+          data-tool={tool}
+          title={`${name} (${key})`}
+          aria-pressed="false"
+        >
+          <span class={`board-icon is-${tool}`} aria-hidden="true" />
+          <span class="board-hint" data-hint={key}>
+            {key}
+          </span>
+          <span class="visually-hidden">{name}</span>
+        </button>
+      ))}
     </div>
     <div class="board-fills" role="toolbar" aria-label="Fill">
-      {
-        ['red', 'cobalt', 'yellow', 'ink'].map((fill, i) => (
-          <button type="button" class={`board-fill is-${fill}`} data-fill={i} title={`${fill} (${i + 1})`} aria-pressed="false">
-            <span class="board-hint">{i + 1}</span>
-            <span class="visually-hidden">{fill}</span>
-          </button>
-        ))
-      }
+      {['red', 'cobalt', 'yellow', 'ink'].map((fill, i) => (
+        <button
+          type="button"
+          class={`board-fill is-${fill}`}
+          data-fill={i}
+          title={`${fill} (${i + 1})`}
+          aria-pressed="false"
+        >
+          <span class="board-hint">{i + 1}</span>
+          <span class="visually-hidden">{fill}</span>
+        </button>
+      ))}
     </div>
     <div class="board-history">
       <button type="button" class="board-tool" data-undo title="Undo">
-        <span aria-hidden="true">↶</span><span class="board-hint" data-hint-shortcut="ControlOrMeta+Z">⌘Z</span>
+        <span aria-hidden="true">↶</span>
+        <span class="board-hint" data-hint-shortcut="ControlOrMeta+Z">
+          ⌘Z
+        </span>
         <span class="visually-hidden">Undo</span>
       </button>
       <button type="button" class="board-tool" data-redo title="Redo">
-        <span aria-hidden="true">↷</span><span class="board-hint" data-hint-shortcut="ControlOrMeta+Shift+Z">⇧⌘Z</span>
+        <span aria-hidden="true">↷</span>
+        <span class="board-hint" data-hint-shortcut="ControlOrMeta+Shift+Z">
+          ⇧⌘Z
+        </span>
         <span class="visually-hidden">Redo</span>
       </button>
     </div>

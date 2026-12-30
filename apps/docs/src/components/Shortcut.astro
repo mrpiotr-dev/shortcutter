@@ -15,4 +15,6 @@ interface Props {
 const { shortcut, size = 'cap' } = Astro.props;
 ---
 
-<span class="keys" data-shortcut={shortcut} data-size={size}><Keys keys={formatKeys(shortcut, { mac: false })} size={size} /></span>
+<span class="keys" data-shortcut={shortcut} data-size={size}>
+  <Keys keys={formatKeys(shortcut, { mac: false })} size={size} />
+</span>
