@@ -16,7 +16,7 @@ catalog:
   fast-check: ~5.0.1
   typescript: ^7.0.2
   vite: npm:@voidzero-dev/vite-plus-core@1.6.0
-  vite-plus: 1.6.0
+  vite-plus: 1.12.0
   '@astrojs/react': ^7.1.10
   '@astrojs/solid-js': ^7.1.6
   '@astrojs/starlight': ^0.43.3
