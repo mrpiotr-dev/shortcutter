@@ -20,30 +20,28 @@ const rows = [...LIBRARIES, SHORTCUTTER].sort((a, b) => a.gzip - b.gzip);
     </tr>
   </thead>
   <tbody>
-    {
-      rows.map((l) =>
-        l === SHORTCUTTER ? (
-          <tr>
-            <td>
-              <strong>shortcutter</strong> (core)
-            </td>
-            <td>{l.version}</td>
-            <td>
-              <strong>{size(l.gzip)}</strong>
-            </td>
-            <td set:html={code(l.matches)} />
-          </tr>
-        ) : (
-          <tr>
-            <td>
-              <a href={`/docs/migrate/${l.slug}/`}>{l.name}</a>
-            </td>
-            <td>{l.version}</td>
-            <td>{size(l.gzip)}</td>
-            <td set:html={code(l.matches)} />
-          </tr>
-        ),
-      )
-    }
+    {rows.map((l) =>
+      l === SHORTCUTTER ? (
+        <tr>
+          <td>
+            <strong>shortcutter</strong> (core)
+          </td>
+          <td>{l.version}</td>
+          <td>
+            <strong>{size(l.gzip)}</strong>
+          </td>
+          <td set:html={code(l.matches)} />
+        </tr>
+      ) : (
+        <tr>
+          <td>
+            <a href={`/docs/migrate/${l.slug}/`}>{l.name}</a>
+          </td>
+          <td>{l.version}</td>
+          <td>{size(l.gzip)}</td>
+          <td set:html={code(l.matches)} />
+        </tr>
+      ),
+    )}
   </tbody>
 </table>

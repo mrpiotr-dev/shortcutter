@@ -36,20 +36,21 @@ const commands = lines.map((line) => {
   const match = /^pnpm (add|remove) (.+)$/.exec(line);
 
   if (!match) {
-    throw new Error(`<Install> takes "pnpm add …" and "pnpm remove …" lines, got "${line}" on ${Astro.url.pathname}`);
+    throw new Error(
+      `<Install> takes "pnpm add …" and "pnpm remove …" lines, got "${line}" on ${Astro.url.pathname}`,
+    );
   }
   return { verb: match[1] as 'add' | 'remove', packages: match[2]! };
 });
 
-if (commands.length === 0) throw new Error(`<Install> without a pnpm code block on ${Astro.url.pathname}`);
+if (commands.length === 0)
+  throw new Error(`<Install> without a pnpm code block on ${Astro.url.pathname}`);
 ---
 
 <Tabs syncKey="pkg">
-  {
-    PACKAGE_MANAGERS.map((pm) => (
-      <TabItem label={pm.id}>
-        <Code lang="sh" code={commands.map((c) => `${pm[c.verb]} ${c.packages}`).join('\n')} />
-      </TabItem>
-    ))
-  }
+  {PACKAGE_MANAGERS.map((pm) => (
+    <TabItem label={pm.id}>
+      <Code lang="sh" code={commands.map((c) => `${pm[c.verb]} ${c.packages}`).join('\n')} />
+    </TabItem>
+  ))}
 </Tabs>

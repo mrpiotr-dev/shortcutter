@@ -79,9 +79,15 @@ keys.subscribe((pressed) => {
   uses={['pressed-keys', 'keyboard-layouts', 'contexts', 'no-stuck-keys']}
 >
   <Fragment slot="bar">
-    <span class="ex-stat">Floor <strong data-floor>0</strong></span>
-    <span class="ex-status" data-status>Demo</span>
-    <span class="ex-stat is-score"><strong data-score>0</strong> Score</span>
+    <span class="ex-stat">
+      Floor <strong data-floor>0</strong>
+    </span>
+    <span class="ex-status" data-status>
+      Demo
+    </span>
+    <span class="ex-stat is-score">
+      <strong data-score>0</strong> Score
+    </span>
   </Fragment>
   <canvas data-canvas></canvas>
   <Fragment slot="actions">

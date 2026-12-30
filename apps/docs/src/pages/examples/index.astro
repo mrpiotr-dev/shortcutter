@@ -13,34 +13,37 @@ import '../../styles/feature.css';
 >
   <main class="feature" data-pagefind-body>
     <section class="sec feature-title" aria-labelledby="examples-page-title">
-      <svg class="shape feature-icon tone-yellow" viewBox="0 0 36 36" aria-hidden="true" set:html={SHAPES.bar} />
+      <svg
+        class="shape feature-icon tone-yellow"
+        viewBox="0 0 36 36"
+        aria-hidden="true"
+        set:html={SHAPES.bar}
+      />
       <div>
         <p class="eyebrow">Examples</p>
         <h1 id="examples-page-title">Four apps, run by the keyboard</h1>
         <p class="lead">
-          Each one plays on its page: watch the autopilot, then open it and take over. Under each app, the
-          code that does it, and the features it uses.
+          Each one plays on its page: watch the autopilot, then open it and take over. Under each
+          app, the code that does it, and the features it uses.
         </p>
       </div>
     </section>
 
     <section class="sec" aria-label="The examples">
       <div class="grid4 examples">
-        {
-          EXAMPLES.map((e) => (
-            <a class="example example-page" href={e.href}>
-              <span class={`example-art tone-${e.tone}`}>
-                {e.keys.map((shortcut) => (
-                  <Shortcut shortcut={shortcut} />
-                ))}
-              </span>
-              <span class="eyebrow">{e.name}</span>
-              <strong>{e.app}</strong>
-              <span>{e.lead}</span>
-              <span class="example-open">Open {e.app} →</span>
-            </a>
-          ))
-        }
+        {EXAMPLES.map((e) => (
+          <a class="example example-page" href={e.href}>
+            <span class={`example-art tone-${e.tone}`}>
+              {e.keys.map((shortcut) => (
+                <Shortcut shortcut={shortcut} />
+              ))}
+            </span>
+            <span class="eyebrow">{e.name}</span>
+            <strong>{e.app}</strong>
+            <span>{e.lead}</span>
+            <span class="example-open">Open {e.app} →</span>
+          </a>
+        ))}
       </div>
     </section>
 

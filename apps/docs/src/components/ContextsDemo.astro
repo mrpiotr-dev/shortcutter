@@ -17,22 +17,23 @@ const contexts = [
 <div class="ctx-grid" data-ctx-demo>
   <fieldset class="ctx-list">
     <legend class="visually-hidden">Active contexts, in the order their handlers run</legend>
-    {
-      contexts.map((c) => (
-        <label class="ctx">
-          <input type="checkbox" checked={c.on} data-ctx={c.name} />
-          <strong>{c.name}</strong>
-          <span class="ctx-keys">
-            {c.keys.map((shortcut) => (
-              <span class="ctx-key" data-ctx-key={`${c.name}:${shortcut}`}>
-                <Shortcut shortcut={shortcut} />
-              </span>
-            ))}
-          </span>
-        </label>
-      ))
-    }
-    <p class="ctx-hint">Top to bottom is the activation order. A key in two active contexts runs in both, top first: the keymap reports it as a conflict.</p>
+    {contexts.map((c) => (
+      <label class="ctx">
+        <input type="checkbox" checked={c.on} data-ctx={c.name} />
+        <strong>{c.name}</strong>
+        <span class="ctx-keys">
+          {c.keys.map((shortcut) => (
+            <span class="ctx-key" data-ctx-key={`${c.name}:${shortcut}`}>
+              <Shortcut shortcut={shortcut} />
+            </span>
+          ))}
+        </span>
+      </label>
+    ))}
+    <p class="ctx-hint">
+      Top to bottom is the activation order. A key in two active contexts runs in both, top first:
+      the keymap reports it as a conflict.
+    </p>
   </fieldset>
   <div class="ctx-side">
     <pre class="ctx-code"><code data-ctx-code></code></pre>

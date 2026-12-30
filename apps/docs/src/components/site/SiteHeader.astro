@@ -9,7 +9,11 @@ const nav = [
   { label: 'Features', href: '/features/', current: path.startsWith('/features/') },
   { label: 'Examples', href: '/examples/', current: path.startsWith('/examples/') },
   { label: 'Migrate', href: '/docs/migrate/', current: path.startsWith('/docs/migrate/') },
-  { label: 'Docs', href: '/docs/', current: path.startsWith('/docs/') && !path.startsWith('/docs/migrate/') },
+  {
+    label: 'Docs',
+    href: '/docs/',
+    current: path.startsWith('/docs/') && !path.startsWith('/docs/migrate/'),
+  },
 ];
 ---
 
@@ -19,18 +23,37 @@ const nav = [
       <span class="brand-logo" set:html={logo} />
       <span>shortcutter</span>
     </a>
-    <a class="version" href={CHANGELOG_URL} aria-label={`Version ${VERSION}, see the changelog`}>v{VERSION}</a>
+    <a class="version" href={CHANGELOG_URL} aria-label={`Version ${VERSION}, see the changelog`}>
+      v{VERSION}
+    </a>
   </div>
   <nav class="site-nav" aria-label="Main">
-    {nav.map((item) => <a href={item.href} aria-current={item.current ? 'page' : undefined}>{item.label}</a>)}
+    {nav.map((item) => (
+      <a href={item.href} aria-current={item.current ? 'page' : undefined}>
+        {item.label}
+      </a>
+    ))}
   </nav>
   <div class="header-actions">
     <button type="button" class="hl hl-search" data-open-palette>
-      Search <kbd class="kbd-chip" data-chip-shortcut="ControlOrMeta+K">Ctrl K</kbd>
+      Search{' '}
+      <kbd class="kbd-chip" data-chip-shortcut="ControlOrMeta+K">
+        Ctrl K
+      </kbd>
     </button>
-    <a class="hl" href={GITHUB} rel="external noopener" target="_blank">GitHub</a>
-    <a class="hl" href={NPM} rel="external noopener" target="_blank">npm</a>
-    <button type="button" class="hl hl-square" data-theme-toggle aria-label="Toggle colour theme" title="Toggle colour theme (T)">
+    <a class="hl" href={GITHUB} rel="external noopener" target="_blank">
+      GitHub
+    </a>
+    <a class="hl" href={NPM} rel="external noopener" target="_blank">
+      npm
+    </a>
+    <button
+      type="button"
+      class="hl hl-square"
+      data-theme-toggle
+      aria-label="Toggle colour theme"
+      title="Toggle colour theme (T)"
+    >
       <span aria-hidden="true">◐</span>
     </button>
   </div>

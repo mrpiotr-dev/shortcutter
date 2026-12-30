@@ -17,9 +17,14 @@ const gained = features.filter((f) => !from.features[f]);
 const size = (kB: number) => `${kB.toFixed(2)} kB`;
 ---
 
-<section class="migrate-summary not-content" aria-label={`${from.name} and shortcutter at a glance`}>
+<section
+  class="migrate-summary not-content"
+  aria-label={`${from.name} and shortcutter at a glance`}
+>
   <div class="cell">
-    <span class="label">{from.name} {from.version}</span>
+    <span class="label">
+      {from.name} {from.version}
+    </span>
     <strong class="size">{size(from.gzip)}</strong>
   </div>
   <div class="cell">
@@ -28,39 +33,39 @@ const size = (kB: number) => `${kB.toFixed(2)} kB`;
   </div>
   <div class="cell">
     <span class="label">Carries over</span>
-    {
-      kept.length ? (
-        <ul>
-          {kept.map((f) => (
-            <li>
-              {FEATURES[f].label}
-              {typeof from.features[f] === 'string' && <span class="note"> ({from.features[f]})</span>}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>Plain shortcuts</p>
-      )
-    }
+    {kept.length ? (
+      <ul>
+        {kept.map((f) => (
+          <li>
+            {FEATURES[f].label}
+            {typeof from.features[f] === 'string' && (
+              <span class="note"> ({from.features[f]})</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p>Plain shortcuts</p>
+    )}
   </div>
   <div class="cell">
     <span class="label">New with shortcutter</span>
-    {
-      gained.length ? (
-        <ul>
-          {gained.map((f) => (
-            <li>{FEATURES[f].gain}</li>
-          ))}
-        </ul>
-      ) : (
-        <p>Every feature in the list carries over: see the differences below.</p>
-      )
-    }
+    {gained.length ? (
+      <ul>
+        {gained.map((f) => (
+          <li>{FEATURES[f].gain}</li>
+        ))}
+      </ul>
+    ) : (
+      <p>Every feature in the list carries over: see the differences below.</p>
+    )}
   </div>
   <p class="foot">
     Sizes: all exports, minified and gzipped, measured with the scripts in{' '}
-    <a href="https://github.com/mrpiotr-dev/shortcutter/tree/main/scripts/compare">scripts/compare</a>.
-    shortcutter's sequences, labels, recorder and keymap are optional entries on top of the core.
+    <a href="https://github.com/mrpiotr-dev/shortcutter/tree/main/scripts/compare">
+      scripts/compare
+    </a>
+    . shortcutter's sequences, labels, recorder and keymap are optional entries on top of the core.
   </p>
 </section>
 

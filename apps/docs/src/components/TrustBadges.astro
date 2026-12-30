@@ -16,9 +16,21 @@ const repo = 'https://github.com/mrpiotr-dev/shortcutter';
 const badges: { label: string; value: string; href: string; title: string }[] = [
   { label: 'npm', value: `v${VERSION}`, href: npm, title: 'Latest release on npm' },
   ...(size
-    ? [{ label: 'size', value: size, href: '/docs/migrate/', title: 'Core, minified and gzipped, next to other libraries' }]
+    ? [
+        {
+          label: 'size',
+          value: size,
+          href: '/docs/migrate/',
+          title: 'Core, minified and gzipped, next to other libraries',
+        },
+      ]
     : []),
-  { label: 'dependencies', value: '0', href: `${npm}?activeTab=dependencies`, title: 'No runtime dependencies' },
+  {
+    label: 'dependencies',
+    value: '0',
+    href: `${npm}?activeTab=dependencies`,
+    title: 'No runtime dependencies',
+  },
   ...(coverage
     ? [
         {
@@ -29,7 +41,12 @@ const badges: { label: string; value: string; href: string; title: string }[] = 
         },
       ]
     : []),
-  { label: 'provenance', value: 'signed', href: npm, title: 'Published from CI with npm provenance' },
+  {
+    label: 'provenance',
+    value: 'signed',
+    href: npm,
+    title: 'Published from CI with npm provenance',
+  },
   {
     label: 'OpenSSF',
     value: 'Scorecard',
@@ -47,16 +64,18 @@ const badges: { label: string; value: string; href: string; title: string }[] = 
 ---
 
 <ul class="trust-badges" aria-label="Project facts">
-  {
-    badges.map((b) => (
-      <li>
-        <a href={b.href} title={b.title} rel={b.href.startsWith('/') ? undefined : 'external noopener'}>
-          <span class="trust-label">{b.label}</span>
-          <span class="trust-value">{b.value}</span>
-        </a>
-      </li>
-    ))
-  }
+  {badges.map((b) => (
+    <li>
+      <a
+        href={b.href}
+        title={b.title}
+        rel={b.href.startsWith('/') ? undefined : 'external noopener'}
+      >
+        <span class="trust-label">{b.label}</span>
+        <span class="trust-value">{b.value}</span>
+      </a>
+    </li>
+  ))}
 </ul>
 
 <style>

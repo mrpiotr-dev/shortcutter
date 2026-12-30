@@ -25,8 +25,6 @@ const facts = [
   { label: 'Dependencies', value: '0', href: `${NPM}?activeTab=dependencies`, external: true },
   { label: 'License', value: 'MIT', href: `${GITHUB}/blob/main/LICENSE`, external: true },
 ];
-
-
 ---
 
 <Landing
@@ -36,84 +34,110 @@ const facts = [
   <main data-pagefind-body>
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <h1 id="hero-title">Keyboard shortcuts, <span class="accent">in context</span>.</h1>
+        <h1 id="hero-title">
+          Keyboard shortcuts, <span class="accent">in context</span>.
+        </h1>
         <p class="lead">
-          A tiny, dependency-free library for shortcuts in the browser. Group them into <strong>contexts</strong>,
-          react to every <strong>phase</strong> of a key press, and use them from any framework.
+          A tiny, dependency-free library for shortcuts in the browser. Group them into{' '}
+          <strong>contexts</strong>, react to every <strong>phase</strong> of a key press, and use
+          them from any framework.
         </p>
 
         <div class="install" data-install>
           <div class="install-tabs" role="tablist" aria-label="Install with">
-            {
-              INSTALL.map((tab, i) => (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={i === 0 ? 'true' : 'false'}
-                  tabindex={i === 0 ? 0 : -1}
-                  data-install-tab={tab.id}
-                  data-command={tab.command}
-                >
-                  {tab.label}
-                </button>
-              ))
-            }
+            {INSTALL.map((tab, i) => (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={i === 0 ? 'true' : 'false'}
+                tabindex={i === 0 ? 0 : -1}
+                data-install-tab={tab.id}
+                data-command={tab.command}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
           <div class="install-row" role="tabpanel" aria-live="polite">
             <code data-install-command>{INSTALL[0].command}</code>
             <button type="button" class="install-copy" data-copy>
               <span data-copy-label>Copy</span>
-              <kbd class="kbd-chip" data-chip-shortcut="C">C</kbd>
+              <kbd class="kbd-chip" data-chip-shortcut="C">
+                C
+              </kbd>
             </button>
           </div>
           <p class="install-note" data-install-note hidden>
-            Installs the shortcutter skill for coding agents: the API, the defaults and the pitfalls.
+            Installs the shortcutter skill for coding agents: the API, the defaults and the
+            pitfalls.
             <a href="/docs/ai/">More on AI assistants</a>
           </p>
         </div>
 
         <div class="actions">
-          <a class="btn btn-primary" href="/docs/">Get started</a>
-          <a class="btn btn-outline" href="/features/">All features</a>
+          <a class="btn btn-primary" href="/docs/">
+            Get started
+          </a>
+          <a class="btn btn-outline" href="/features/">
+            All features
+          </a>
         </div>
 
         <dl class="facts">
-          {
-            facts.map((fact) => (
-              <div class="fact">
-                <dt>{fact.label}</dt>
-                <dd>
-                  <a
-                    href={fact.href}
-                    rel={fact.external ? 'external noopener' : undefined}
-                    target={fact.external ? '_blank' : undefined}
-                  >
-                    {fact.value}
-                  </a>
-                </dd>
-              </div>
-            ))
-          }
+          {facts.map((fact) => (
+            <div class="fact">
+              <dt>{fact.label}</dt>
+              <dd>
+                <a
+                  href={fact.href}
+                  rel={fact.external ? 'external noopener' : undefined}
+                  target={fact.external ? '_blank' : undefined}
+                >
+                  {fact.value}
+                </a>
+              </dd>
+            </div>
+          ))}
         </dl>
       </div>
 
       <div class="stage">
-        <button type="button" class="rush" data-open-game aria-label="See shortcutter in action: play Key Rush">
+        <button
+          type="button"
+          class="rush"
+          data-open-game
+          aria-label="See shortcutter in action: play Key Rush"
+        >
           <span class="rush-lanes" aria-hidden="true">
-            <span class="lane"><span class="note tone-cobalt">D</span><span class="note tone-cobalt late">D</span></span>
-            <span class="lane"><span class="note note-hold tone-red">F · hold</span></span>
-            <span class="lane"><span class="note tone-yellow">J</span><span class="note tone-paper late">J</span></span>
-            <span class="lane"><span class="note tone-paper">K</span></span>
+            <span class="lane">
+              <span class="note tone-cobalt">D</span>
+              <span class="note tone-cobalt late">D</span>
+            </span>
+            <span class="lane">
+              <span class="note note-hold tone-red">F · hold</span>
+            </span>
+            <span class="lane">
+              <span class="note tone-yellow">J</span>
+              <span class="note tone-paper late">J</span>
+            </span>
+            <span class="lane">
+              <span class="note tone-paper">K</span>
+            </span>
           </span>
           <span class="rush-line" aria-hidden="true"></span>
           <span class="rush-shade" aria-hidden="true"></span>
           <span class="rush-cta">
-            See shortcutter in action <kbd class="kbd-chip" data-chip-shortcut="Enter">Enter</kbd>
+            See shortcutter in action{' '}
+            <kbd class="kbd-chip" data-chip-shortcut="Enter">
+              Enter
+            </kbd>
           </span>
         </button>
         <div class="log-head">
           <span>Event log</span>
-          <span>contexts: <strong data-contexts>default</strong></span>
+          <span>
+            contexts: <strong data-contexts>default</strong>
+          </span>
         </div>
         <ol class="vis-log" data-log aria-label="Key events on this page">
           <li class="log-empty">Press any key</li>
@@ -122,14 +146,12 @@ const facts = [
     </section>
 
     <section class="works" aria-label="Works with">
-      {
-        FRAMEWORKS.map((f) => (
-          <a class="works-cell" href={f.href}>
-            <strong>{f.name}</strong>
-            <span>{f.note}</span>
-          </a>
-        ))
-      }
+      {FRAMEWORKS.map((f) => (
+        <a class="works-cell" href={f.href}>
+          <strong>{f.name}</strong>
+          <span>{f.note}</span>
+        </a>
+      ))}
     </section>
 
     <section class="sec" id="features" aria-labelledby="features-title">
@@ -138,14 +160,14 @@ const facts = [
           <p class="eyebrow">Features</p>
           <h2 id="features-title">Everything a keyboard needs</h2>
         </div>
-        <a class="more" href="/features/">All features →</a>
+        <a class="more" href="/features/">
+          All features →
+        </a>
       </div>
       <div class="grid4">
-        {
-          FEATURES.map((f) => (
-            <FeatureTile feature={f} size={size} />
-          ))
-        }
+        {FEATURES.map((f) => (
+          <FeatureTile feature={f} size={size} />
+        ))}
       </div>
     </section>
 
@@ -156,7 +178,9 @@ const facts = [
             <p class="eyebrow">Contexts</p>
             <h2 id="contexts-title">Mix contexts. Catch conflicts.</h2>
           </div>
-          <a class="more" href="/docs/#contexts">How contexts work →</a>
+          <a class="more" href="/docs/#contexts">
+            How contexts work →
+          </a>
         </div>
         <ContextsDemo />
       </div>
@@ -168,22 +192,22 @@ const facts = [
           <p class="eyebrow">Examples</p>
           <h2 id="examples-title">Built for real apps</h2>
         </div>
-        <a class="more" href="/examples/">All examples →</a>
+        <a class="more" href="/examples/">
+          All examples →
+        </a>
       </div>
       <div class="grid4 examples">
-        {
-          EXAMPLES.map((e) => (
-            <a class="example" href={e.href}>
-              <span class={`example-art tone-${e.tone}`}>
-                {e.keys.map((shortcut) => (
-                  <Shortcut shortcut={shortcut} />
-                ))}
-              </span>
-              <strong>{e.name}</strong>
-              <span>{e.uses}</span>
-            </a>
-          ))
-        }
+        {EXAMPLES.map((e) => (
+          <a class="example" href={e.href}>
+            <span class={`example-art tone-${e.tone}`}>
+              {e.keys.map((shortcut) => (
+                <Shortcut shortcut={shortcut} />
+              ))}
+            </span>
+            <strong>{e.name}</strong>
+            <span>{e.uses}</span>
+          </a>
+        ))}
       </div>
     </section>
 
@@ -193,17 +217,17 @@ const facts = [
           <p class="eyebrow">Migrate</p>
           <h2 id="migrate-title">Coming from another library?</h2>
         </div>
-        <a class="more" href="/docs/migrate/">How migrating works →</a>
+        <a class="more" href="/docs/migrate/">
+          How migrating works →
+        </a>
       </div>
       <div class="grid4">
-        {
-          LIBRARIES.map((l) => (
-            <a class="tile tile-row" href={`/docs/migrate/${l.slug}/`}>
-              <strong>{l.name}</strong>
-              <span>migration guide →</span>
-            </a>
-          ))
-        }
+        {LIBRARIES.map((l) => (
+          <a class="tile tile-row" href={`/docs/migrate/${l.slug}/`}>
+            <strong>{l.name}</strong>
+            <span>migration guide →</span>
+          </a>
+        ))}
         <a class="tile tile-row tile-accent" href="/docs/migrate/">
           <strong>All guides</strong>
           <span>key names and defaults →</span>
@@ -212,40 +236,38 @@ const facts = [
     </section>
 
     <section class="sec sponsors" id="sponsors" aria-labelledby="sponsors-title">
-      {
-        sponsors.length > 0 && (
-          <>
-            <h2 id="sponsors-title">Sponsors</h2>
-            <ul class="sponsor-list">
-              {sponsors.map((s) => (
-                <li class={`sponsor sponsor-${s.tier}`}>
-                  <a href={s.url} rel="external noopener sponsored" target="_blank">
-                    <img src={s.image} alt={s.name} loading="lazy" />
-                    {s.tier === 'backer' && <span>{s.name}</span>}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </>
-        )
-      }
+      {sponsors.length > 0 && (
+        <>
+          <h2 id="sponsors-title">Sponsors</h2>
+          <ul class="sponsor-list">
+            {sponsors.map((s) => (
+              <li class={`sponsor sponsor-${s.tier}`}>
+                <a href={s.url} rel="external noopener sponsored" target="_blank">
+                  <img src={s.image} alt={s.name} loading="lazy" />
+                  {s.tier === 'backer' && <span>{s.name}</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <div class="sponsor-banner">
         <div>
-          {
-            sponsors.length > 0 ? (
-              <p class="sponsor-banner-title">Join them!</p>
-            ) : (
-              <h2 id="sponsors-title" class="sponsor-banner-title">
-                Be our first sponsor!
-              </h2>
-            )
-          }
+          {sponsors.length > 0 ? (
+            <p class="sponsor-banner-title">Join them!</p>
+          ) : (
+            <h2 id="sponsors-title" class="sponsor-banner-title">
+              Be our first sponsor!
+            </h2>
+          )}
           <p>
-            Shortcutter is free and MIT-licensed, and always will be. Sponsors fund what’s next: international keyboard
-            layouts, customizable shortcuts and the road to 1.0.
+            Shortcutter is free and MIT-licensed, and always will be. Sponsors fund what’s next:
+            international keyboard layouts, customizable shortcuts and the road to 1.0.
           </p>
         </div>
-        <a class="btn btn-ink" href={SPONSOR_URL} rel="external noopener" target="_blank">Sponsor Shortcutter ♥</a>
+        <a class="btn btn-ink" href={SPONSOR_URL} rel="external noopener" target="_blank">
+          Sponsor Shortcutter ♥
+        </a>
       </div>
     </section>
   </main>
@@ -253,15 +275,30 @@ const facts = [
   <dialog class="game" data-game data-view="pick" aria-labelledby="game-title">
     <div class="game-bar">
       <h2 id="game-title">Key Rush</h2>
-      <p class="game-now"><span data-game-piece></span><strong data-game-score>0</strong></p>
-      <button type="button" class="game-cog" data-game-settings aria-expanded="false" aria-controls="game-side" aria-label="Settings and details" title="Settings and details">
+      <p class="game-now">
+        <span data-game-piece></span>
+        <strong data-game-score>0</strong>
+      </p>
+      <button
+        type="button"
+        class="game-cog"
+        data-game-settings
+        aria-expanded="false"
+        aria-controls="game-side"
+        aria-label="Settings and details"
+        title="Settings and details"
+      >
         <Cog />
       </button>
-      <button type="button" class="game-quit" data-game-quit>Quit <Keys keys={['Esc']} size="chip" /></button>
+      <button type="button" class="game-quit" data-game-quit>
+        Quit <Keys keys={['Esc']} size="chip" />
+      </button>
     </div>
     <div class="game-field" data-game-field tabindex="-1">
       <div class="game-play">
-        <div class="game-progress" aria-hidden="true"><span data-game-progress></span></div>
+        <div class="game-progress" aria-hidden="true">
+          <span data-game-progress></span>
+        </div>
         <div class="game-lanes" data-game-lanes>
           <div class="lane" data-lane="0"></div>
           <div class="lane" data-lane="1"></div>
@@ -271,47 +308,75 @@ const facts = [
         <div class="rush-line"></div>
         <div class="game-targets" aria-hidden="true">
           {[0, 1, 2, 3].map(() => (
-            <span class="target" data-target><span class="grade" data-grade /></span>
+            <span class="target" data-target>
+              <span class="grade" data-grade />
+            </span>
           ))}
         </div>
         <div class="piano">
-          <span class="piano-key" data-lane-key="0"><Keys keys={['D']} /></span>
-          <span class="piano-key" data-lane-key="1"><Keys keys={['F']} /></span>
-          <span class="piano-key" data-lane-key="2"><Keys keys={['J']} /></span>
-          <span class="piano-key" data-lane-key="3"><Keys keys={['K']} /></span>
+          <span class="piano-key" data-lane-key="0">
+            <Keys keys={['D']} />
+          </span>
+          <span class="piano-key" data-lane-key="1">
+            <Keys keys={['F']} />
+          </span>
+          <span class="piano-key" data-lane-key="2">
+            <Keys keys={['J']} />
+          </span>
+          <span class="piano-key" data-lane-key="3">
+            <Keys keys={['K']} />
+          </span>
         </div>
       </div>
       <div class="game-pick" data-game-pick>
-        <p class="game-state" data-game-state>Pick a song</p>
+        <p class="game-state" data-game-state>
+          Pick a song
+        </p>
         <p class="game-result" data-game-result hidden></p>
         <ol class="tracks" aria-label="Songs">
-          {
-            TRACKS.map((t, i) => (
-              <li>
-                <button type="button" data-track aria-pressed={i === 0 ? 'true' : 'false'}>
-                  <Keys keys={[String(i + 1)]} />
-                  <strong>{t.title}</strong>
-                  <span>
-                    {t.by} · {clock((t.length + 1) * t.beatMs)}
-                  </span>
-                </button>
-              </li>
-            ))
-          }
+          {TRACKS.map((t, i) => (
+            <li>
+              <button type="button" data-track aria-pressed={i === 0 ? 'true' : 'false'}>
+                <Keys keys={[String(i + 1)]} />
+                <strong>{t.title}</strong>
+                <span>
+                  {t.by} · {clock((t.length + 1) * t.beatMs)}
+                </span>
+              </button>
+            </li>
+          ))}
         </ol>
-        <p class="game-how"><span data-game-lane-keys></span> Press a key when its note lands on the line, hold the long ones.</p>
+        <p class="game-how">
+          <span data-game-lane-keys></span> Press a key when its note lands on the line, hold the
+          long ones.
+        </p>
       </div>
       <div class="game-paused" data-game-pause hidden>
         <p class="game-state">Paused</p>
-        <button type="button" data-game-resume>Play on <Keys keys={['Space']} size="chip" /></button>
-        <button type="button" data-game-songs>Other songs</button>
+        <button type="button" data-game-resume>
+          Play on <Keys keys={['Space']} size="chip" />
+        </button>
+        <button type="button" data-game-songs>
+          Other songs
+        </button>
       </div>
     </div>
     <div class="game-side" id="game-side" data-game-side hidden>
       <dl class="game-stats">
-        <div><dt class="eyebrow">combo</dt><dd class="combo" data-game-combo>×0</dd></div>
-        <div><dt class="eyebrow">time left</dt><dd data-game-time>0:00</dd></div>
-        <div><dt class="eyebrow">context</dt><dd>game</dd></div>
+        <div>
+          <dt class="eyebrow">combo</dt>
+          <dd class="combo" data-game-combo>
+            ×0
+          </dd>
+        </div>
+        <div>
+          <dt class="eyebrow">time left</dt>
+          <dd data-game-time>0:00</dd>
+        </div>
+        <div>
+          <dt class="eyebrow">context</dt>
+          <dd>game</dd>
+        </div>
       </dl>
       <button type="button" class="game-sound" data-game-sound aria-pressed="true">
         <span data-sound-label>Sound on</span> <Keys keys={['M']} size="chip" />
@@ -319,19 +384,21 @@ const facts = [
       <div class="blk">
         <p class="eyebrow">Your keys · click to change</p>
         <div class="rebind">
-          {
-            [1, 2, 3, 4].map((lane) => (
-              <button type="button" data-rebind>
-                <span class="eyebrow">lane {lane}</span>
-                <span class="keys" data-rebind-keys />
-              </button>
-            ))
-          }
+          {[1, 2, 3, 4].map((lane) => (
+            <button type="button" data-rebind>
+              <span class="eyebrow">lane {lane}</span>
+              <span class="keys" data-rebind-keys />
+            </button>
+          ))}
         </div>
-        <p class="rebind-msg" role="status" data-rebind-msg>Defaults: D F J K. A keymap checks every new key.</p>
+        <p class="rebind-msg" role="status" data-rebind-msg>
+          Defaults: D F J K. A keymap checks every new key.
+        </p>
         <div class="rebind-foot">
           <code data-rebind-code>keymap.overrides() → {'{}'}</code>
-          <button type="button" class="rebind-reset" data-rebind-reset>Reset</button>
+          <button type="button" class="rebind-reset" data-rebind-reset>
+            Reset
+          </button>
         </div>
       </div>
       <div class="blk">
@@ -343,7 +410,9 @@ const facts = [
         <ol class="game-log" data-game-log></ol>
       </div>
       <p class="game-credit" data-game-credit></p>
-      <a class="game-link" href="/docs/guides/games/">How games use shortcutter <span aria-hidden="true">→</span></a>
+      <a class="game-link" href="/docs/guides/games/">
+        How games use shortcutter <span aria-hidden="true">→</span>
+      </a>
     </div>
   </dialog>
 

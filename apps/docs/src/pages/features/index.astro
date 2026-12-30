@@ -15,24 +15,28 @@ const size = coreSize();
 >
   <main class="feature" data-pagefind-body>
     <section class="sec feature-title" aria-labelledby="features-title">
-      <svg class="shape feature-icon tone-cobalt" viewBox="0 0 36 36" aria-hidden="true" set:html={SHAPES.square} />
+      <svg
+        class="shape feature-icon tone-cobalt"
+        viewBox="0 0 36 36"
+        aria-hidden="true"
+        set:html={SHAPES.square}
+      />
       <div>
         <p class="eyebrow">{FEATURES.length} features</p>
         <h1 id="features-title">Everything a keyboard needs</h1>
         <p class="lead">
-          Each page has a live demo you can press, the code in TypeScript, React, Vue, Svelte and Solid, the API it uses,
-          and how other libraries compare. The core is {size} gzipped; the larger features are optional entries, tagged with what they add.
+          Each page has a live demo you can press, the code in TypeScript, React, Vue, Svelte and
+          Solid, the API it uses, and how other libraries compare. The core is {size} gzipped; the
+          larger features are optional entries, tagged with what they add.
         </p>
       </div>
     </section>
 
     <section class="sec" aria-label="All features">
       <div class="grid4">
-        {
-          FEATURES.map((f) => (
-            <FeatureTile feature={f} size={size} />
-          ))
-        }
+        {FEATURES.map((f) => (
+          <FeatureTile feature={f} size={size} />
+        ))}
       </div>
     </section>
 
