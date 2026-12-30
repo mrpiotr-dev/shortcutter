@@ -6,10 +6,10 @@ catalogMode: prefer
 
 catalog:
   '@changesets/cli': ^3.2.0
-  astro: ^7.5.2
+  astro: ^7.5.3
   '@vitest/coverage-v8': 5.1.2
   '@vitest/browser-playwright': 5.1.2
-  playwright: 1.65.1
+  playwright: 1.66.1
   publint: ^0.3.25
   '@arethetypeswrong/core': ^0.18.5
   happy-dom: ^21.0.4
@@ -17,9 +17,9 @@ catalog:
   typescript: ^7.0.2
   vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
   vite-plus: 1.12.0
-  '@astrojs/react': ^7.1.10
+  '@astrojs/react': ^7.1.11
   '@astrojs/solid-js': ^7.1.6
-  '@astrojs/starlight': ^0.43.3
+  '@astrojs/starlight': ^0.43.4
   '@astrojs/svelte': ^9.1.7
   '@astrojs/vue': ^7.1.7
   astro-expressive-code: ^0.44.4
@@ -30,16 +30,16 @@ catalog:
   typedoc-plugin-markdown: ^4.14.1
   '@fontsource-variable/jost': ^5.3.1
   '@fontsource-variable/jetbrains-mono': ^5.3.1
-  '@sveltejs/vite-plugin-svelte': ^7.3.3
-  vite-plugin-solid: ^2.11.16
+  '@sveltejs/vite-plugin-svelte': ^7.4.0
+  vite-plugin-solid: ^2.11.17
   '@types/react': ^19.3.4
   '@types/react-dom': ^19.3.0
   react: ^19.3.1
   react-dom: ^19.3.1
   solid-js: ^1.9.21
-  svelte: ^5.61.1
-  vue: ^3.5.47
-  wrangler: ^4.175.0
+  svelte: ^5.63.0
+  vue: ^3.5.48
+  wrangler: ^4.177.0
 overrides:
   vite@*: 'catalog:'
   minimatch@>=7.0.0 <11.0.25: ^11.0.25
